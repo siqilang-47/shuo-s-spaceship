@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B1A3F" />
+    <title>Shuo's Spaceship</title>
+    <!-- 开场背景最先下载，开场页出现前就准备好 -->
+    <link rel="preload" as="image" href="/assets/textures/intro-bg.webp" type="image/webp" fetchpriority="high" />
+  </head>
+  <body>
+    <!-- three.js 画布（飞船主场景） -->
+    <div id="stage"></div>
+
+    <!-- 开场页 -->
+    <section id="intro" hidden aria-label="开场：点击任意位置上船">
+      <div class="intro-zoom">
+        <div class="intro-parallax">
+          <div class="intro-bg"></div>
+          <div class="intro-twinkles" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="intro-copy">
+        <h1 class="intro-title"></h1>
+        <p class="intro-hint"></p>
+      </div>
+      <div class="intro-glow" aria-hidden="true"></div>
+    </section>
+
+    <!-- 加载页 -->
+    <section id="loading" hidden aria-live="polite">
+      <div class="loading-bg"></div>
+      <div class="lights" aria-hidden="true">
+        <img class="lights-off" alt="" />
+        <img class="lights-on" alt="" />
+        <div class="bulb-pops"></div>
+      </div>
+      <img class="loading-cat" alt="" aria-hidden="true" />
+      <p class="loading-text"><span class="loading-prefix"></span> <span class="loading-percent">0%</span></p>
+    </section>
+
+    <!-- 飞船主场景的界面（占位） -->
+    <section id="ship-ui" class="screen" hidden>
+      <p class="ship-label">飞船建造中…</p>
+      <button class="arrow arrow-left" type="button" aria-label="向左切换视角">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <button class="arrow arrow-right" type="button" aria-label="向右切换视角">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </section>
+
+    <!-- 标题的蜡笔毛边滤镜 -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="crayon" x="-5%" y="-10%" width="110%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

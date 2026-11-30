@@ -1,0 +1,9 @@
+{
+  "video": {
+    "src": "assets/video/clip.mp4",
+    "poster": "assets/video/clip-poster.jpg"
+  },
+  "desktop": {
+    "wallpaper": "assets/textures/desktop-wallpaper.png"
+  }
+}

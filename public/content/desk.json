@@ -1,0 +1,19 @@
+{
+  "calendar": "assets/textures/calendar.png",
+  "manuscript": "assets/textures/manuscript.png",
+  "stickers": [
+    "assets/textures/sticker-1.png",
+    "assets/textures/sticker-2.png",
+    "assets/textures/sticker-3.png",
+    "assets/textures/sticker-4.png",
+    "assets/textures/sticker-5.png",
+    "assets/textures/sticker-6.png"
+  ],
+  "magazine": {
+    "pages": [
+      "assets/textures/magazine-1.jpg",
+      "assets/textures/magazine-2.jpg",
+      "assets/textures/magazine-3.jpg"
+    ]
+  }
+}

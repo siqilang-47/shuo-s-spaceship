@@ -1,0 +1,114 @@
+:root {
+  --ink: #ece8ff;
+  --ink-dim: rgba(236, 232, 255, 0.62);
+  --accent: #b9a4ff;
+  --accent-2: #8fb8ff;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1a3f; /* 和开场图同色，任何时候都不会闪白 */
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage,
+#stage canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+/* ---------- 飞船界面 ---------- */
+#ship-ui {
+  pointer-events: none;
+}
+
+.ship-label {
+  margin: 0;
+  font-size: clamp(16px, 4vw, 22px);
+  letter-spacing: 0.2em;
+  color: var(--ink);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+.arrow {
+  pointer-events: auto;
+  position: absolute;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  border: 1px solid rgba(236, 232, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(10, 8, 30, 0.35);
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.arrow:hover {
+  background: rgba(185, 164, 255, 0.22);
+  border-color: rgba(236, 232, 255, 0.6);
+}
+
+.arrow:active {
+  transform: scale(0.94);
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.arrow svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow-left {
+  left: max(16px, env(safe-area-inset-left));
+}
+
+.arrow-right {
+  right: max(16px, env(safe-area-inset-right));
+}

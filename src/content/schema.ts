@@ -1,0 +1,140 @@
+/**
+ * 每个 content/*.json 应该长什么样。
+ * 读取时会按这里检查，缺字段或类型不对就在控制台用中文提示。
+ *
+ * 规则写法：
+ *   'text'    文字
+ *   'number'  数字
+ *   'boolean' true / false
+ *   'asset'   素材路径（文字），还会检查这个文件是否真的存在
+ *   'color'   颜色，如 "#ffcc00"
+ *   'match'   调酒用："any"（任意）、某个选项名、或 {"not": [...]}（排除）
+ *   { list: 规则, min? }   列表
+ *   { fields: {...} }      对象；字段名后加 ? 表示可以不写
+ *   { pattern, desc }      必须符合某个格式的文字
+ */
+export type Rule =
+  | 'text'
+  | 'number'
+  | 'boolean'
+  | 'asset'
+  | 'color'
+  | 'match'
+  | { list: Rule; min?: number }
+  | { fields: Record<string, Rule> }
+  | { pattern: RegExp; desc: string };
+
+export const CONTENT_FILES = {
+  computer: {
+    label: '电脑（视频、桌面壁纸）',
+    rule: {
+      fields: {
+        video: { fields: { src: 'asset', poster: 'asset' } },
+        desktop: { fields: { wallpaper: 'asset' } },
+      },
+    },
+  },
+  letter: {
+    label: '结局信件',
+    rule: {
+      fields: {
+        title: 'text',
+        paragraphs: { list: 'text', min: 1 },
+        signature: 'text',
+      },
+    },
+  },
+  fireworks: {
+    label: '手势烟花',
+    rule: {
+      fields: {
+        shapes: {
+          list: {
+            fields: {
+              name: 'text',
+              image: 'asset',
+              colors: { list: 'color', min: 1 },
+              weight: 'number',
+            },
+          },
+        },
+        shapeChance: 'number',
+      },
+    },
+  },
+  albums: {
+    label: '黑胶买手店专辑',
+    rule: {
+      fields: {
+        albums: {
+          list: {
+            fields: {
+              title: 'text',
+              'subtitle?': 'text',
+              cover: 'asset',
+              audio: 'asset',
+              spineColor: 'color',
+            },
+          },
+        },
+      },
+    },
+  },
+  frog: {
+    label: '小蛙店长语音',
+    rule: { fields: { voices: { list: 'asset', min: 1 } } },
+  },
+  photos: {
+    label: '照片墙',
+    rule: {
+      fields: {
+        photos: {
+          list: { fields: { image: 'asset', show: 'text', date: 'text', lit: 'boolean' } },
+        },
+      },
+    },
+  },
+  desk: {
+    label: '书桌（台历、手稿、杂志）',
+    rule: {
+      fields: {
+        calendar: 'asset',
+        manuscript: 'asset',
+        stickers: { list: 'asset' },
+        magazine: { fields: { pages: { list: 'asset', min: 1 } } },
+      },
+    },
+  },
+  safe: {
+    label: '保险柜',
+    rule: {
+      fields: {
+        code: { pattern: /^\d{4}$/, desc: '4 位数字，要带引号，比如 "1211"' },
+        certificate: 'asset',
+      },
+    },
+  },
+  drinks: {
+    label: '调酒配方',
+    rule: {
+      fields: {
+        recipes: {
+          list: {
+            fields: {
+              name: 'text',
+              base: 'match',
+              mixer: 'match',
+              fruit: 'match',
+              image: 'asset',
+              description: 'text',
+              hidden: 'boolean',
+            },
+          },
+          min: 1,
+        },
+      },
+    },
+  },
+} satisfies Record<string, { label: string; rule: Rule }>;
+
+export type ContentName = keyof typeof CONTENT_FILES;

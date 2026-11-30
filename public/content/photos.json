@@ -1,0 +1,22 @@
+{
+  "photos": [
+    {
+      "image": "assets/photos/01.jpg",
+      "show": "剧名占位 1",
+      "date": "2026-01-01",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/02.jpg",
+      "show": "剧名占位 2",
+      "date": "2026-02-01",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/03.jpg",
+      "show": "剧名占位 3",
+      "date": "2026-03-01",
+      "lit": false
+    }
+  ]
+}

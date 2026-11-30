@@ -1,0 +1,8 @@
+{
+  "shapes": [
+    { "name": "修树六感", "image": "assets/fireworks/xiushu.png", "colors": ["#f7c8ff", "#9dd6ff"], "weight": 1 },
+    { "name": "黑猫",     "image": "assets/fireworks/cat.png",    "colors": ["#ffffff"],            "weight": 1 },
+    { "name": "生日蛋糕", "image": "assets/fireworks/cake.png",   "colors": ["#ffd27a", "#ff9ecb"], "weight": 2 }
+  ],
+  "shapeChance": 0.4
+}

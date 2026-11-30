@@ -1,0 +1,162 @@
+{
+  "_说明": "按优先级从上到下匹配，第一个命中的就是结果。any = 任意，{\"not\": [...]} = 除了这些都行。",
+  "recipes": [
+    {
+      "name": "奶娃朔",
+      "base": "金酒",
+      "mixer": "牛奶",
+      "fruit": "芒果",
+      "image": "assets/textures/drink-01.png",
+      "description": "奶娃朔 的角色介绍占位（40–80 字）。",
+      "hidden": true
+    },
+    {
+      "name": "陈明亮",
+      "base": "any",
+      "mixer": "any",
+      "fruit": "蓝莓",
+      "image": "assets/textures/drink-02.png",
+      "description": "陈明亮 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "1900",
+      "base": "朗姆酒",
+      "mixer": "any",
+      "fruit": "柠檬",
+      "image": "assets/textures/drink-03.png",
+      "description": "1900 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "安",
+      "base": "龙舌兰",
+      "mixer": "any",
+      "fruit": "樱桃",
+      "image": "assets/textures/drink-04.png",
+      "description": "安 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "范范",
+      "base": "威士忌",
+      "mixer": "any",
+      "fruit": "青柠",
+      "image": "assets/textures/drink-05.png",
+      "description": "范范 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "微岚",
+      "base": "白兰地",
+      "mixer": "any",
+      "fruit": "橘子",
+      "image": "assets/textures/drink-06.png",
+      "description": "微岚 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "金发朔",
+      "base": "朗姆酒",
+      "mixer": "菠萝汁",
+      "fruit": {
+        "not": [
+          "柠檬",
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-07.png",
+      "description": "金发朔 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "马特",
+      "base": "伏特加",
+      "mixer": "橙汁",
+      "fruit": {
+        "not": [
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-08.png",
+      "description": "马特 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "程勃",
+      "base": "龙舌兰",
+      "mixer": "橙汁",
+      "fruit": {
+        "not": [
+          "樱桃",
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-09.png",
+      "description": "程勃 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "小六",
+      "base": "威士忌",
+      "mixer": "可乐",
+      "fruit": {
+        "not": [
+          "青柠",
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-10.png",
+      "description": "小六 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "noname",
+      "base": "白兰地",
+      "mixer": "柠檬汁",
+      "fruit": {
+        "not": [
+          "橘子",
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-11.png",
+      "description": "noname 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "黑猫朔",
+      "base": "金酒",
+      "mixer": {
+        "not": [
+          "牛奶"
+        ]
+      },
+      "fruit": {
+        "not": [
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-12.png",
+      "description": "黑猫朔 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    },
+    {
+      "name": "吉米",
+      "base": "伏特加",
+      "mixer": {
+        "not": [
+          "橙汁"
+        ]
+      },
+      "fruit": {
+        "not": [
+          "蓝莓"
+        ]
+      },
+      "image": "assets/textures/drink-13.png",
+      "description": "吉米 的角色介绍占位（40–80 字）。",
+      "hidden": false
+    }
+  ]
+}
