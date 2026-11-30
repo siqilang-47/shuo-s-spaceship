@@ -38,6 +38,10 @@ export class ViewController {
   private turning = false;
   private queued: TurnDir | null = null;
   private lastSize = '';
+  /** 按当前屏幕算出来的视野（度） */
+  private fov = 60;
+  /** 暂停时（聚焦某个物件期间）不再控制相机，交给聚焦流程 */
+  private paused = false;
   private content: Partial<Record<string, ViewContent>> = {};
   private readonly listeners = new Set<(index: number) => void>();
 
@@ -59,12 +63,49 @@ export class ViewController {
     this.lastSize = '';
   }
 
+  /** 当前视角（也是当前对着的那面墙） */
+  get current() {
+    return VIEWS[this.index];
+  }
+
+  /** 是否正在转身 */
+  get isTurning(): boolean {
+    return this.turning;
+  }
+
+  /** 暂停：聚焦物件期间由聚焦流程接管相机 */
+  pause(): void {
+    this.paused = true;
+    this.queued = null;
+  }
+
+  /** 恢复：回到四视角模式，视差从“正中”重新缓动，不会跳一下 */
+  resume(): void {
+    this.paused = false;
+    this.parallax.reset();
+    this.applyFov();
+  }
+
+  /**
+   * 当前视角“站好不动”时相机应该在的位置、朝向和视野（不含视差）。
+   * 从物件返回时就退回到这里，所以来回多少次都不会越来越偏。
+   */
+  restPose(): { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number } {
+    this.syncSize();
+    return {
+      position: new THREE.Vector3(0, CAMERA.eyeHeight, 0),
+      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')),
+      fov: this.fov,
+    };
+  }
+
   /** 视角切换时通知（用来更新底部的名字和小圆点） */
   onChange(cb: (index: number) => void): void {
     this.listeners.add(cb);
   }
 
   turn(dir: TurnDir): void {
+    if (this.paused) return;
     if (this.turning) {
       this.queued = dir; // 记住最后一次按键，转完再响应
       return;
@@ -95,12 +136,22 @@ export class ViewController {
 
   /** 每帧调用 */
   update(dt: number): void {
+    if (this.syncSize() && !this.paused) this.applyFov();
+    if (!this.paused) this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
+  }
+
+  /** 屏幕大小变了就重新算视野；返回是否变了 */
+  private syncSize(): boolean {
     const size = `${window.innerWidth}x${window.innerHeight}`;
-    if (size !== this.lastSize) {
-      this.lastSize = size;
-      this.fitView();
-    }
-    this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
+    if (size === this.lastSize) return false;
+    this.lastSize = size;
+    this.fitView();
+    return true;
+  }
+
+  private applyFov(): void {
+    this.camera.fov = this.fov;
+    this.camera.updateProjectionMatrix();
   }
 
   /**
@@ -121,8 +172,7 @@ export class ViewController {
     }
     this.pitch = best.pitch;
     const fov = 2 * Math.atan(best.tan * CAMERA.fitMargin) * THREE.MathUtils.RAD2DEG;
-    this.camera.fov = Math.min(fov, CAMERA.maxFov);
-    this.camera.updateProjectionMatrix();
+    this.fov = Math.min(fov, CAMERA.maxFov);
   }
 
   /** 低头 pitch 弧度时，装下所有视角需要的 tan(竖直半视角) */

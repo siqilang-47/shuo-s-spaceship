@@ -72,6 +72,19 @@ export const TURN = {
   ease: 'power2.inOut', // GSAP 缓动名称
 };
 
+/** 聚焦态：点物件后镜头推近 */
+export const FOCUS = {
+  duration: 1.0, // 推近 / 退回各用多少秒
+  ease: 'power2.inOut',
+  fov: 40, // 推近后的视野（度），越小越像“望远”
+  fill: 0.55, // 物件推近后大约占屏幕多大（0.55 = 一半多一点）
+  minDistance: 0.6, // 镜头离物件最近多少米
+  lookDown: 0.25, // 镜头比物件中心高一点、往下看，桌面上的东西更好认（数值越大越俯视）
+  /** 驾驶舱窗：镜头穿过窗户，停在窗外这么远（米），整个屏幕只剩星空 */
+  throughWindow: 0.4,
+  windowFov: 60, // 窗外星空的视野（度）
+};
+
 /** 视差：鼠标带来的最大偏转角度 */
 export const PARALLAX_DEG = 3;
 

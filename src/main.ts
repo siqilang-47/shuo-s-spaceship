@@ -8,12 +8,15 @@ import { maybeSimulateSlowLoad } from './intro/debug';
 import { IntroView, preloadLoadingArt } from './intro/introView';
 import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
+import { FocusController } from './scene/focus';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
+import { Picker } from './scene/picking';
 import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
 import { VIEWS } from './scene/views';
+import { FocusUi } from './ui/focusUi';
 import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
 
@@ -29,12 +32,16 @@ const stage = new Stage(document.querySelector<HTMLElement>('#stage')!);
 const parallax = new Parallax();
 const views = new ViewController(stage.camera, parallax);
 const labels = new ObjectLabels();
+const focusUi = new FocusUi();
+const focus = new FocusController(stage.camera, views, focusUi);
 let ship: ShipRoom | null = null;
+let picker: Picker | null = null;
 stage.onFrame((dt, elapsed) => {
   if (state !== 'ship') return;
-  views.update(dt); // 转身 + 视差 + 窗口缩放时自动调整视野
+  views.update(dt); // 转身 + 视差 + 窗口缩放时自动调整视野（聚焦时暂停）
   ship?.update(elapsed); // 窗外星星闪烁
   labels.update(stage.camera); // 物件名字标签跟着画面走
+  updateHover();
 });
 
 // 一打开网页就开始读 content/*.json（走 LoadingManager，进度条会算进去）
@@ -93,6 +100,7 @@ function enterShip(): void {
   views.setContent(ship.viewContent);
   views.place();
   labels.build(ship.objects);
+  picker = new Picker(stage.camera, ship.objects);
   ui.initViewIndicator(VIEWS.length);
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
@@ -109,4 +117,34 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') turn('right');
   else if (e.key === 'ArrowLeft') turn('left');
   else if ((e.key === 'd' || e.key === 'D') && state === 'ship') labels.toggle(); // 调试：显示/隐藏物件名字
+  else if (e.key === 'Escape') focus.back(); // 聚焦时返回飞船
 });
+
+// ---------------------------------------------------------- 物件：悬停 + 点击
+// 只有平时（没在转身、没在聚焦）才能悬停和点击，而且只认当前朝向那面墙上的物件
+const canInteract = () => state === 'ship' && picker !== null && focus.phase === 'idle' && !views.isTurning;
+
+// 鼠标位置记下来，每帧重新判断一次（这样转完身、退回来之后，光标下的物件也会马上亮）
+let mouse: { x: number; y: number } | null = null;
+const stageEl = document.querySelector<HTMLElement>('#stage')!;
+stageEl.addEventListener('pointermove', (e) => {
+  mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
+});
+stageEl.addEventListener('pointerleave', () => (mouse = null));
+
+function updateHover(): void {
+  const obj = canInteract() && mouse ? picker!.pick(mouse.x, mouse.y, views.current.id) : null;
+  picker?.setHover(obj);
+  if (obj && mouse) focusUi.showHover(obj.def.name, mouse.x, mouse.y);
+  else if (focus.phase === 'idle') focusUi.hideHover();
+}
+
+stageEl.addEventListener('click', (e) => {
+  if (!canInteract()) return;
+  const obj = picker!.pick(e.clientX, e.clientY, views.current.id);
+  if (!obj) return;
+  picker!.setHover(null);
+  focus.enter(obj);
+});
+
+focusUi.onBack(() => focus.back());

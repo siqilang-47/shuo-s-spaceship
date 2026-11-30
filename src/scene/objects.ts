@@ -57,6 +57,12 @@ export interface SceneObject {
   size: Size;
   rot?: [number, number, number];
   parts?: Part[];
+  /**
+   * 点它之后镜头怎么推近：
+   *   'front'（默认）停在物件正前方
+   *   'window' 穿过窗户，让窗外星空铺满屏幕（驾驶舱窗用）
+   */
+  focus?: 'front' | 'window';
 }
 
 /** 灰模颜色：都比墙浅。能点的更亮一点，只陈列的稍暗一点。 */
@@ -193,6 +199,7 @@ export const OBJECTS: SceneObject[] = [
     clickable: true,
     module: 'fireworks',
     shape: 'glass', // 窗户本身在 views.ts 的 COCKPIT_WINDOW 里，这里只是一块可以点的玻璃
+    focus: 'window',
     x: 0,
     y: COCKPIT_WINDOW.bottom,
     out: 0.01,

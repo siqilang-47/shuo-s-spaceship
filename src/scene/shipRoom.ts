@@ -127,7 +127,6 @@ function buildWindowFrame(scene: THREE.Scene): void {
   bar(win.width + t * 2, t, 0, win.bottom + win.height + t / 2); // 上框
   bar(t, win.height, -win.width / 2 - t / 2, cy); // 左框
   bar(t, win.height, win.width / 2 + t / 2, cy); // 右框
-  bar(t * 0.6, win.height, 0, cy); // 中间竖梁，像驾驶舱的分格玻璃
 }
 
 // ------------------------------------------------------------ 物件

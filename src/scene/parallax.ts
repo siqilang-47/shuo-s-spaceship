@@ -42,6 +42,12 @@ export class Parallax {
     }
   }
 
+  /** 偏移立即归零（之后再慢慢缓动到鼠标位置），从聚焦态返回时用 */
+  reset(): void {
+    this.current.x = 0;
+    this.current.y = 0;
+  }
+
   /**
    * 把当前的缓动偏移应用到相机上（每帧调用）。
    * baseYaw / basePitch：相机本来的朝向（弧度），视差在它的基础上叠加，所以转身时也照样生效。

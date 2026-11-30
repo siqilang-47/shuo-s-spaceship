@@ -55,6 +55,19 @@
       </button>
     </section>
 
+    <!-- 鼠标悬停在物件上时，跟着光标的名字 -->
+    <div class="hover-name" hidden aria-hidden="true"></div>
+
+    <!-- 聚焦态：四周变暗 + 模块界面层 + 返回按钮 -->
+    <section id="focus-ui" hidden>
+      <div class="focus-vignette" aria-hidden="true"></div>
+      <div id="module-layer"></div>
+      <button class="back-button" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        <span>返回飞船</span>
+      </button>
+    </section>
+
     <!-- 标题的蜡笔毛边滤镜 -->
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <filter id="crayon" x="-5%" y="-10%" width="110%" height="120%">

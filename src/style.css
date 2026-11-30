@@ -175,3 +175,162 @@ body {
 .arrow-right {
   right: max(16px, env(safe-area-inset-right));
 }
+
+/* ---------- 聚焦态 ---------- */
+/* 聚焦时：箭头、底部名字、调试标签都淡出且不能点 */
+#ship-ui .arrow,
+#ship-ui .view-indicator,
+#ship-ui .object-labels {
+  transition: opacity 0.35s ease;
+}
+
+#ship-ui.is-focused .arrow,
+#ship-ui.is-focused .view-indicator,
+#ship-ui.is-focused .object-labels {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#focus-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#focus-ui[hidden] {
+  display: none;
+}
+
+/* 四周变暗 + 轻微虚化，中间留给被推近的物件 */
+.focus-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  background: radial-gradient(ellipse 55% 60% at 50% 50%, rgba(8, 6, 20, 0) 40%, rgba(8, 6, 20, 0.6) 100%);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 45%, #000 100%);
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 45%, #000 100%);
+}
+
+.focus-vignette.on {
+  opacity: 1;
+}
+
+/* 模块的界面层：铺满屏幕，默认不挡鼠标；模块里要能点的元素自己设 pointer-events: auto */
+#module-layer,
+.module-root {
+  position: absolute;
+  inset: 0;
+}
+
+.module-root {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.module-root.on {
+  opacity: 1;
+}
+
+.back-button {
+  pointer-events: auto;
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px 9px 11px;
+  border: 1px solid rgba(236, 232, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(10, 8, 30, 0.45);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, background 0.2s, border-color 0.2s;
+}
+
+#focus-ui.on .back-button {
+  opacity: 1;
+  transform: none;
+}
+
+#focus-ui:not(.on) .back-button {
+  pointer-events: none;
+}
+
+.back-button:hover {
+  background: rgba(185, 164, 255, 0.22);
+  border-color: rgba(236, 232, 255, 0.6);
+}
+
+.back-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.back-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 占位模块的小卡片 */
+.placeholder-card {
+  position: absolute;
+  left: 50%;
+  padding: 16px 26px;
+  border-radius: 16px;
+  background: rgba(16, 13, 38, 0.78);
+  border: 1px solid rgba(236, 232, 255, 0.22);
+  color: var(--ink);
+  font-size: clamp(15px, 3.8vw, 19px);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.placeholder-center {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.placeholder-bottom {
+  bottom: max(40px, calc(env(safe-area-inset-bottom) + 24px));
+  transform: translateX(-50%);
+}
+
+/* 悬停时跟着光标的物件名字 */
+.hover-name {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #1b1a24;
+  background: rgba(255, 244, 214, 0.95);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.hover-name[hidden] {
+  display: none;
+}
