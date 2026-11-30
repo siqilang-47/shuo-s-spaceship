@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.log
 .vercel
+
+# 早先克隆 GitHub 仓库留下的子文件夹（内容已合并），可以手动删除
+shuo's spaceship/
