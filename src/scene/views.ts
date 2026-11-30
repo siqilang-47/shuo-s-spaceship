@@ -13,8 +13,8 @@ export const ROOM = {
 /** 前墙上的驾驶舱大窗（以前墙中心线为准左右对称） */
 export const COCKPIT_WINDOW = {
   width: 3.4,
-  height: 1.5,
-  bottom: 0.9, // 窗台离地高度
+  height: 1.2,
+  bottom: 1.3, // 窗台离地高度（比桌上的电脑高，桌上的东西不会挡住窗户）
   frame: 0.08, // 窗框粗细
 };
 
@@ -43,12 +43,27 @@ export const STARFIELD = {
 export const CAMERA = {
   eyeHeight: 1.6, // 离地高度（人眼）
   /**
+   * 低头角度（度，负数 = 低头）。
+   * 'auto' = 按屏幕大小自动挑一个让画面最不变形的角度；也可以写死一个数字，比如 -6。
+   */
+  pitch: 'auto' as number | 'auto',
+  /**
    * 竖直视野角度的上限。屏幕越窄（手机竖屏），想塞下整面墙需要的视野就越大，
    * 太大会让画面边缘被拉得很变形，所以封个顶。超过上限时，手机竖屏会只看到墙的中间部分。
    */
   maxFov: 100,
-  /** 在“刚好塞下整面墙”的基础上再留一点边（1 = 不留，1.04 = 多看 4%） */
-  fitMargin: 1.0,
+  /** 在“刚好塞下整面墙和墙上物件”的基础上再留一点边（1 = 不留，1.04 = 多看 4%） */
+  fitMargin: 1.02,
+};
+
+/**
+ * 画面四周被界面挡住的地方（像素）：左右是箭头按钮，下面是视角名称。
+ * 算视野时会避开这些地方，保证物件不被按钮盖住。
+ */
+export const SAFE_AREA = {
+  side: 76,
+  top: 12,
+  bottom: 88,
 };
 
 /** 转身动画 */
@@ -70,6 +85,7 @@ export interface ViewConfig {
   yaw: number;
   label: string;
 }
+// id 同时也是“墙”的名字：objects.ts 里每个物件写 wall: 'front' 之类，就是放在这个视角对着的墙上
 
 export const VIEWS: ViewConfig[] = [
   { id: 'front', yaw: 0, label: '前 · 书桌' },

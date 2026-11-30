@@ -14,6 +14,7 @@ import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
 import { VIEWS } from './scene/views';
+import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
 
 /**
@@ -27,11 +28,13 @@ let state: AppState = 'intro';
 const stage = new Stage(document.querySelector<HTMLElement>('#stage')!);
 const parallax = new Parallax();
 const views = new ViewController(stage.camera, parallax);
+const labels = new ObjectLabels();
 let ship: ShipRoom | null = null;
 stage.onFrame((dt, elapsed) => {
   if (state !== 'ship') return;
   views.update(dt); // 转身 + 视差 + 窗口缩放时自动调整视野
   ship?.update(elapsed); // 窗外星星闪烁
+  labels.update(stage.camera); // 物件名字标签跟着画面走
 });
 
 // 一打开网页就开始读 content/*.json（走 LoadingManager，进度条会算进去）
@@ -87,7 +90,9 @@ function enterShip(): void {
   state = 'ship';
   ship = createShipRoom();
   stage.scene = ship.scene;
+  views.setContent(ship.viewContent);
   views.place();
+  labels.build(ship.objects);
   ui.initViewIndicator(VIEWS.length);
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
@@ -103,4 +108,5 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return; // 按住不放不连转
   if (e.key === 'ArrowRight') turn('right');
   else if (e.key === 'ArrowLeft') turn('left');
+  else if ((e.key === 'd' || e.key === 'D') && state === 'ship') labels.toggle(); // 调试：显示/隐藏物件名字
 });

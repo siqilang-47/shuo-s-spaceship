@@ -1,15 +1,29 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Parallax } from './parallax';
-import { CAMERA, ROOM, START_VIEW, TURN, VIEWS } from './views';
+import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS } from './views';
 
 /**
  * 四视角相机：相机固定在房间正中间（人眼高度），只转方向不移动。
  * - turn('right') 向右转到下一个视角，turn('left') 反过来，首尾循环。
  * - 转身用 GSAP 缓动；转身途中再按，会记下来，等这次转完再转（不会转出怪角度）。
- * - 视角大小（FOV）会根据窗口宽高自动调整，让当前那面墙刚好完整地塞进画面。
+ * - 视角大小（FOV）和低头角度会根据窗口宽高自动调整，让每面墙和墙上的物件都完整地塞进画面，
+ *   并且避开箭头按钮和底部名字（见 views.ts 的 SAFE_AREA）。四个视角用同一套数值，转身时不会忽大忽小。
  */
 export type TurnDir = 'left' | 'right';
+
+/** 某个视角要看全的东西：整面墙（可以被按钮压住一点）+ 墙上的物件（不能被按钮挡住） */
+export interface ViewContent {
+  wall: THREE.Box3;
+  objects: THREE.Box3[];
+}
+
+/** 要看全的东西在上下左右各占多大角度（弧度，已经算上视差的晃动） */
+interface Extent {
+  side: number;
+  up: number;
+  down: number;
+}
 
 const DEG = THREE.MathUtils.DEG2RAD;
 
@@ -19,9 +33,12 @@ export class ViewController {
 
   /** 相机朝向（弧度）。一直累加不取模，这样每次都沿着按的方向转，不会绕远路。 */
   private yaw = VIEWS[START_VIEW].yaw * DEG;
+  /** 低头角度（弧度），CAMERA.pitch 为 'auto' 时随屏幕大小自动算 */
+  private pitch = typeof CAMERA.pitch === 'number' ? CAMERA.pitch * DEG : 0;
   private turning = false;
   private queued: TurnDir | null = null;
-  private lastAspect = 0;
+  private lastSize = '';
+  private content: Partial<Record<string, ViewContent>> = {};
   private readonly listeners = new Set<(index: number) => void>();
 
   constructor(
@@ -32,8 +49,14 @@ export class ViewController {
   /** 进入飞船时调用：把相机放到房间中间 */
   place(): void {
     this.camera.position.set(0, CAMERA.eyeHeight, 0);
-    this.camera.rotation.set(0, this.yaw, 0);
-    this.lastAspect = 0; // 强制重新算一次视野
+    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    this.lastSize = ''; // 强制重新算一次视野
+  }
+
+  /** 告诉相机每个视角要看全哪些东西（按视角 id 给出），之后会按它们来算视野 */
+  setContent(content: Partial<Record<string, ViewContent>>): void {
+    this.content = content;
+    this.lastSize = '';
   }
 
   /** 视角切换时通知（用来更新底部的名字和小圆点） */
@@ -72,25 +95,95 @@ export class ViewController {
 
   /** 每帧调用 */
   update(dt: number): void {
-    if (this.camera.aspect !== this.lastAspect) this.fitFov();
-    this.parallax.apply(this.camera, dt, this.yaw);
+    const size = `${window.innerWidth}x${window.innerHeight}`;
+    if (size !== this.lastSize) {
+      this.lastSize = size;
+      this.fitView();
+    }
+    this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
   }
 
   /**
-   * 根据屏幕宽高比算视野：既要左右塞下整面墙，也要上下塞下整面墙，
-   * 取两者里更大的那个；但不超过 CAMERA.maxFov，避免手机竖屏时画面严重变形。
+   * 根据屏幕大小算视野和低头角度：上下左右都要装得下每个视角要看全的东西，
+   * 物件还要避开按钮和底部名字；四个视角里取最大的那个。
+   * 低头角度为 'auto' 时，会试一遍不同角度，挑视野最小（画面最不变形）的那个。
+   * 视野不超过 CAMERA.maxFov，避免手机竖屏时画面严重变形。
    */
-  private fitFov(): void {
-    const aspect = this.camera.aspect;
-    // 离相机最近的墙最“占画面”，按它来算
-    const dist = Math.min(ROOM.width, ROOM.depth) / 2;
-    const halfWallW = Math.max(ROOM.width, ROOM.depth) / 2;
-    const tanH = halfWallW / dist; // 左右方向需要的 tan(半角)
-    const tanV = Math.max(CAMERA.eyeHeight, ROOM.height - CAMERA.eyeHeight) / dist; // 上下方向
-    const tanNeeded = Math.max(tanV, tanH / aspect) * CAMERA.fitMargin;
-    const fov = 2 * Math.atan(tanNeeded) * THREE.MathUtils.RAD2DEG;
+  private fitView(): void {
+    let best = { tan: Infinity, pitch: this.pitch };
+    if (CAMERA.pitch === 'auto') {
+      for (let deg = -20; deg <= 5; deg += 0.5) {
+        const tan = this.tanNeeded(deg * DEG);
+        if (tan < best.tan) best = { tan, pitch: deg * DEG };
+      }
+    } else {
+      best = { tan: this.tanNeeded(this.pitch), pitch: this.pitch };
+    }
+    this.pitch = best.pitch;
+    const fov = 2 * Math.atan(best.tan * CAMERA.fitMargin) * THREE.MathUtils.RAD2DEG;
     this.camera.fov = Math.min(fov, CAMERA.maxFov);
     this.camera.updateProjectionMatrix();
-    this.lastAspect = aspect;
   }
+
+  /** 低头 pitch 弧度时，装下所有视角需要的 tan(竖直半视角) */
+  private tanNeeded(pitch: number): number {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const aspect = this.camera.aspect;
+    const usable = (px: number, total: number) => Math.max(0.2, 1 - (2 * px) / total);
+    const toCam = new THREE.Matrix4();
+    const eye = new THREE.Vector3(0, CAMERA.eyeHeight, 0);
+
+    let tan = 0;
+    const need = (ext: Extent, top: number, bottom: number, side: number) => {
+      tan = Math.max(tan, Math.tan(ext.up) / top, Math.tan(ext.down) / bottom, Math.tan(ext.side) / side / aspect);
+    };
+    for (const view of VIEWS) {
+      // 这个视角下相机的“反向”变换：把世界里的点换成相机眼里的坐标
+      toCam
+        .makeRotationFromEuler(new THREE.Euler(pitch, view.yaw * DEG, 0, 'YXZ'))
+        .setPosition(eye)
+        .invert();
+      const c = this.content[view.id];
+      // 墙：只要整面都在画面里就行（边缘被按钮压住一点没关系）
+      need(c ? measure([c.wall], toCam) : wallOnlyExtent(pitch), 1, 1, 1);
+      // 物件：必须落在按钮和底部名字以外的区域
+      if (c?.objects.length) {
+        need(measure(c.objects, toCam), usable(SAFE_AREA.top, H), usable(SAFE_AREA.bottom, H), usable(SAFE_AREA.side, W));
+      }
+    }
+    return tan;
+  }
+}
+
+/** 还没给物件范围时的保底：只按整面墙算 */
+function wallOnlyExtent(pitch: number): Extent {
+  const dist = Math.min(ROOM.width, ROOM.depth) / 2;
+  const wobble = PARALLAX_DEG * DEG;
+  return {
+    side: Math.atan(Math.max(ROOM.width, ROOM.depth) / 2 / dist) + wobble,
+    up: Math.atan((ROOM.height - CAMERA.eyeHeight) / dist) - pitch + wobble,
+    down: Math.atan(CAMERA.eyeHeight / dist) + pitch + wobble,
+  };
+}
+
+/** 量一组范围框在相机眼里上下左右各占多大角度（再加上视差的晃动幅度） */
+function measure(boxes: THREE.Box3[], toCam: THREE.Matrix4): Extent {
+  const ext = { side: 0, up: 0, down: 0 };
+  const corner = new THREE.Vector3();
+  for (const box of boxes) {
+    for (let i = 0; i < 8; i++) {
+      corner
+        .set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)
+        .applyMatrix4(toCam);
+      const ahead = -corner.z;
+      if (ahead < 0.05) continue; // 在相机身后的点不管
+      ext.side = Math.max(ext.side, Math.atan(Math.abs(corner.x) / ahead));
+      const v = Math.atan(corner.y / ahead);
+      ext.up = Math.max(ext.up, v);
+      ext.down = Math.max(ext.down, -v);
+    }
+  }
+  const wobble = PARALLAX_DEG * DEG;
+  return { side: ext.side + wobble, up: ext.up + wobble, down: ext.down + wobble };
 }

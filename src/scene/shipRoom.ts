@@ -1,13 +1,26 @@
 import * as THREE from 'three';
-import { COCKPIT_WINDOW, ROOM, ROOM_COLORS, STARFIELD } from './views';
+import { OBJECT_COLORS, OBJECTS, type Part, type SceneObject, type Shape, type Size, type WallId } from './objects';
+import type { ViewContent } from './viewController';
+import { COCKPIT_WINDOW, ROOM, ROOM_COLORS, STARFIELD, VIEWS } from './views';
 
 /**
  * 灰模飞船舱：6×6×3 米的方形房间（尺寸见 views.ts），地板在 y = 0，
  * 相机站在正中间。前墙开一个驾驶舱大窗，窗外是星空。
- * 以后的家具、可交互物件都往这个场景里摆。
+ * 房间里的物件按 objects.ts 的清单摆放。
  */
+export interface PlacedObject {
+  def: SceneObject;
+  /** 这个物件在场景里的整体（物件本身 + 零件）。mesh 的 userData.objectId 也是它的 id */
+  group: THREE.Group;
+  /** 物件在世界里占的范围（标签位置、视野适配用） */
+  bounds: THREE.Box3;
+}
+
 export interface ShipRoom {
   scene: THREE.Scene;
+  objects: PlacedObject[];
+  /** 每个视角需要完整出现在画面里的范围：那面墙 + 墙上所有物件 */
+  viewContent: Record<WallId, ViewContent>;
   /** 每帧调用（星星闪烁） */
   update(elapsed: number): void;
 }
@@ -20,9 +33,21 @@ export function createShipRoom(): ShipRoom {
   buildWindowFrame(scene);
   const stars = buildStarfield(scene);
   addLights(scene);
+  const objects = buildObjects(scene);
+
+  // 每个视角要看全的东西：整面墙 + 这面墙上的物件
+  const viewContent = {} as Record<WallId, ViewContent>;
+  for (const view of VIEWS) {
+    viewContent[view.id] = {
+      wall: wallBounds(view.id),
+      objects: objects.filter((o) => o.def.wall === view.id).map((o) => o.bounds),
+    };
+  }
 
   return {
     scene,
+    objects,
+    viewContent,
     update(elapsed) {
       stars.uniforms.uTime.value = elapsed;
     },
@@ -103,6 +128,101 @@ function buildWindowFrame(scene: THREE.Scene): void {
   bar(t, win.height, -win.width / 2 - t / 2, cy); // 左框
   bar(t, win.height, win.width / 2 + t / 2, cy); // 右框
   bar(t * 0.6, win.height, 0, cy); // 中间竖梁，像驾驶舱的分格玻璃
+}
+
+// ------------------------------------------------------------ 物件
+
+/** 面向某面墙时：往墙走的方向、右手方向、墙离房间中心多远 */
+function wallFrame(wall: WallId) {
+  const yaw = THREE.MathUtils.degToRad(VIEWS.find((v) => v.id === wall)!.yaw);
+  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const dist = Math.abs(forward.x) * (ROOM.width / 2) + Math.abs(forward.z) * (ROOM.depth / 2);
+  const wallWidth = Math.abs(forward.x) > 0.5 ? ROOM.depth : ROOM.width;
+  return { yaw, forward, dist, wallWidth };
+}
+
+/** 整面墙占的范围（贴着墙面的一个薄片） */
+function wallBounds(wall: WallId): THREE.Box3 {
+  const { yaw, forward, dist, wallWidth } = wallFrame(wall);
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const center = forward.clone().multiplyScalar(dist);
+  const box = new THREE.Box3();
+  for (const sx of [-1, 1]) {
+    for (const y of [0, ROOM.height]) {
+      box.expandByPoint(center.clone().addScaledVector(right, (sx * wallWidth) / 2).setY(y));
+    }
+  }
+  return box;
+}
+
+function makeMesh(shape: Shape, size: Size, color: string): THREE.Mesh {
+  if (shape === 'glass') {
+    // 几乎透明的玻璃：看得到窗外，但以后可以被点到
+    return new THREE.Mesh(
+      new THREE.PlaneGeometry(size.w, size.h),
+      new THREE.MeshBasicMaterial({ color: '#bcd2ff', transparent: true, opacity: 0.06, depthWrite: false }),
+    );
+  }
+  const geo =
+    shape === 'cylinder'
+      ? new THREE.CylinderGeometry(size.w / 2, size.w / 2, size.h, 24)
+      : new THREE.BoxGeometry(size.w, size.h, size.d);
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+}
+
+function setRot(mesh: THREE.Object3D, rot?: [number, number, number]): void {
+  if (rot) mesh.rotation.set(...(rot.map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number]));
+}
+
+function buildObjects(scene: THREE.Scene): PlacedObject[] {
+  // 每面墙一个“墙坐标系”：原点在墙脚正中间，x 沿墙向右，z 朝房间里
+  const walls = new Map<WallId, THREE.Group>();
+  for (const view of VIEWS) {
+    const { yaw, forward, dist } = wallFrame(view.id);
+    const g = new THREE.Group();
+    g.position.copy(forward).multiplyScalar(dist);
+    g.rotation.y = yaw;
+    scene.add(g);
+    walls.set(view.id, g);
+  }
+
+  const placed: PlacedObject[] = [];
+  const ids = new Set<string>();
+  for (const def of OBJECTS) {
+    if (ids.has(def.id)) console.warn(`[物件清单] id「${def.id}」重复了，请在 objects.ts 里改成不一样的`);
+    ids.add(def.id);
+    const wall = walls.get(def.wall);
+    if (!wall) {
+      console.warn(`[物件清单] 「${def.name}」的墙「${def.wall}」不存在，已跳过`);
+      continue;
+    }
+
+    const group = new THREE.Group();
+    group.name = def.id;
+    group.userData.objectId = def.id;
+    group.position.set(def.x, def.y, def.out);
+    wall.add(group);
+
+    const baseColor = def.clickable ? OBJECT_COLORS.clickable : OBJECT_COLORS.decor;
+    const add = (shape: Shape, size: Size, x: number, y: number, out: number, color: string, rot?: Part['rot']) => {
+      const mesh = makeMesh(shape, size, color);
+      // 方块/圆柱的中心在半高处；玻璃板贴在 out 的位置
+      mesh.position.set(x, y + size.h / 2, out + (shape === 'glass' ? 0 : size.d / 2));
+      setRot(mesh, rot);
+      mesh.userData.objectId = def.id;
+      group.add(mesh);
+    };
+    add(def.shape, def.size, 0, 0, 0, baseColor, def.rot);
+    for (const p of def.parts ?? []) {
+      add(p.shape, p.size, p.x, p.y, p.out, p.dark ? OBJECT_COLORS.dark : baseColor, p.rot);
+    }
+
+    placed.push({ def, group, bounds: new THREE.Box3() });
+  }
+
+  scene.updateMatrixWorld(true);
+  for (const p of placed) p.bounds.setFromObject(p.group);
+  return placed;
 }
 
 // ------------------------------------------------------------ 窗外星空

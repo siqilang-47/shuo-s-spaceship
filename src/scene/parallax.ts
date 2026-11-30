@@ -44,16 +44,16 @@ export class Parallax {
 
   /**
    * 把当前的缓动偏移应用到相机上（每帧调用）。
-   * baseYaw：相机本来的朝向（弧度），视差在它的基础上叠加，所以转身时也照样生效。
+   * baseYaw / basePitch：相机本来的朝向（弧度），视差在它的基础上叠加，所以转身时也照样生效。
    */
-  apply(camera: THREE.Camera, dt: number, baseYaw = 0): void {
+  apply(camera: THREE.Camera, dt: number, baseYaw = 0, basePitch = 0): void {
     const k = 1 - Math.exp(-dt * EASE);
     const tx = this.enabled ? this.target.x : 0;
     const ty = this.enabled ? this.target.y : 0;
     this.current.x += (tx - this.current.x) * k;
     this.current.y += (ty - this.current.y) * k;
     camera.rotation.y = baseYaw - this.current.x * MAX_ANGLE;
-    camera.rotation.x = -this.current.y * MAX_ANGLE;
+    camera.rotation.x = basePitch - this.current.y * MAX_ANGLE;
   }
 
   private onOrientation(e: DeviceOrientationEvent): void {
