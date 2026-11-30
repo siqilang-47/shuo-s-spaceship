@@ -10,8 +10,10 @@ import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
-import { createShipRoom } from './scene/shipRoom';
+import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
+import { ViewController, type TurnDir } from './scene/viewController';
+import { VIEWS } from './scene/views';
 import * as ui from './ui/screens';
 
 /**
@@ -24,8 +26,12 @@ let state: AppState = 'intro';
 
 const stage = new Stage(document.querySelector<HTMLElement>('#stage')!);
 const parallax = new Parallax();
-stage.onFrame((dt) => {
-  if (state === 'ship') parallax.apply(stage.camera, dt);
+const views = new ViewController(stage.camera, parallax);
+let ship: ShipRoom | null = null;
+stage.onFrame((dt, elapsed) => {
+  if (state !== 'ship') return;
+  views.update(dt); // 转身 + 视差 + 窗口缩放时自动调整视野
+  ship?.update(elapsed); // 窗外星星闪烁
 });
 
 // 一打开网页就开始读 content/*.json（走 LoadingManager，进度条会算进去）
@@ -79,11 +85,22 @@ async function enterLoading(): Promise<void> {
 function enterShip(): void {
   // 飞船场景先在加载页下面准备好，加载页淡出时就露出来（默认前视角）
   state = 'ship';
-  stage.scene = createShipRoom();
+  ship = createShipRoom();
+  stage.scene = ship.scene;
+  views.place();
+  ui.initViewIndicator(VIEWS.length);
+  ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
 }
 
-ui.onArrow((dir) => {
-  if (state !== 'ship') return;
-  console.log(dir); // S2 会换成真正的视角切换
+// 切换视角：屏幕两侧的箭头按钮，或键盘 ← →
+views.onChange((i) => ui.setViewIndicator(i, VIEWS[i].label));
+const turn = (dir: TurnDir) => {
+  if (state === 'ship') views.turn(dir);
+};
+ui.onArrow(turn);
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return; // 按住不放不连转
+  if (e.key === 'ArrowRight') turn('right');
+  else if (e.key === 'ArrowLeft') turn('left');
 });

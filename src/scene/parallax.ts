@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { PARALLAX_DEG } from './views';
 
 /**
  * 视差：鼠标位置（或手机倾斜角度）让相机轻微转动，最多 ±3 度，带缓动。
  * 手机陀螺仪在 iOS 上需要用户点击后申请权限，拿不到就安静地忽略。
  */
-const MAX_ANGLE = THREE.MathUtils.degToRad(3);
+const MAX_ANGLE = THREE.MathUtils.degToRad(PARALLAX_DEG); // 角度在 views.ts 里改
 const GYRO_RANGE = 25; // 手机倾斜 25 度就到达最大偏移
 const EASE = 4; // 数值越大跟得越快
 
@@ -41,14 +42,17 @@ export class Parallax {
     }
   }
 
-  /** 把当前的缓动偏移应用到相机上（每帧调用） */
-  apply(camera: THREE.Camera, dt: number): void {
+  /**
+   * 把当前的缓动偏移应用到相机上（每帧调用）。
+   * baseYaw：相机本来的朝向（弧度），视差在它的基础上叠加，所以转身时也照样生效。
+   */
+  apply(camera: THREE.Camera, dt: number, baseYaw = 0): void {
     const k = 1 - Math.exp(-dt * EASE);
     const tx = this.enabled ? this.target.x : 0;
     const ty = this.enabled ? this.target.y : 0;
     this.current.x += (tx - this.current.x) * k;
     this.current.y += (ty - this.current.y) * k;
-    camera.rotation.y = -this.current.x * MAX_ANGLE;
+    camera.rotation.y = baseYaw - this.current.x * MAX_ANGLE;
     camera.rotation.x = -this.current.y * MAX_ANGLE;
   }
 

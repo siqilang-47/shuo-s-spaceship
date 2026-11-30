@@ -39,9 +39,12 @@
       <p class="loading-text"><span class="loading-prefix"></span> <span class="loading-percent">0%</span></p>
     </section>
 
-    <!-- 飞船主场景的界面（占位） -->
+    <!-- 飞船主场景的界面：左右箭头 + 底部视角名称和小圆点 -->
     <section id="ship-ui" class="screen" hidden>
-      <p class="ship-label">飞船建造中…</p>
+      <div class="view-indicator">
+        <p class="view-name" aria-live="polite"></p>
+        <div class="view-dots" aria-hidden="true"></div>
+      </div>
       <button class="arrow arrow-left" type="button" aria-label="向左切换视角">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
