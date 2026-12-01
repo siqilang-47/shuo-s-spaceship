@@ -1,12 +1,38 @@
 import * as THREE from 'three';
-import { OBJECT_COLORS, OBJECTS, type Part, type SceneObject, type Shape, type Size, type WallId } from './objects';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {
+  PERIMETER,
+  WALL_CENTER_S,
+  domePoint,
+  inwardNormal,
+  isInside,
+  tangent,
+  thetaAt,
+  wallPoint,
+} from './cabin';
+import { OBJECTS, type MatId, type Part, type SceneObject, type Shape, type Size, type WallId } from './objects';
+import { roomTexture, type RoomTextureName } from './roomTextures';
 import type { ViewContent } from './viewController';
-import { COCKPIT_WINDOW, ROOM, ROOM_COLORS, STARFIELD, VIEWS } from './views';
+import {
+  CAMERA,
+  COCKPIT_WINDOW,
+  LIGHTS,
+  PALETTE,
+  PORTHOLE,
+  ROOM,
+  STARFIELD,
+  TEXTURE_TINT,
+  VIEWS,
+} from './views';
 
 /**
- * 灰模飞船舱：6×6×3 米的方形房间（尺寸见 views.ts），地板在 y = 0，
- * 相机站在正中间。前墙开一个驾驶舱大窗，窗外是星空。
- * 房间里的物件按 objects.ts 的清单摆放。
+ * 飞船舱（外观以 docs/STYLE.md 为准）：
+ * - 椭圆形舱室，左右 7 米、前后 6 米；墙下半是白色护墙板，上半是深蓝丝绒软包，向里微微弯，
+ *   到 2.35 米处圆弧过渡成低矮的深蓝穹顶，白色肋条从正中放射出去
+ * - 前方大跑道形驾驶舱舷窗（白色烤漆厚窗框 + 银色内边 + 星星串灯），左右墙各一个小圆舷窗
+ * - 地板是浅灰白人字拼，中间一块深蓝圆地毯
+ * 几何计算（弧形墙上的位置）在 cabin.ts，尺寸和颜色在 views.ts。
+ * 房间里的物件按 objects.ts 的清单摆放，沿弧形墙排开。
  */
 export interface PlacedObject {
   def: SceneObject;
@@ -14,6 +40,8 @@ export interface PlacedObject {
   group: THREE.Group;
   /** 物件在世界里占的范围（标签位置、视野适配用） */
   bounds: THREE.Box3;
+  /** 物件贴着的那一小段墙：墙面上正对物件中心的点，和那里朝房间里的方向（镜头推近时用） */
+  anchor: { point: THREE.Vector3; normal: THREE.Vector3 };
 }
 
 export interface ShipRoom {
@@ -25,17 +53,52 @@ export interface ShipRoom {
   update(elapsed: number): void;
 }
 
-export function createShipRoom(): ShipRoom {
+/** 舷窗开口：在墙上挖洞用（墙面坐标：弧长 s、高度 y，半宽、半高、圆角半径） */
+interface Opening {
+  s: number;
+  y: number;
+  hw: number;
+  hh: number;
+  r: number;
+}
+
+const COCKPIT: Opening = {
+  s: WALL_CENTER_S.front,
+  y: COCKPIT_WINDOW.bottom + COCKPIT_WINDOW.height / 2,
+  hw: COCKPIT_WINDOW.width / 2,
+  hh: COCKPIT_WINDOW.height / 2,
+  r: COCKPIT_WINDOW.radius,
+};
+const PORTHOLES: Opening[] = (['left', 'right'] as const).map((w) => ({
+  s: WALL_CENTER_S[w],
+  y: PORTHOLE.centerY,
+  hw: PORTHOLE.radius,
+  hh: PORTHOLE.radius,
+  r: PORTHOLE.radius,
+}));
+const OPENINGS = [COCKPIT, ...PORTHOLES];
+
+export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(STARFIELD.skyDeep);
+  scene.background = new THREE.Color(STARFIELD.sky);
 
-  buildRoom(scene);
-  buildWindowFrame(scene);
+  // 柔和的整体反光：让银色金属、烤漆有一点光泽（只在进飞船时算一次）
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = LIGHTS.environment;
+  pmrem.dispose();
+
+  buildShell(scene);
+  buildCockpitWindow(scene);
+  for (const p of PORTHOLES) buildPorthole(scene, p);
+  buildWallStars(scene);
+  buildConstellations(scene);
+  buildRug(scene);
   const stars = buildStarfield(scene);
-  addLights(scene);
   const objects = buildObjects(scene);
+  addLights(scene, objects);
 
-  // 每个视角要看全的东西：整面墙 + 这面墙上的物件
+  // 每个视角要看全的东西：这面墙 + 这面墙上的物件
   const viewContent = {} as Record<WallId, ViewContent>;
   for (const view of VIEWS) {
     viewContent[view.id] = {
@@ -54,169 +117,774 @@ export function createShipRoom(): ShipRoom {
   };
 }
 
-// ------------------------------------------------------------ 房间
+// ------------------------------------------------------------ 材质
 
-function wallMaterial(color: string): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.92, metalness: 0 });
+/** 物件和装饰用的材质（每次新建一份，悬停发光时互不影响） */
+function material(mat: MatId): THREE.MeshStandardMaterial {
+  const tex = (name: RoomTextureName) => roomTexture(name)?.map ?? null;
+  switch (mat) {
+    case 'walnut':
+      return new THREE.MeshStandardMaterial({
+        color: tex('walnut') ? '#ffffff' : PALETTE.walnut,
+        map: tex('walnut'),
+        roughness: 0.55,
+      });
+    case 'silver':
+      return new THREE.MeshStandardMaterial({
+        color: tex('metal') ? '#ffffff' : PALETTE.silver,
+        map: tex('metal'),
+        metalness: 0.75,
+        roughness: 0.38,
+      });
+    case 'navy':
+      return new THREE.MeshStandardMaterial({ color: PALETTE.navy, roughness: 0.95 });
+    case 'screen':
+      return new THREE.MeshStandardMaterial({
+        color: PALETTE.screen,
+        emissive: PALETTE.screen,
+        emissiveIntensity: 0.55,
+        roughness: 0.3,
+      });
+    case 'black':
+      return new THREE.MeshStandardMaterial({ color: PALETTE.catBlack, roughness: 0.6 });
+    case 'paper':
+      return new THREE.MeshStandardMaterial({ color: '#FAFBFC', roughness: 0.9 });
+    case 'plant':
+      return new THREE.MeshStandardMaterial({ color: PALETTE.plant, roughness: 0.8 });
+    case 'magazine':
+      return new THREE.MeshStandardMaterial({ color: '#5A68C4', roughness: 0.6 });
+    case 'bottle':
+      return new THREE.MeshStandardMaterial({
+        color: '#CFE0EE',
+        roughness: 0.08,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.55,
+      });
+    case 'lamp':
+      return new THREE.MeshStandardMaterial({
+        color: PALETTE.warmLight,
+        emissive: PALETTE.warmLight,
+        emissiveIntensity: 1.6,
+      });
+    case 'white':
+    default:
+      return new THREE.MeshStandardMaterial({ color: PALETTE.white, roughness: 0.55 });
+  }
 }
 
-/** 一块朝向房间内部的平板 */
-function panel(
-  scene: THREE.Scene,
-  w: number,
-  h: number,
-  mat: THREE.Material,
-  pos: [number, number, number],
-  rot: [number, number, number],
-): void {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  mesh.position.set(...pos);
-  mesh.rotation.set(...rot);
-  scene.add(mesh);
+/** 房间表面（墙、穹顶、地板）用的材质：有贴图用贴图，没有就用纯色 */
+function surfaceMaterial(name: RoomTextureName, fallback: string, tint = 1): THREE.MeshStandardMaterial {
+  const map = roomTexture(name)?.map ?? null;
+  const color = map ? new THREE.Color(tint, tint, tint) : new THREE.Color(fallback);
+  return new THREE.MeshStandardMaterial({ color, map, roughness: 0.92 });
 }
 
-function buildRoom(scene: THREE.Scene): void {
-  const { width: W, depth: D, height: H } = ROOM;
-  const halfPi = Math.PI / 2;
-
-  // 地板、天花板
-  panel(scene, W, D, wallMaterial(ROOM_COLORS.floor), [0, 0, 0], [-halfPi, 0, 0]);
-  panel(scene, W, D, wallMaterial(ROOM_COLORS.ceiling), [0, H, 0], [halfPi, 0, 0]);
-
-  // 右墙、后墙、左墙（整块）
-  panel(scene, D, H, wallMaterial(ROOM_COLORS.right), [W / 2, H / 2, 0], [0, -halfPi, 0]);
-  panel(scene, W, H, wallMaterial(ROOM_COLORS.back), [0, H / 2, D / 2], [0, Math.PI, 0]);
-  panel(scene, D, H, wallMaterial(ROOM_COLORS.left), [-W / 2, H / 2, 0], [0, halfPi, 0]);
-
-  // 前墙：中间挖掉窗户，用四块拼起来
-  const front = wallMaterial(ROOM_COLORS.front);
-  const z = -D / 2;
-  const win = COCKPIT_WINDOW;
-  const winTop = win.bottom + win.height;
-  const sideW = (W - win.width) / 2;
-  panel(scene, sideW, H, front, [-(win.width / 2 + sideW / 2), H / 2, z], [0, 0, 0]); // 窗左边
-  panel(scene, sideW, H, front, [win.width / 2 + sideW / 2, H / 2, z], [0, 0, 0]); // 窗右边
-  panel(scene, win.width, win.bottom, front, [0, win.bottom / 2, z], [0, 0, 0]); // 窗下面
-  panel(scene, win.width, H - winTop, front, [0, (winTop + H) / 2, z], [0, 0, 0]); // 窗上面
-
-  // 描出房间的棱线，看清墙角
-  const box = new THREE.BoxGeometry(W, H, D);
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(box),
-    new THREE.LineBasicMaterial({ color: ROOM_COLORS.edges, transparent: true, opacity: 0.35 }),
-  );
-  box.dispose();
-  edges.position.y = H / 2;
-  scene.add(edges);
-}
-
-function buildWindowFrame(scene: THREE.Scene): void {
-  const win = COCKPIT_WINDOW;
-  const t = win.frame;
-  const depth = 0.14; // 窗框往房间里凸出一点
-  const z = -ROOM.depth / 2 + depth / 2;
-  const cy = win.bottom + win.height / 2;
-  const mat = new THREE.MeshStandardMaterial({ color: ROOM_COLORS.frame, roughness: 0.7, metalness: 0.2 });
-
-  const bar = (w: number, h: number, x: number, y: number) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
-    mesh.position.set(x, y, z);
-    scene.add(mesh);
+/**
+ * 给墙面材质加“挖洞”：舷窗开口里面的像素不画，透过去就是窗外星空。
+ * 开口形状用墙面坐标（弧长、高度）描述，所以贴着弧形墙也是正圆 / 正跑道形。
+ */
+function withOpenings(mat: THREE.MeshStandardMaterial, openings: Opening[]): THREE.MeshStandardMaterial {
+  const n = openings.length;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uOpen = { value: openings.map((o) => new THREE.Vector4(o.s, o.y, o.hw, o.hh)) };
+    shader.uniforms.uOpenR = { value: openings.map((o) => o.r) };
+    shader.uniforms.uPerim = { value: PERIMETER };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aWall;\nvarying vec2 vWall;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 vWall;
+        uniform vec4 uOpen[${n}];
+        uniform float uOpenR[${n}];
+        uniform float uPerim;
+        float sdRoundBox(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + r;
+          return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }`,
+      )
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        for (int i = 0; i < ${n}; i++) {
+          float ds = mod(vWall.x - uOpen[i].x + uPerim * 0.5, uPerim) - uPerim * 0.5;
+          if (sdRoundBox(vec2(ds, vWall.y - uOpen[i].y), uOpen[i].zw, uOpenR[i]) < 0.0) discard;
+        }`,
+      );
   };
-  bar(win.width + t * 2, t, 0, win.bottom - t / 2); // 下框（窗台）
-  bar(win.width + t * 2, t, 0, win.bottom + win.height + t / 2); // 上框
-  bar(t, win.height, -win.width / 2 - t / 2, cy); // 左框
-  bar(t, win.height, win.width / 2 + t / 2, cy); // 右框
+  return mat;
+}
+
+// ------------------------------------------------------------ 舱体：地板、墙、穹顶、线脚、肋条
+
+const SEGMENTS = 360; // 绕一圈分多少段（越多越圆）
+
+/** 一圈墙面（从 y0 到 y1），贴图横向按弧长铺、竖向刚好铺满这一段高度 */
+function wallBand(y0: number, y1: number, rows: number): THREE.BufferGeometry {
+  // 一圈刚好铺整数张，接口处不会断开；每张的宽度 ≈ 这一段的高度（贴图是正方形，不变形）
+  const tiles = Math.max(1, Math.round(PERIMETER / (y1 - y0)));
+  const tileW = PERIMETER / tiles;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const wall: number[] = [];
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const s = (i / SEGMENTS) * PERIMETER;
+    for (let j = 0; j <= rows; j++) {
+      const y = y0 + ((y1 - y0) * j) / rows;
+      const p = wallPoint(s, y);
+      pos.push(p.x, p.y, p.z);
+      uv.push(s / tileW, (y - y0) / (y1 - y0));
+      wall.push(s, y);
+    }
+  }
+  const geo = gridGeometry(pos, uv, SEGMENTS, rows);
+  geo.setAttribute('aWall', new THREE.Float32BufferAttribute(wall, 2));
+  return geo;
+}
+
+/** 把 (cols+1)×(rows+1) 个点连成网格（朝房间里那一面是正面） */
+function gridGeometry(pos: number[], uv: number[], cols: number, rows: number): THREE.BufferGeometry {
+  const index: number[] = [];
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const a = i * (rows + 1) + j;
+      const b = (i + 1) * (rows + 1) + j;
+      index.push(a, b, b + 1, a, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * 沿着墙绕一圈的线脚（踢脚线、腰线、顶角线）。
+ * profile：截面形状，每个点是 [离墙多远, 高度]。
+ */
+function sweepAroundWall(profile: Array<[number, number]>, mat: THREE.Material, uvSize: number): THREE.Mesh {
+  mat.side = THREE.DoubleSide;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const rows = profile.length - 1;
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const s = (i / SEGMENTS) * PERIMETER;
+    let along = 0;
+    profile.forEach(([off, y], k) => {
+      if (k > 0) along += Math.hypot(off - profile[k - 1][0], y - profile[k - 1][1]);
+      const p = wallPoint(s, y, off);
+      pos.push(p.x, p.y, p.z);
+      uv.push(s / uvSize, along / uvSize);
+    });
+  }
+  return new THREE.Mesh(gridGeometry(pos, uv, SEGMENTS, rows), mat);
+}
+
+function buildShell(scene: THREE.Scene): void {
+  const H = ROOM.wallHeight;
+
+  // 地板：椭圆形，贴图按米平铺（俯视投影，不会拉伸）
+  const floorTex = roomTexture('floor');
+  const shape = new THREE.Shape();
+  shape.absellipse(0, 0, ROOM.width / 2, ROOM.depth / 2, 0, Math.PI * 2, false, 0);
+  const floorGeo = new THREE.ShapeGeometry(shape, 96);
+  floorGeo.rotateX(-Math.PI / 2);
+  const fp = floorGeo.attributes.position;
+  const fuv = floorGeo.attributes.uv;
+  const fSize = floorTex?.size ?? 1;
+  for (let i = 0; i < fp.count; i++) fuv.setXY(i, fp.getX(i) / fSize, -fp.getZ(i) / fSize);
+  const floorMat = surfaceMaterial('floor', PALETTE.floor);
+  floorMat.roughness = 0.8;
+  scene.add(new THREE.Mesh(floorGeo, floorMat));
+
+  // 下半墙：白色竖条护墙板；上半墙：深蓝丝绒软包（向里微微弯）。两段都挖出舷窗开口
+  scene.add(new THREE.Mesh(wallBand(0, ROOM.wainscot, 2), withOpenings(surfaceMaterial('wallLower', PALETTE.white), OPENINGS)));
+  scene.add(
+    new THREE.Mesh(
+      wallBand(ROOM.wainscot, H, 16),
+      withOpenings(surfaceMaterial('wallUpper', PALETTE.navy, TEXTURE_TINT.wallUpper), OPENINGS),
+    ),
+  );
+
+  buildDome(scene);
+
+  // 线脚：墙脚的拉丝银踢脚线、上下墙交界的银色细边、墙和穹顶交界的白色顶角线
+  const metal = roomTexture('metal')?.size ?? 0.6;
+  scene.add(sweepAroundWall([[0, 0], [0.02, 0], [0.02, 0.09], [0.006, 0.1], [0, 0.1]], material('silver'), metal));
+  scene.add(
+    sweepAroundWall(
+      [[0, ROOM.wainscot - 0.018], [0.014, ROOM.wainscot - 0.012], [0.014, ROOM.wainscot + 0.012], [0, ROOM.wainscot + 0.018]],
+      material('silver'),
+      metal,
+    ),
+  );
+  const cornice = material('white');
+  cornice.roughness = 0.5;
+  scene.add(
+    sweepAroundWall(
+      [[0, H - 0.09], [0.035, H - 0.075], [0.065, H - 0.03], [0.07, H + 0.01], [0.05, H + 0.05], [0, H + 0.07]],
+      cornice,
+      1,
+    ),
+  );
+}
+
+/** 穹顶：从起拱处（竖直）圆弧过渡到正中（水平），深蓝底，白色肋条放射，正中一盏吸顶灯 */
+function buildDome(scene: THREE.Scene): void {
+  const tex = roomTexture('ceiling');
+  const size = tex?.size ?? 1;
+  const rows = 28;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const t = thetaAt((i / SEGMENTS) * PERIMETER);
+    // 这个方向上，从正中最高点沿穹顶往下量的长度（贴图按这个长度铺，弯的地方也不会被拉长）
+    const top = domePoint(t, 0);
+    const R0 = Math.hypot(top.x, top.z);
+    const dir = new THREE.Vector2(top.x, top.z).normalize();
+    for (let j = 0; j <= rows; j++) {
+      const phi = (j / rows) * (Math.PI / 2);
+      const p = domePoint(t, phi);
+      pos.push(p.x, p.y, p.z);
+      const L = profileLength(R0, phi);
+      uv.push((dir.x * L) / size, (dir.y * L) / size);
+    }
+  }
+  scene.add(new THREE.Mesh(gridGeometry(pos, uv, SEGMENTS, rows), surfaceMaterial('ceiling', PALETTE.navy, TEXTURE_TINT.ceiling)));
+
+  // 白色肋条：8 条，从顶角线一直到吸顶灯，宽度处处一样
+  const ribMat = material('white');
+  ribMat.side = THREE.DoubleSide;
+  const lampR = 0.36;
+  for (let k = 0; k < 8; k++) {
+    const s0 = (k / 8) * PERIMETER;
+    const R0 = Math.hypot(domePoint(thetaAt(s0), 0).x, domePoint(thetaAt(s0), 0).z);
+    const phiEnd = Math.acos(Math.min(1, (lampR + 0.02) / R0));
+    scene.add(ribGeometry(s0, 0.05, phiEnd, 0.085, 0.03, ribMat));
+  }
+
+  // 吸顶灯：银色外圈 + 暖白灯面
+  const lamp = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(lampR, 0.035, 12, 64), material('silver'));
+  ring.rotation.x = Math.PI / 2;
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(lampR - 0.01, 48),
+    new THREE.MeshBasicMaterial({ color: PALETTE.warmLight }),
+  );
+  glow.rotation.x = Math.PI / 2;
+  glow.position.y = -0.015;
+  lamp.add(ring, glow);
+  lamp.position.y = ROOM.height - 0.03;
+  scene.add(lamp);
+}
+
+/** 穹顶轮廓线从 phi 到正中最高点的长度 */
+function profileLength(R0: number, phi: number): number {
+  const rise = ROOM.height - ROOM.wallHeight;
+  const steps = 16;
+  let L = 0;
+  const d = (Math.PI / 2 - phi) / steps;
+  for (let k = 0; k < steps; k++) {
+    const f = phi + (k + 0.5) * d;
+    L += Math.hypot(R0 * Math.sin(f), rise * Math.cos(f)) * d;
+  }
+  return L;
+}
+
+/** 一条贴着穹顶的肋条（正面 + 两个侧面） */
+function ribGeometry(s0: number, phi0: number, phi1: number, width: number, depth: number, mat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const steps = 40;
+  const edge = (side: number, off: number) => {
+    const pts: THREE.Vector3[] = [];
+    for (let j = 0; j <= steps; j++) {
+      const phi = phi0 + ((phi1 - phi0) * j) / steps;
+      // 圈越往上越小，同样的弧长差对应的宽度越窄，所以按 cos(phi) 放大，保持肋条宽度不变
+      const ds = (side * width) / 2 / Math.max(0.12, Math.cos(phi));
+      pts.push(domePoint(thetaAt(s0 + ds), phi, off));
+    }
+    return pts;
+  };
+  const L0 = edge(-1, depth);
+  const R0 = edge(1, depth);
+  g.add(stripMesh(L0, R0, mat), stripMesh(edge(-1, 0), L0, mat), stripMesh(R0, edge(1, 0), mat));
+  return g;
+}
+
+/** 两条对应的点列之间连成一条带子 */
+function stripMesh(a: THREE.Vector3[], b: THREE.Vector3[], mat: THREE.Material, uvSize = 1, closed = false): THREE.Mesh {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  let along = 0;
+  const n = a.length;
+  const count = closed ? n + 1 : n;
+  for (let i = 0; i < count; i++) {
+    const k = i % n;
+    if (i > 0) along += a[k].distanceTo(a[(i - 1) % n]);
+    pos.push(a[k].x, a[k].y, a[k].z, b[k].x, b[k].y, b[k].z);
+    const w = a[k].distanceTo(b[k]);
+    uv.push(along / uvSize, 0, along / uvSize, w / uvSize);
+  }
+  return new THREE.Mesh(gridGeometry(pos, uv, count - 1, 1), mat);
+}
+
+// ------------------------------------------------------------ 舷窗
+
+/**
+ * 开口的轮廓（墙面坐标），往外扩 e 米。
+ * 不同 e 的轮廓点一一对应（同一个序号在同一个方向上），方便连成窗框。
+ */
+function outline(o: Opening, e: number, perArc = 12, perEdge = 16): Array<[number, number]> {
+  const cx = o.hw - o.r;
+  const cy = o.hh - o.r;
+  const r = o.r + e;
+  const pts: Array<[number, number]> = [];
+  const corners: Array<[number, number, number]> = [
+    [cx, cy, 0],
+    [-cx, cy, Math.PI / 2],
+    [-cx, -cy, Math.PI],
+    [cx, -cy, (Math.PI * 3) / 2],
+  ];
+  corners.forEach(([x, y, a0], c) => {
+    for (let k = 0; k < perArc; k++) {
+      const a = a0 + ((Math.PI / 2) * k) / perArc;
+      pts.push([o.s + x + r * Math.cos(a), o.y + y + r * Math.sin(a)]);
+    }
+    // 直边（圆形舷窗没有直边）
+    const [nx, ny] = corners[(c + 1) % 4];
+    const len = Math.hypot(nx - x, ny - y);
+    if (len > 1e-6) {
+      const a = a0 + Math.PI / 2;
+      for (let k = 0; k < perEdge; k++) {
+        const f = k / perEdge;
+        pts.push([o.s + x + (nx - x) * f + r * Math.cos(a), o.y + y + (ny - y) * f + r * Math.sin(a)]);
+      }
+    }
+  });
+  return pts;
+}
+
+const onWall = (pts: Array<[number, number]>, off: number) => pts.map(([s, y]) => wallPoint(s, y, off));
+
+/**
+ * 一圈窗框：正面（e0 到 e1，凸出墙面 depth）、内侧（一直伸到墙外，挡住墙的切口）、外侧面
+ */
+function frameRing(o: Opening, e0: number, e1: number, depth: number, mat: THREE.Material, uvSize: number): THREE.Group {
+  const g = new THREE.Group();
+  const inner = outline(o, e0);
+  const outer = outline(o, e1);
+  g.add(stripMesh(onWall(inner, depth), onWall(outer, depth), mat, uvSize, true));
+  g.add(stripMesh(onWall(inner, -0.12), onWall(inner, depth), mat, uvSize, true));
+  g.add(stripMesh(onWall(outer, depth), onWall(outer, -0.01), mat, uvSize, true));
+  return g;
+}
+
+function buildCockpitWindow(scene: THREE.Scene): void {
+  const w = COCKPIT_WINDOW;
+  // 厚厚的白色哑光烤漆窗框
+  const white = material('white');
+  white.side = THREE.DoubleSide;
+  white.roughness = 0.6;
+  scene.add(frameRing(COCKPIT, 0.02, w.frame, w.frameDepth, white, 1));
+  // 内圈一条细银边
+  const silver = material('silver');
+  silver.side = THREE.DoubleSide;
+  scene.add(frameRing(COCKPIT, 0, 0.022, w.frameDepth + 0.006, silver, roomTexture('metal')?.size ?? 0.6));
+  buildStringLights(scene);
+}
+
+/** 窗上沿的一串暖白星星灯：电线一段段垂下来，每段之间挂一颗星星 */
+function buildStringLights(scene: THREE.Scene): void {
+  const w = COCKPIT_WINDOW;
+  const top = w.bottom + w.height - 0.05;
+  const span = w.width / 2 - w.radius * 0.6;
+  const scallops = 7;
+  const off = w.frameDepth * 0.6;
+  const wirePts: THREE.Vector3[] = [];
+  const steps = 140;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const s = -span + 2 * span * u;
+    const sag = 0.07 * Math.abs(Math.sin(Math.PI * scallops * u)) + 0.015 * Math.sin(Math.PI * u);
+    wirePts.push(wallPoint(COCKPIT.s + s, top - sag, off));
+  }
+  scene.add(
+    new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(wirePts),
+      new THREE.LineBasicMaterial({ color: '#7d828c', transparent: true, opacity: 0.8 }),
+    ),
+  );
+
+  // 星星：小小的五角星 + 一圈柔光
+  const starShape = new THREE.Shape();
+  for (let k = 0; k < 10; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / 5;
+    const r = k % 2 ? 0.011 : 0.026;
+    if (k === 0) starShape.moveTo(r * Math.cos(a), r * Math.sin(a));
+    else starShape.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  const starGeo = new THREE.ShapeGeometry(starShape);
+  const starMat = new THREE.MeshBasicMaterial({ color: PALETTE.warmLight, side: THREE.DoubleSide });
+  const halo = new THREE.SpriteMaterial({
+    map: glowTexture(),
+    color: PALETTE.warmLight,
+    transparent: true,
+    opacity: LIGHTS.stringLights * 0.55,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const count = scallops * 2 + 1;
+  for (let k = 0; k < count; k++) {
+    const u = k / (count - 1);
+    const i = Math.round(u * steps);
+    const p = wirePts[i];
+    const s = COCKPIT.s - span + 2 * span * u;
+    const star = new THREE.Mesh(starGeo, starMat);
+    orientOnWall(star, s, p.y - 0.022, off + 0.005);
+    scene.add(star);
+    const sprite = new THREE.Sprite(halo);
+    sprite.position.copy(star.position);
+    sprite.scale.setScalar(0.13);
+    scene.add(sprite);
+  }
+}
+
+/** 小圆舷窗：拉丝银色窗圈 + 一圈螺栓 */
+function buildPorthole(scene: THREE.Scene, o: Opening): void {
+  const silver = material('silver');
+  silver.side = THREE.DoubleSide;
+  const ring = PORTHOLE.ring;
+  scene.add(frameRing(o, 0, ring, 0.045, silver, roomTexture('metal')?.size ?? 0.6));
+  const boltGeo = new THREE.SphereGeometry(0.014, 12, 8);
+  const boltMat = material('silver');
+  for (let k = 0; k < PORTHOLE.bolts; k++) {
+    const a = (k / PORTHOLE.bolts) * Math.PI * 2;
+    const rr = o.r + ring / 2;
+    const bolt = new THREE.Mesh(boltGeo, boltMat);
+    bolt.position.copy(wallPoint(o.s + rr * Math.cos(a), o.y + rr * Math.sin(a), 0.05));
+    scene.add(bolt);
+  }
+}
+
+// ------------------------------------------------------------ 装饰：墙上的四角星、穹顶星座、地毯
+
+/** 把一个平面物体贴到墙上：位置在 (弧长 s, 高度 y)，离墙 off 米，正面朝房间里 */
+function orientOnWall(obj: THREE.Object3D, s: number, y: number, off: number): void {
+  const t = thetaAt(s);
+  const n = inwardNormal(t);
+  const right = tangent(t);
+  obj.position.copy(wallPoint(s, y, off));
+  obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, new THREE.Vector3(0, 1, 0), n));
+}
+
+/** 白色四角星墙饰：[哪面墙, 沿墙 x, 高度 y, 大小（米）] */
+const WALL_STARS: Array<[WallId, number, number, number]> = [
+  ['front', -2.15, 2.0, 0.13],
+  ['front', -2.32, 1.6, 0.1],
+  ['front', -2.08, 1.3, 0.08],
+  ['front', 2.15, 2.0, 0.13],
+  ['front', 2.32, 1.6, 0.1],
+  ['front', 2.08, 1.3, 0.08],
+  ['left', -1.35, 1.98, 0.13],
+  ['left', -0.85, 1.75, 0.1],
+  ['left', -1.2, 1.5, 0.08],
+  ['left', 0.85, 1.95, 0.12],
+  ['left', 1.3, 1.62, 0.1],
+  ['right', -1.62, 1.98, 0.13],
+  ['right', -1.42, 1.62, 0.1],
+  ['right', 1.62, 1.98, 0.13],
+  ['right', 1.42, 1.62, 0.1],
+  ['back', 0.55, 1.95, 0.12],
+  ['back', 1.0, 1.6, 0.09],
+  ['back', 1.45, 2.02, 0.11],
+  ['back', 1.85, 1.62, 0.08],
+];
+
+function buildWallStars(scene: THREE.Scene): void {
+  const shape = new THREE.Shape();
+  for (let k = 0; k < 8; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / 4;
+    const r = k % 2 ? 0.2 : 0.5;
+    if (k === 0) shape.moveTo(r * Math.cos(a), r * Math.sin(a));
+    else shape.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.04,
+    bevelEnabled: true,
+    bevelThickness: 0.06,
+    bevelSize: 0.05,
+    bevelSegments: 3,
+  });
+  const mat = material('white');
+  mat.roughness = 0.4;
+  for (const [wall, x, y, size] of WALL_STARS) {
+    const star = new THREE.Mesh(geo, mat);
+    orientOnWall(star, WALL_CENTER_S[wall] + x, y, 0.005);
+    star.scale.setScalar(size);
+    scene.add(star);
+  }
+}
+
+/**
+ * 穹顶上的白色星座小灯：几颗亮点用细线连起来。
+ * 每个星座：[在哪面墙上方, 沿墙偏移（米）, 离起拱处多高（0~1，越大越靠近穹顶正中）, 星星坐标, 连线]
+ */
+const CONSTELLATIONS: Array<[WallId, number, number, Array<[number, number]>, Array<[number, number]>]> = [
+  ['front', -1.1, 0.35, [[0, 0], [0.18, 0.08], [0.35, 0.02], [0.5, 0.12], [0.62, 0.0]], [[0, 1], [1, 2], [2, 3], [3, 4]]],
+  ['front', 1.0, 0.4, [[0, 0], [0.2, 0.12], [0.42, 0.05], [0.25, -0.1]], [[0, 1], [1, 2], [2, 3], [3, 0]]],
+  ['left', -0.8, 0.38, [[0, 0], [0.15, 0.1], [0.32, 0.06], [0.45, 0.16], [0.58, 0.06]], [[0, 1], [1, 2], [2, 3], [3, 4]]],
+  ['left', 0.9, 0.35, [[0, 0], [0.2, 0.08], [0.18, -0.1], [0.38, -0.05]], [[0, 1], [1, 3], [3, 2], [2, 0]]],
+  ['right', -0.9, 0.36, [[0, 0], [0.16, 0.12], [0.34, 0.1], [0.46, -0.02], [0.3, -0.08]], [[0, 1], [1, 2], [2, 3], [3, 4]]],
+  ['right', 0.8, 0.4, [[0, 0], [0.22, 0.06], [0.4, 0.15]], [[0, 1], [1, 2]]],
+  ['back', -1.0, 0.36, [[0, 0], [0.18, 0.1], [0.36, 0.04], [0.5, 0.14]], [[0, 1], [1, 2], [2, 3]]],
+  ['back', 0.9, 0.38, [[0, 0], [0.2, -0.06], [0.38, 0.06], [0.22, 0.16], [0.05, 0.12]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]],
+];
+
+function buildConstellations(scene: THREE.Scene): void {
+  const dotGeo = new THREE.SphereGeometry(0.014, 10, 8);
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const halo = new THREE.SpriteMaterial({
+    map: glowTexture(),
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const lineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.45 });
+  const scale = 1.3; // 图案放大倍数（米）
+  for (const [wall, x, height, stars, links] of CONSTELLATIONS) {
+    const pts = stars.map(([u, v]) => {
+      const phi = Math.asin(Math.min(0.95, height + v * scale * 0.9));
+      const s = WALL_CENTER_S[wall] + (x + u * scale) / Math.max(0.3, Math.cos(phi));
+      return domePoint(thetaAt(s), phi, 0.012);
+    });
+    for (const p of pts) {
+      const dot = new THREE.Mesh(dotGeo, dotMat);
+      dot.position.copy(p);
+      const sprite = new THREE.Sprite(halo);
+      sprite.position.copy(p);
+      sprite.scale.setScalar(0.1);
+      scene.add(dot, sprite);
+    }
+    const seg: THREE.Vector3[] = [];
+    for (const [i, j] of links) seg.push(pts[i], pts[j]);
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), lineMat));
+  }
+}
+
+/** 中央圆形地毯：深海军蓝底，三圈白色同心圆 */
+function buildRug(scene: THREE.Scene): void {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const c = size / 2;
+  ctx.fillStyle = PALETTE.navy;
+  ctx.beginPath();
+  ctx.arc(c, c, c, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.white;
+  for (const [r, w] of [
+    [0.9, 0.045],
+    [0.78, 0.035],
+    [0.6, 0.03],
+  ]) {
+    ctx.lineWidth = w * c;
+    ctx.beginPath();
+    ctx.arc(c, c, r * c, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // 一点点绒毛颗粒感
+  const img = ctx.getImageData(0, 0, size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 14;
+    img.data[i] += n;
+    img.data[i + 1] += n;
+    img.data[i + 2] += n;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const rug = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 96),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }),
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.y = 0.006;
+  scene.add(rug);
+}
+
+let glowTex: THREE.Texture | null = null;
+/** 柔和的圆形光晕（星星灯、星座小灯用） */
+function glowTexture(): THREE.Texture {
+  if (glowTex) return glowTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  glowTex = new THREE.CanvasTexture(canvas);
+  return glowTex;
 }
 
 // ------------------------------------------------------------ 物件
 
-/** 面向某面墙时：往墙走的方向、右手方向、墙离房间中心多远 */
-function wallFrame(wall: WallId) {
-  const yaw = THREE.MathUtils.degToRad(VIEWS.find((v) => v.id === wall)!.yaw);
-  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const dist = Math.abs(forward.x) * (ROOM.width / 2) + Math.abs(forward.z) * (ROOM.depth / 2);
-  const wallWidth = Math.abs(forward.x) > 0.5 ? ROOM.depth : ROOM.width;
-  return { yaw, forward, dist, wallWidth };
-}
-
-/** 整面墙占的范围（贴着墙面的一个薄片） */
+/** 每个视角必须看全的那段墙：以墙正中为准，左右各 CAMERA.wallSpan 米，从地板到起拱处 */
 function wallBounds(wall: WallId): THREE.Box3 {
-  const { yaw, forward, dist, wallWidth } = wallFrame(wall);
-  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  const center = forward.clone().multiplyScalar(dist);
   const box = new THREE.Box3();
-  for (const sx of [-1, 1]) {
-    for (const y of [0, ROOM.height]) {
-      box.expandByPoint(center.clone().addScaledVector(right, (sx * wallWidth) / 2).setY(y));
-    }
+  const c = WALL_CENTER_S[wall];
+  for (let k = -8; k <= 8; k++) {
+    const s = c + (k / 8) * CAMERA.wallSpan;
+    box.expandByPoint(wallPoint(s, 0));
+    box.expandByPoint(wallPoint(s, ROOM.wallHeight));
   }
   return box;
 }
 
-function makeMesh(shape: Shape, size: Size, color: string): THREE.Mesh {
-  if (shape === 'glass') {
-    // 几乎透明的玻璃：看得到窗外，但以后可以被点到
-    return new THREE.Mesh(
-      new THREE.PlaneGeometry(size.w, size.h),
-      new THREE.MeshBasicMaterial({ color: '#bcd2ff', transparent: true, opacity: 0.06, depthWrite: false }),
-    );
+/**
+ * 方块的 UV 按真实尺寸算（米 ÷ 贴图大小），胡桃木、金属纹理在大小物件上粗细一致，不会被拉伸。
+ * 没有贴图的材质不受影响。
+ */
+function scaleBoxUv(geo: THREE.BoxGeometry, size: Size, tile: number): void {
+  const uv = geo.attributes.uv;
+  // BoxGeometry 六个面的顺序：+x、-x、+y、-y、+z、-z，每个面 4 个点
+  const faces: Array<[number, number]> = [
+    [size.d, size.h],
+    [size.d, size.h],
+    [size.w, size.d],
+    [size.w, size.d],
+    [size.w, size.h],
+    [size.w, size.h],
+  ];
+  for (let f = 0; f < 6; f++) {
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, (uv.getX(i) * faces[f][0]) / tile, (uv.getY(i) * faces[f][1]) / tile);
+    }
   }
-  const geo =
-    shape === 'cylinder'
-      ? new THREE.CylinderGeometry(size.w / 2, size.w / 2, size.h, 24)
-      : new THREE.BoxGeometry(size.w, size.h, size.d);
-  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+}
+
+function makeMesh(shape: Shape, size: Size, mat: MatId): THREE.Mesh {
+  const m = material(mat);
+  if (shape === 'cylinder') {
+    return new THREE.Mesh(new THREE.CylinderGeometry(size.w / 2, size.w / 2, size.h, 28), m);
+  }
+  const geo = new THREE.BoxGeometry(size.w, size.h, size.d);
+  const tile = mat === 'walnut' ? roomTexture('walnut')?.size : mat === 'silver' ? roomTexture('metal')?.size : undefined;
+  if (tile) scaleBoxUv(geo, size, tile);
+  return new THREE.Mesh(geo, m);
 }
 
 function setRot(mesh: THREE.Object3D, rot?: [number, number, number]): void {
   if (rot) mesh.rotation.set(...(rot.map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number]));
 }
 
-function buildObjects(scene: THREE.Scene): PlacedObject[] {
-  // 每面墙一个“墙坐标系”：原点在墙脚正中间，x 沿墙向右，z 朝房间里
-  const walls = new Map<WallId, THREE.Group>();
-  for (const view of VIEWS) {
-    const { yaw, forward, dist } = wallFrame(view.id);
-    const g = new THREE.Group();
-    g.position.copy(forward).multiplyScalar(dist);
-    g.rotation.y = yaw;
-    scene.add(g);
-    walls.set(view.id, g);
+/**
+ * 弧形的玻璃（驾驶舱窗）：贴着墙弯过来，形状和开口一样是跑道形。
+ * 网格点落在开口外面的，挪到开口边上，所以玻璃不会盖到墙上、也点不到墙。
+ */
+function curvedGlass(def: SceneObject, s: number): THREE.Mesh {
+  const o: Opening = { s, y: def.y + def.size.h / 2, hw: def.size.w / 2, hh: def.size.h / 2, r: COCKPIT_WINDOW.radius };
+  const cols = 64;
+  const rows = 16;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (let i = 0; i <= cols; i++) {
+    for (let j = 0; j <= rows; j++) {
+      let ds = -o.hw + (2 * o.hw * i) / cols;
+      let dy = -o.hh + (2 * o.hh * j) / rows;
+      // 圆角外面的点收到圆角上
+      const cx = Math.max(Math.abs(ds) - (o.hw - o.r), 0);
+      const cy = Math.max(Math.abs(dy) - (o.hh - o.r), 0);
+      const d = Math.hypot(cx, cy);
+      if (d > o.r) {
+        const k = o.r / d;
+        ds = Math.sign(ds) * (o.hw - o.r + cx * k);
+        dy = Math.sign(dy) * (o.hh - o.r + cy * k);
+      }
+      const p = wallPoint(o.s + ds, o.y + dy, def.out);
+      pos.push(p.x, p.y, p.z);
+      uv.push(i / cols, j / rows);
+    }
   }
+  return new THREE.Mesh(
+    gridGeometry(pos, uv, cols, rows),
+    new THREE.MeshBasicMaterial({
+      color: '#dfe8ff',
+      transparent: true,
+      opacity: 0.035,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+}
 
+function buildObjects(scene: THREE.Scene): PlacedObject[] {
   const placed: PlacedObject[] = [];
   const ids = new Set<string>();
   for (const def of OBJECTS) {
     if (ids.has(def.id)) console.warn(`[物件清单] id「${def.id}」重复了，请在 objects.ts 里改成不一样的`);
     ids.add(def.id);
-    const wall = walls.get(def.wall);
-    if (!wall) {
+    if (!(def.wall in WALL_CENTER_S)) {
       console.warn(`[物件清单] 「${def.name}」的墙「${def.wall}」不存在，已跳过`);
       continue;
     }
 
+    const s = WALL_CENTER_S[def.wall] + def.x;
+    const t = thetaAt(s);
+    const normal = inwardNormal(t);
+    const anchor = { point: wallPoint(s, def.y + def.size.h / 2), normal };
+
     const group = new THREE.Group();
     group.name = def.id;
     group.userData.objectId = def.id;
-    group.position.set(def.x, def.y, def.out);
-    wall.add(group);
 
-    const baseColor = def.clickable ? OBJECT_COLORS.clickable : OBJECT_COLORS.decor;
-    const add = (shape: Shape, size: Size, x: number, y: number, out: number, color: string, rot?: Part['rot']) => {
-      const mesh = makeMesh(shape, size, color);
-      // 方块/圆柱的中心在半高处；玻璃板贴在 out 的位置
-      mesh.position.set(x, y + size.h / 2, out + (shape === 'glass' ? 0 : size.d / 2));
+    if (def.shape === 'glass') {
+      // 玻璃直接按世界坐标建好（贴着弧形墙），group 留在原点
+      const glass = curvedGlass(def, s);
+      glass.userData.objectId = def.id;
+      group.add(glass);
+      scene.add(group);
+      placed.push({ def, group, bounds: new THREE.Box3().setFromObject(group), anchor });
+      continue;
+    }
+
+    // 物件的“墙坐标系”：原点在这一小段墙的墙脚，x 沿墙向右，z 朝房间里
+    const holder = new THREE.Group();
+    holder.position.copy(wallPoint(s, 0));
+    holder.rotation.y = Math.atan2(normal.x, normal.z);
+    group.position.set(0, def.y, def.out);
+    holder.add(group);
+    scene.add(holder);
+
+    const add = (shape: Shape, size: Size, x: number, y: number, out: number, mat: MatId, rot?: Part['rot']) => {
+      const mesh = makeMesh(shape, size, mat);
+      // 方块/圆柱的中心在半高处
+      mesh.position.set(x, y + size.h / 2, out + size.d / 2);
       setRot(mesh, rot);
       mesh.userData.objectId = def.id;
       group.add(mesh);
     };
-    add(def.shape, def.size, 0, 0, 0, baseColor, def.rot);
-    for (const p of def.parts ?? []) {
-      add(p.shape, p.size, p.x, p.y, p.out, p.dark ? OBJECT_COLORS.dark : baseColor, p.rot);
-    }
+    add(def.shape, def.size, 0, 0, 0, def.mat ?? 'white', def.rot);
+    for (const p of def.parts ?? []) add(p.shape, p.size, p.x, p.y, p.out, p.mat ?? def.mat ?? 'white', p.rot);
 
-    placed.push({ def, group, bounds: new THREE.Box3() });
+    // 墙是弯的：又宽又平的物件两头会戳进墙里，往房间里挪到刚好不穿墙为止
+    const pushed = pushOutOfWall(holder, normal);
+    if (pushed > 0.25) {
+      console.info(`[物件清单] 「${def.name}」太宽，贴着弧形墙放会穿墙，已自动往房间里挪了 ${pushed.toFixed(2)} 米`);
+    }
+    placed.push({ def, group, bounds: new THREE.Box3(), anchor });
   }
 
   scene.updateMatrixWorld(true);
@@ -224,10 +892,35 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
   return placed;
 }
 
+/** 把物件沿墙的法线往房间里挪，直到所有角都在墙里面；返回挪了多少米 */
+function pushOutOfWall(holder: THREE.Object3D, normal: THREE.Vector3): number {
+  const corners: THREE.Vector3[] = [];
+  holder.updateMatrixWorld(true);
+  holder.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    child.geometry.computeBoundingBox();
+    const b = child.geometry.boundingBox!;
+    for (let i = 0; i < 8; i++) {
+      corners.push(
+        new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(
+          child.matrixWorld,
+        ),
+      );
+    }
+  });
+  const step = 0.005;
+  let pushed = 0;
+  const p = new THREE.Vector3();
+  while (pushed < 0.8 && !corners.every((c) => isInside(p.copy(c).addScaledVector(normal, pushed)))) pushed += step;
+  holder.position.addScaledVector(normal, pushed);
+  holder.updateMatrixWorld(true);
+  return pushed;
+}
+
 // ------------------------------------------------------------ 窗外星空
 
 function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
-  // 夜空：一个很大的球，从上方的夜蓝渐变到下方更深的颜色
+  // 夜空：一个很大的球，纯黑
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(400, 32, 16),
     new THREE.ShaderMaterial({
@@ -248,7 +941,6 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
         uniform vec3 uBottom;
         varying vec3 vDir;
         void main() {
-          // 窗口高度附近基本是开场页的夜蓝色，往上往下慢慢变深
           float t = 1.0 - smoothstep(0.15, 0.9, abs(vDir.y + 0.05));
           gl_FragColor = vec4(mix(uBottom, uTop, t), 1.0);
           #include <colorspace_fragment>
@@ -263,15 +955,14 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
   const colors = new Float32Array(n * 3);
   const sizes = new Float32Array(n);
   const phases = new Float32Array(n);
-  const cream = new THREE.Color(STARFIELD.star);
+  const cool = new THREE.Color(STARFIELD.star);
   const warm = new THREE.Color(STARFIELD.starWarm);
   const v = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     v.randomDirection().multiplyScalar(150 + Math.random() * 150);
     positions.set([v.x, v.y, v.z], i * 3);
-    const c = Math.random() < 0.12 ? warm : cream;
+    const c = Math.random() < 0.1 ? warm : cool;
     colors.set([c.r, c.g, c.b], i * 3);
-    // 大多数是小星星，少数大一点
     sizes[i] = 2.2 + Math.pow(Math.random(), 4) * 6;
     phases[i] = Math.random() * Math.PI * 2;
   }
@@ -317,15 +1008,102 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
   return mat;
 }
 
-// ------------------------------------------------------------ 灯光
+// ------------------------------------------------------------ 灯光与灯具
 
-function addLights(scene: THREE.Scene): void {
-  // 柔和的环境光：上方偏暖白，下方偏冷灰，整个房间都不会黑
-  scene.add(new THREE.HemisphereLight('#f1eeff', '#5a5868', 1.6));
-  scene.add(new THREE.AmbientLight('#ffffff', 0.35));
+/** 墙坐标（哪面墙、沿墙 x、高度 y、离墙 out）→ 世界坐标 */
+function wallSpot(wall: WallId, x: number, y: number, out: number): THREE.Vector3 {
+  return wallPoint(WALL_CENTER_S[wall] + x, y, out);
+}
 
-  // 主光：天花板正中的一盏暖色顶灯
-  const lamp = new THREE.PointLight('#fff1dc', 14, 0, 2);
-  lamp.position.set(0, ROOM.height - 0.25, 0);
-  scene.add(lamp);
+function warmLight(intensity: number, distance: number): THREE.PointLight {
+  return new THREE.PointLight(PALETTE.warmLight, intensity, distance, 2);
+}
+
+function addLights(scene: THREE.Scene, objects: PlacedObject[]): void {
+  // 干净柔和的冷白环境光
+  scene.add(new THREE.HemisphereLight(LIGHTS.ambientSky, LIGHTS.ambientGround, LIGHTS.ambient));
+
+  // 穹顶正中的吸顶灯
+  const ceiling = warmLight(LIGHTS.ceilingLamp.intensity, LIGHTS.ceilingLamp.distance);
+  ceiling.position.set(0, ROOM.height - 0.2, 0);
+  scene.add(ceiling);
+
+  // 书桌台灯：跟着 objects.ts 里台灯的灯泡走
+  const lamp = objects.find((o) => o.def.id === 'desk-lamp');
+  let bulb: THREE.Vector3 | null = null;
+  lamp?.group.traverse((c) => {
+    if (c instanceof THREE.Mesh && (c.material as THREE.MeshStandardMaterial).emissiveIntensity > 1) {
+      bulb = c.getWorldPosition(new THREE.Vector3());
+    }
+  });
+  if (bulb) {
+    const desk = warmLight(LIGHTS.deskLamp.intensity, LIGHTS.deskLamp.distance);
+    desk.position.copy(bulb).add(new THREE.Vector3(0, -0.05, 0)).addScaledVector(lamp!.anchor.normal, 0.04);
+    scene.add(desk);
+  } else {
+    console.warn('[灯光] objects.ts 里找不到台灯（desk-lamp），书桌上方没有暖光');
+  }
+
+  // 吧台：两盏白色吊灯
+  const bp = LIGHTS.barPendant;
+  const bar = warmLight(bp.intensity, bp.distance);
+  bar.position.copy(wallSpot(bp.wall, bp.x, bp.y, bp.out));
+  scene.add(bar);
+  for (const dx of [-0.85, 0.85]) buildPendant(scene, wallSpot(bp.wall, bp.x + dx, bp.y + 0.05, bp.out));
+
+  // 唱片角落：落地灯
+  const fl = LIGHTS.floorLamp;
+  const floor = warmLight(fl.intensity, fl.distance);
+  floor.position.copy(wallSpot(fl.wall, fl.x, fl.y, fl.out));
+  scene.add(floor);
+  buildFloorLamp(scene, fl.wall, fl.x, fl.out);
+
+  // 照片墙：从穹顶打下来的射灯
+  const ps = LIGHTS.photoSpot;
+  const spot = new THREE.SpotLight(PALETTE.warmLight, ps.intensity, 4, THREE.MathUtils.degToRad(ps.angle), 0.7, 2);
+  spot.position.copy(wallSpot(ps.wall, ps.x, ROOM.wallHeight + 0.2, 1.1));
+  spot.target.position.copy(wallSpot(ps.wall, ps.x, ps.y, ps.out));
+  scene.add(spot, spot.target);
+}
+
+/** 吧台上方的白色吊灯：一根细线 + 半球灯罩 + 暖白灯泡 */
+function buildPendant(scene: THREE.Scene, at: THREE.Vector3): void {
+  const cordLen = ROOM.height - 0.25 - at.y;
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, cordLen, 6), material('silver'));
+  cord.position.set(at.x, at.y + cordLen / 2, at.z);
+  const shade = new THREE.Mesh(
+    new THREE.SphereGeometry(0.15, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    Object.assign(material('white'), { side: THREE.DoubleSide }),
+  );
+  shade.position.copy(at);
+  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.11, 32), new THREE.MeshBasicMaterial({ color: PALETTE.warmLight }));
+  bulb.rotation.x = Math.PI / 2;
+  bulb.position.copy(at).add(new THREE.Vector3(0, 0.01, 0));
+  scene.add(cord, shade, bulb);
+}
+
+/** 唱片角落的银色落地灯：圆底座、细灯杆、弯过来的灯罩 */
+function buildFloorLamp(scene: THREE.Scene, wall: WallId, x: number, out: number): void {
+  const s = WALL_CENTER_S[wall] + x + 0.25;
+  const holder = new THREE.Group();
+  orientOnWall(holder, s, 0, out - 0.1);
+  const silver = material('silver');
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 32), silver);
+  base.position.y = 0.015;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 8), silver);
+  pole.position.y = 0.8;
+  // 灯杆顶上横伸出去一小段，挂一个朝下的灯罩（伸向左边，唱片机方向）
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 8), silver);
+  arm.rotation.z = Math.PI / 2;
+  arm.position.set(-0.1, 1.6, 0);
+  const shade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.13, 0.15, 32, 1, true),
+    Object.assign(material('silver'), { side: THREE.DoubleSide }),
+  );
+  shade.position.set(-0.2, 1.53, 0);
+  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), new THREE.MeshBasicMaterial({ color: PALETTE.warmLight }));
+  bulb.rotation.x = Math.PI / 2;
+  bulb.position.set(-0.2, 1.47, 0);
+  holder.add(base, pole, arm, shade, bulb);
+  scene.add(holder);
 }

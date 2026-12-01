@@ -1,0 +1,10 @@
+{
+  "textures": {
+    "floor": { "image": "assets/textures/room-floor.webp", "size": 1.6 },
+    "wallUpper": { "image": "assets/textures/room-wall-upper.webp" },
+    "wallLower": { "image": "assets/textures/room-wall-lower.webp" },
+    "ceiling": { "image": "assets/textures/room-ceiling.webp", "size": 1.5 },
+    "walnut": { "image": "assets/textures/wood-walnut.webp", "size": 1.0 },
+    "metal": { "image": "assets/textures/metal-brushed.webp", "size": 0.6 }
+  }
+}

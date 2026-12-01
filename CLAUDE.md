@@ -27,6 +27,8 @@ public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
   assets/            models textures audio video fireworks photos albums
 docs/PRD.md          需求文档（PDF）
+docs/STYLE.md        风格说明（外观一律以它为准）
+docs/style/          概念图（参考用）
 ```
 
 ## 规则
@@ -34,6 +36,7 @@ docs/PRD.md          需求文档（PDF）
 - JSON 里的素材路径写成 `assets/xxx/yyy.png`（不带开头斜杠），代码里用 `assetUrl()` 转换。
 - 内容出错时只在控制台打印中文提示，页面绝不能白屏。
 - 模型、贴图走 `src/scene/loading.ts` 的 `loadingManager`（计入进度条）；视频、音频、小游戏素材懒加载，不进进度条。
+- **所有和外观有关的修改（颜色、材质、灯光、舱体造型、装饰、界面样式）都以 `docs/STYLE.md` 为准**；参考概念图在 `docs/style/`（只作参考，不放进网站）。
 - **每次只改当前任务相关的文件**，不顺手改别的模块。
 - 改完运行 `npm run build` 确认没有报错。
 

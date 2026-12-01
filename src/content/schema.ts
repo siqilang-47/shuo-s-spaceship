@@ -135,6 +135,24 @@ export const CONTENT_FILES = {
       },
     },
   },
+  room: {
+    label: '飞船舱贴图（地板、墙面、天花板、木头、金属）',
+    rule: {
+      fields: {
+        // image：贴图路径；size：一张贴图在场景里铺多少米（墙面两张不用写，会自动铺满上下两段墙的高度）
+        textures: {
+          fields: {
+            floor: { fields: { image: 'asset', size: 'number' } },
+            wallUpper: { fields: { image: 'asset' } },
+            wallLower: { fields: { image: 'asset' } },
+            ceiling: { fields: { image: 'asset', size: 'number' } },
+            walnut: { fields: { image: 'asset', size: 'number' } },
+            metal: { fields: { image: 'asset', size: 'number' } },
+          },
+        },
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;

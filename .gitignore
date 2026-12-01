@@ -6,3 +6,6 @@ dist
 
 # 早先克隆 GitHub 仓库留下的子文件夹（内容已合并），可以手动删除
 shuo's spaceship/
+
+# 用户放素材的临时收件箱（不进仓库）
+_inbox/

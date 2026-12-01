@@ -12,6 +12,7 @@ import { FocusController } from './scene/focus';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
 import { Picker } from './scene/picking';
+import { loadRoomTextures } from './scene/roomTextures';
 import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
@@ -48,11 +49,15 @@ stage.onFrame((dt, elapsed) => {
 maybeSimulateSlowLoad();
 let contentDone = false;
 let loadsDone = false;
-void loadAllContent()
+const contentReady = loadAllContent();
+// 飞船贴图的路径写在 content/room.json 里，内容读完马上开始下载（同样算进进度条）
+const texturesReady = loadRoomTextures(contentReady);
+void contentReady
   .catch((err) => {
     // 正常情况下不会走到这里；万一走到，也只提示、不白屏
     console.error('[内容配置] 读取内容时出现意外错误：', err);
   })
+  .then(() => texturesReady)
   .finally(() => (contentDone = true));
 
 const intro = new IntroView();
@@ -95,7 +100,7 @@ async function enterLoading(): Promise<void> {
 function enterShip(): void {
   // 飞船场景先在加载页下面准备好，加载页淡出时就露出来（默认前视角）
   state = 'ship';
-  ship = createShipRoom();
+  ship = createShipRoom(stage.renderer);
   stage.scene = ship.scene;
   views.setContent(ship.viewContent);
   views.place();

@@ -64,8 +64,16 @@ function glow(obj: PlacedObject, on: boolean): void {
     if (!(child instanceof THREE.Mesh)) return;
     const mat = child.material as THREE.Material;
     if (mat instanceof THREE.MeshStandardMaterial) {
-      mat.emissive.copy(on ? GLOW : new THREE.Color(0, 0, 0));
-      mat.emissiveIntensity = on ? GLOW_INTENSITY : 1;
+      // 记住原来的自发光（电脑屏幕、灯泡本来就亮），取消悬停时还原
+      mat.userData.baseEmissive ??= { color: mat.emissive.clone(), intensity: mat.emissiveIntensity };
+      const base = mat.userData.baseEmissive as { color: THREE.Color; intensity: number };
+      if (on && base.intensity * Math.max(base.color.r, base.color.g, base.color.b) < GLOW_INTENSITY) {
+        mat.emissive.copy(GLOW);
+        mat.emissiveIntensity = GLOW_INTENSITY;
+      } else if (!on) {
+        mat.emissive.copy(base.color);
+        mat.emissiveIntensity = base.intensity;
+      }
     } else if (mat instanceof THREE.MeshBasicMaterial && mat.transparent) {
       // 玻璃：稍微亮一点
       mat.userData.baseOpacity ??= mat.opacity;

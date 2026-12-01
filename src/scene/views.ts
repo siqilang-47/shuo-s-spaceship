@@ -3,40 +3,82 @@
  * 想调什么，只改这个文件就行（单位：米、度、秒）。
  */
 
-/** 房间大小。相机站在房间正中间。 */
+/**
+ * 舱室形状（见 docs/STYLE.md「舱体形状」）：俯视是一个椭圆，相机站在正中间。
+ * 墙从地板竖直往上，过了护墙板以后微微向里弯，到起拱高度变成一圈低矮的穹顶。
+ */
 export const ROOM = {
-  width: 6, // 左右方向（X）
-  depth: 6, // 前后方向（Z）
-  height: 3,
+  width: 7, // 左右方向（X）椭圆的直径
+  depth: 6, // 前后方向（Z）椭圆的直径
+  height: 3, // 穹顶正中最高处
+  wainscot: 1.0, // 下半部白色护墙板的高度
+  wallHeight: 2.35, // 墙到这里开始变成穹顶（起拱高度）
+  lean: 0.06, // 墙在起拱处比地面向里收多少米（“墙面向内微微弯曲”）
 };
 
-/** 前墙上的驾驶舱大窗（以前墙中心线为准左右对称） */
+/** 前方大驾驶舱舷窗：跑道形（长圆角矩形），x = 0 是前墙正中。宽度沿着弧形墙量 */
 export const COCKPIT_WINDOW = {
   width: 3.4,
-  height: 1.2,
-  bottom: 1.3, // 窗台离地高度（比桌上的电脑高，桌上的东西不会挡住窗户）
-  frame: 0.08, // 窗框粗细
+  height: 0.9,
+  bottom: 1.25, // 窗台离地高度（比桌上的电脑高，桌上的东西不会挡住窗户）
+  radius: 0.4, // 四个角的圆角半径
+  frame: 0.17, // 白色烤漆窗框宽度
+  frameDepth: 0.09, // 窗框凸出墙面多少
 };
 
-/** 墙面、地板、天花板的灰度（深浅不同，方便分辨是哪一面） */
-export const ROOM_COLORS = {
-  floor: '#4b4b55',
-  ceiling: '#c4c4cc',
-  front: '#9a9aa4',
-  right: '#8a8a94',
-  back: '#7a7a84',
-  left: '#a8a8b2',
-  frame: '#5c5c68',
-  edges: '#e4e1f0',
+/** 左右墙正中的小圆舷窗 */
+export const PORTHOLE = {
+  radius: 0.27, // 玻璃半径
+  ring: 0.11, // 银色窗圈宽度
+  centerY: 1.72, // 圆心离地高度
+  bolts: 12, // 螺栓个数
 };
 
-/** 窗外星空（和开场页同一套颜色） */
+/** 色板（docs/STYLE.md「色板」），场景里的颜色都从这里取 */
+export const PALETTE = {
+  navy: '#12204A', // 深海军蓝：上半墙、穹顶、地毯、椅面
+  white: '#F4F5F7', // 冷白：下半墙、窗框、肋条、电脑
+  night: '#05060B', // 夜空黑：窗外
+  floor: '#D9DCE2', // 浅灰白：地板
+  silver: '#B8BEC8', // 拉丝银：窗圈、踢脚线、椅架、台灯、把手
+  walnut: '#5A3A28', // 深胡桃木：家具
+  warmLight: '#FFE6B8', // 暖白灯光
+  screen: '#6FB4F2', // 天蓝屏幕
+  plant: '#4E9A3E', // 绿植绿
+  catBlack: '#14141A', // 猫黑
+};
+
+/** 贴图在材质上的“亮度倍数”：深蓝丝绒原图很暗，乘一点让它接近概念图 */
+export const TEXTURE_TINT = {
+  wallUpper: 1.25,
+  ceiling: 1.2,
+};
+
+/** 窗外星空（STYLE：纯黑夜空，星星由代码画成闪烁效果） */
 export const STARFIELD = {
-  sky: '#0B1A3F', // 夜空底色
-  skyDeep: '#050b22', // 远处更深的颜色
-  star: '#F3E7CC', // 奶油色星星
-  starWarm: '#FFD45E', // 少量暖黄星星
+  sky: '#05060B', // 夜空
+  skyDeep: '#05060B',
+  star: '#F4F5F7', // 冷白星星
+  starWarm: '#FFE6B8', // 少量暖白星星
   count: 1400,
+};
+
+/**
+ * 灯光（STYLE「灯光」）：整体是冷白环境光，每个生活区域一盏暖白光源。
+ * intensity 是亮度，distance 是照多远（米）。位置写成“贴着哪面墙”的坐标，和 objects.ts 一样：
+ *   x 沿墙左右，y 离地高度，out 离墙多远。
+ */
+export const LIGHTS = {
+  ambientSky: '#EEF2FA', // 环境光（上方）
+  ambientGround: '#AEB5C4', // 环境光（下方）
+  ambient: 1.15,
+  environment: 0.45, // 柔和的整体反光（让银色金属看得出是金属）
+  ceilingLamp: { intensity: 5, distance: 7 }, // 穹顶正中的吸顶灯
+  deskLamp: { intensity: 1.6, distance: 2.6 }, // 书桌台灯（位置跟着 objects.ts 里的台灯走）
+  barPendant: { wall: 'right' as const, x: 0, y: 1.95, out: 0.55, intensity: 1.4, distance: 2.6 },
+  floorLamp: { wall: 'left' as const, x: 1.15, y: 1.55, out: 0.35, intensity: 1.2, distance: 2.6 },
+  photoSpot: { wall: 'back' as const, x: -1.1, y: 1.6, out: 0, intensity: 6, angle: 38 },
+  stringLights: 0.9, // 舷窗串灯本身的亮度
 };
 
 /** 相机 */
@@ -54,6 +96,11 @@ export const CAMERA = {
   maxFov: 100,
   /** 在“刚好塞下整面墙和墙上物件”的基础上再留一点边（1 = 不留，1.04 = 多看 4%） */
   fitMargin: 1.02,
+  /**
+   * 每个视角必须看全的那段弧形墙：从墙正中往左右各多少米（沿墙量）。
+   * 舱室是椭圆形的，没有“墙角”，这个值决定一个视角里至少看到多宽的一段墙。
+   */
+  wallSpan: 2.1,
 };
 
 /**

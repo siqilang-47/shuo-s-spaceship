@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { OBJECT_MODULES } from '../modules/registry';
 import type { FocusModule } from '../modules/types';
 import type { FocusUi } from '../ui/focusUi';
-import { ROOM, FOCUS, VIEWS } from './views';
+import { distanceToWall } from './cabin';
+import { ROOM, FOCUS } from './views';
 import type { PlacedObject } from './shipRoom';
 import type { ViewController } from './viewController';
 
@@ -146,15 +147,15 @@ export class FocusController {
 
 /** 算出推近某个物件时，镜头应该站在哪、看向哪 */
 function focusPose(obj: PlacedObject, aspect: number): Pose {
-  const yaw = THREE.MathUtils.degToRad(VIEWS.find((v) => v.id === obj.def.wall)!.yaw);
-  const toWall = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  // 墙是弯的：镜头正对物件贴着的那一小段墙推近（不是正对整个视角）
+  const toWall = obj.anchor.normal.clone().negate();
+  const right = new THREE.Vector3(-toWall.z, 0, toWall.x);
   const center = obj.bounds.getCenter(new THREE.Vector3());
   const size = obj.bounds.getSize(new THREE.Vector3());
 
   if (obj.def.focus === 'window') {
     // 穿过窗户停在窗外，正对着外面：满屏星空
-    const position = center.clone().addScaledVector(toWall, FOCUS.throughWindow);
+    const position = obj.anchor.point.clone().addScaledVector(toWall, FOCUS.throughWindow);
     return { position, quaternion: lookAt(position, position.clone().add(toWall)), fov: FOCUS.windowFov };
   }
 
@@ -164,13 +165,12 @@ function focusPose(obj: PlacedObject, aspect: number): Pose {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOCUS.fov / 2));
   // 让物件占屏幕大约 FOCUS.fill 那么大：高度和宽度都要装得下
   const need = Math.max(size.y / 2, width / 2 / aspect) / FOCUS.fill / tanHalf + depth / 2;
-  // 别退到对面墙外面去：最多退到离对面墙 0.3 米
-  const halfRoom = Math.abs(toWall.x) * (ROOM.width / 2) + Math.abs(toWall.z) * (ROOM.depth / 2);
-  const maxDist = center.dot(toWall) + halfRoom - 0.3;
+  // 别退到对面墙外面去：最多退到离身后的墙 0.3 米
+  const maxDist = distanceToWall(new THREE.Vector3(center.x, 0, center.z), toWall.clone().negate()) - 0.3;
   const dist = THREE.MathUtils.clamp(need, FOCUS.minDistance, maxDist);
 
   const position = center.clone().addScaledVector(toWall, -dist);
-  position.y = THREE.MathUtils.clamp(center.y + dist * FOCUS.lookDown, 0.4, ROOM.height - 0.3);
+  position.y = THREE.MathUtils.clamp(center.y + dist * FOCUS.lookDown, 0.4, ROOM.wallHeight - 0.2);
   return { position, quaternion: lookAt(position, center), fov: FOCUS.fov };
 }
 
