@@ -23,12 +23,17 @@ import { COCKPIT_WINDOW } from './views';
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
 export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'cat' | 'photowall' | 'bar';
-/** box 方块 · cylinder 圆柱 · glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来） */
-export type Shape = 'box' | 'cylinder' | 'glass';
+/**
+ * box 方块 · cylinder 圆柱
+ * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
+ * patch 贴着弧形墙弯过来的一块薄片（照片墙用它当“看不见的点击范围”）
+ */
+export type Shape = 'box' | 'cylinder' | 'glass' | 'patch';
 /**
  * 材质（颜色取自 docs/STYLE.md 色板）：
  *   white 冷白烤漆 · walnut 深胡桃木 · navy 深蓝丝绒 · silver 拉丝银 · screen 天蓝屏幕（自己发光）
  *   black 猫黑 · paper 纸张 · plant 绿植绿 · magazine 蓝紫色杂志封面 · bottle 玻璃瓶 · lamp 暖白灯泡（自己发光）
+ *   photo 照片占位（浅灰蓝，以后换成真照片） · hidden 看不见（只用来扩大点击范围）
  */
 export type MatId =
   | 'white'
@@ -41,7 +46,9 @@ export type MatId =
   | 'plant'
   | 'magazine'
   | 'bottle'
-  | 'lamp';
+  | 'lamp'
+  | 'photo'
+  | 'hidden';
 
 export interface Size {
   w: number;
@@ -77,6 +84,16 @@ export interface SceneObject {
   rot?: [number, number, number];
   mat?: MatId;
   parts?: Part[];
+  /**
+   * 跟着另一个物件一起挪（填它的 id）。弧形墙会把宽物件自动往房间里推一点，
+   * 比如书桌被推开了，椅子写 follows: 'desk' 就会跟着挪同样的距离，两者相对位置不变。
+   */
+  follows?: string;
+  /**
+   * 零件各自贴墙：每个零件按自己的 x 沿弧形墙摆放、各自正对那一小段墙（照片墙用：
+   * 每张照片都紧贴弯曲的墙面，不会像一整块平板那样中间离墙）。
+   */
+  followWall?: boolean;
   /**
    * 点它之后镜头怎么推近：
    *   'front'（默认）停在物件正前方
@@ -218,11 +235,12 @@ export const OBJECTS: SceneObject[] = [
     name: '椅子',
     wall: 'front',
     clickable: false,
-    shape: 'box', // 坐垫，大半塞在桌子下面（离镜头太近会让画面变广角）
+    shape: 'box', // 坐垫，一半塞在桌子下面；靠背在桌沿外面一点，不会插进桌面
     mat: 'navy',
+    follows: 'desk',
     x: 0.1,
     y: 0.44,
-    out: 0.3,
+    out: 0.36,
     size: { w: 0.44, h: 0.05, d: 0.42 },
     parts: [
       { shape: 'box', x: 0, y: 0.05, out: 0.38, size: { w: 0.44, h: 0.28, d: 0.04 }, mat: 'navy' }, // 靠背（矮一点，不挡桌上的东西）
@@ -342,30 +360,37 @@ export const OBJECTS: SceneObject[] = [
     wall: 'back',
     clickable: true,
     module: 'photowall',
-    shape: 'box', // 贴在墙上的一大块平板
-    mat: 'navy',
+    // 没有底板：照片直接挂在后墙上。这块看不见的薄片贴着墙，只用来让照片之间的空隙也能点
+    shape: 'patch',
+    mat: 'hidden',
+    followWall: true,
     x: -1.1,
-    y: 0.95,
-    out: 0,
-    size: { w: 2.0, h: 1.3, d: 0.03 },
-    parts: [
-      // 板上几张“照片”（白色相框）
-      ...[
-        [-0.6, 0.75],
-        [-0.05, 0.85],
-        [0.5, 0.7],
-        [-0.55, 0.2],
-        [0.0, 0.25],
-        [0.55, 0.15],
-      ].map(([x, y]) => ({
+    y: 1.0,
+    out: 0.003,
+    size: { w: 2.05, h: 1.2, d: 0 },
+    // 照片错落排开（白色相框 + 里面的照片）。坐标：[沿墙 x, 底边高度 y, 宽, 高]，都相对上面的 x、y
+    parts: (
+      [
+        [-0.78, 0.62, 0.36, 0.46],
+        [-0.35, 0.72, 0.42, 0.32],
+        [0.12, 0.6, 0.3, 0.4],
+        [0.55, 0.7, 0.4, 0.3],
+        [-0.72, 0.08, 0.4, 0.3],
+        [-0.27, 0.12, 0.3, 0.38],
+        [0.16, 0.06, 0.42, 0.32],
+        [0.62, 0.1, 0.32, 0.42],
+      ] as const
+    ).flatMap(([x, y, w, h]) => [
+      { shape: 'box' as const, x, y, out: 0, size: { w, h, d: 0.018 }, mat: 'white' as const },
+      {
         shape: 'box' as const,
         x,
-        y,
-        out: 0.03,
-        size: { w: 0.4, h: 0.32, d: 0.01 },
-        mat: 'paper' as const,
-      })),
-    ],
+        y: y + 0.035,
+        out: 0.018,
+        size: { w: w - 0.07, h: h - 0.07, d: 0.003 },
+        mat: 'photo' as const,
+      },
+    ]),
   },
   {
     id: 'cat',

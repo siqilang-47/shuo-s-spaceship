@@ -7,8 +7,9 @@ import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS } from '
  * 四视角相机：相机固定在房间正中间（人眼高度），只转方向不移动。
  * - turn('right') 向右转到下一个视角，turn('left') 反过来，首尾循环。
  * - 转身用 GSAP 缓动；转身途中再按，会记下来，等这次转完再转（不会转出怪角度）。
- * - 视角大小（FOV）和低头角度会根据窗口宽高自动调整，让每面墙和墙上的物件都完整地塞进画面，
- *   并且避开箭头按钮和底部名字（见 views.ts 的 SAFE_AREA）。四个视角用同一套数值，转身时不会忽大忽小。
+ * - 视角大小（FOV）和低头角度会根据窗口宽高、每个视角各自算：刚好把这面墙的物件完整塞进画面
+ *   （避开箭头按钮和底部名字，见 views.ts 的 SAFE_AREA），物件少的视角镜头就拉得更近。
+ *   转身时视野和低头角度跟着平滑过渡。
  */
 export type TurnDir = 'left' | 'right';
 
@@ -33,12 +34,14 @@ export class ViewController {
 
   /** 相机朝向（弧度）。一直累加不取模，这样每次都沿着按的方向转，不会绕远路。 */
   private yaw = VIEWS[START_VIEW].yaw * DEG;
-  /** 低头角度（弧度），CAMERA.pitch 为 'auto' 时随屏幕大小自动算 */
+  /** 当前低头角度（弧度）。转身时在两个视角的数值之间过渡 */
   private pitch = typeof CAMERA.pitch === 'number' ? CAMERA.pitch * DEG : 0;
+  /** 每个视角站好不动时的低头角度和视野（按屏幕大小算出来） */
+  private fits: Array<{ pitch: number; fov: number }> = VIEWS.map(() => ({ pitch: this.pitch, fov: 60 }));
   private turning = false;
   private queued: TurnDir | null = null;
   private lastSize = '';
-  /** 按当前屏幕算出来的视野（度） */
+  /** 当前视野（度） */
   private fov = 60;
   /** 暂停时（聚焦某个物件期间）不再控制相机，交给聚焦流程 */
   private paused = false;
@@ -52,6 +55,8 @@ export class ViewController {
 
   /** 进入飞船时调用：把相机放到房间中间 */
   place(): void {
+    this.syncSize();
+    this.snapToFit();
     this.camera.position.set(0, CAMERA.eyeHeight, 0);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.lastSize = ''; // 强制重新算一次视野
@@ -83,6 +88,7 @@ export class ViewController {
   resume(): void {
     this.paused = false;
     this.parallax.reset();
+    this.snapToFit();
     this.applyFov();
   }
 
@@ -92,10 +98,11 @@ export class ViewController {
    */
   restPose(): { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number } {
     this.syncSize();
+    const fit = this.fits[this.index];
     return {
       position: new THREE.Vector3(0, CAMERA.eyeHeight, 0),
-      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')),
-      fov: this.fov,
+      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(fit.pitch, this.yaw, 0, 'YXZ')),
+      fov: fit.fov,
     };
   }
 
@@ -123,8 +130,13 @@ export class ViewController {
     this.turning = true;
     gsap.to(this, {
       yaw: this.yaw + delta * DEG,
+      pitch: this.fits[next].pitch,
+      fov: this.fits[next].fov,
       duration: TURN.duration,
       ease: TURN.ease,
+      onUpdate: () => {
+        if (!this.paused) this.applyFov();
+      },
       onComplete: () => {
         this.turning = false;
         const q = this.queued;
@@ -136,7 +148,10 @@ export class ViewController {
 
   /** 每帧调用 */
   update(dt: number): void {
-    if (this.syncSize() && !this.paused) this.applyFov();
+    if (this.syncSize() && !this.paused && !this.turning) {
+      this.snapToFit();
+      this.applyFov();
+    }
     if (!this.paused) this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
   }
 
@@ -149,58 +164,62 @@ export class ViewController {
     return true;
   }
 
+  /** 直接用当前视角算好的数值（不过渡） */
+  private snapToFit(): void {
+    this.pitch = this.fits[this.index].pitch;
+    this.fov = this.fits[this.index].fov;
+  }
+
   private applyFov(): void {
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
   }
 
   /**
-   * 根据屏幕大小算视野和低头角度：上下左右都要装得下每个视角要看全的东西，
-   * 物件还要避开按钮和底部名字；四个视角里取最大的那个。
-   * 低头角度为 'auto' 时，会试一遍不同角度，挑视野最小（画面最不变形）的那个。
+   * 根据屏幕大小，给每个视角各算一套视野和低头角度：
+   * 这面墙的物件必须落在按钮和底部名字以外的区域，墙中间那一段要在画面里。
+   * 低头角度为 'auto' 时，会试一遍不同角度，挑视野最小（物件显得最大、画面最不变形）的那个。
    * 视野不超过 CAMERA.maxFov，避免手机竖屏时画面严重变形。
    */
   private fitView(): void {
-    let best = { tan: Infinity, pitch: this.pitch };
-    if (CAMERA.pitch === 'auto') {
-      for (let deg = -20; deg <= 5; deg += 0.5) {
-        const tan = this.tanNeeded(deg * DEG);
-        if (tan < best.tan) best = { tan, pitch: deg * DEG };
+    this.fits = VIEWS.map((view) => {
+      let best = { tan: Infinity, pitch: typeof CAMERA.pitch === 'number' ? CAMERA.pitch * DEG : 0 };
+      if (CAMERA.pitch === 'auto') {
+        for (let deg = -20; deg <= 5; deg += 0.5) {
+          const tan = this.tanNeeded(view, deg * DEG);
+          if (tan < best.tan) best = { tan, pitch: deg * DEG };
+        }
+      } else {
+        best.tan = this.tanNeeded(view, best.pitch);
       }
-    } else {
-      best = { tan: this.tanNeeded(this.pitch), pitch: this.pitch };
-    }
-    this.pitch = best.pitch;
-    const fov = 2 * Math.atan(best.tan * CAMERA.fitMargin) * THREE.MathUtils.RAD2DEG;
-    this.fov = Math.min(fov, CAMERA.maxFov);
+      const fov = 2 * Math.atan(best.tan * CAMERA.fitMargin) * THREE.MathUtils.RAD2DEG;
+      return { pitch: best.pitch, fov: Math.min(fov, CAMERA.maxFov) };
+    });
   }
 
-  /** 低头 pitch 弧度时，装下所有视角需要的 tan(竖直半视角) */
-  private tanNeeded(pitch: number): number {
+  /** 某个视角、低头 pitch 弧度时，装下要看的东西需要的 tan(竖直半视角) */
+  private tanNeeded(view: (typeof VIEWS)[number], pitch: number): number {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const aspect = this.camera.aspect;
     const usable = (px: number, total: number) => Math.max(0.2, 1 - (2 * px) / total);
-    const toCam = new THREE.Matrix4();
     const eye = new THREE.Vector3(0, CAMERA.eyeHeight, 0);
+    // 这个视角下相机的“反向”变换：把世界里的点换成相机眼里的坐标
+    const toCam = new THREE.Matrix4()
+      .makeRotationFromEuler(new THREE.Euler(pitch, view.yaw * DEG, 0, 'YXZ'))
+      .setPosition(eye)
+      .invert();
 
     let tan = 0;
     const need = (ext: Extent, top: number, bottom: number, side: number) => {
       tan = Math.max(tan, Math.tan(ext.up) / top, Math.tan(ext.down) / bottom, Math.tan(ext.side) / side / aspect);
     };
-    for (const view of VIEWS) {
-      // 这个视角下相机的“反向”变换：把世界里的点换成相机眼里的坐标
-      toCam
-        .makeRotationFromEuler(new THREE.Euler(pitch, view.yaw * DEG, 0, 'YXZ'))
-        .setPosition(eye)
-        .invert();
-      const c = this.content[view.id];
-      // 墙：只要整面都在画面里就行（边缘被按钮压住一点没关系）
-      need(c ? measure([c.wall], toCam) : wallOnlyExtent(pitch), 1, 1, 1);
-      // 物件：必须落在按钮和底部名字以外的区域
-      if (c?.objects.length) {
-        need(measure(c.objects, toCam), usable(SAFE_AREA.top, H), usable(SAFE_AREA.bottom, H), usable(SAFE_AREA.side, W));
-      }
+    const c = this.content[view.id];
+    // 墙中间那一段：在画面里就行（边缘被按钮压住一点没关系）
+    need(c ? measure([c.wall], toCam) : wallOnlyExtent(pitch), 1, 1, 1);
+    // 物件：必须落在按钮和底部名字以外的区域
+    if (c?.objects.length) {
+      need(measure(c.objects, toCam), usable(SAFE_AREA.top, H), usable(SAFE_AREA.bottom, H), usable(SAFE_AREA.side, W));
     }
     return tan;
   }

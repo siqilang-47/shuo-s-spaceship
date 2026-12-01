@@ -167,6 +167,10 @@ function material(mat: MatId): THREE.MeshStandardMaterial {
         emissive: PALETTE.warmLight,
         emissiveIntensity: 1.6,
       });
+    case 'photo':
+      return new THREE.MeshStandardMaterial({ color: '#7E8BA6', roughness: 0.7 });
+    case 'hidden':
+      return new THREE.MeshStandardMaterial({ visible: false });
     case 'white':
     default:
       return new THREE.MeshStandardMaterial({ color: PALETTE.white, roughness: 0.55 });
@@ -740,14 +744,17 @@ function glowTexture(): THREE.Texture {
 
 // ------------------------------------------------------------ 物件
 
-/** 每个视角必须看全的那段墙：以墙正中为准，左右各 CAMERA.wallSpan 米，从地板到起拱处 */
+/**
+ * 每个视角至少要看到的那段墙：以墙正中为准，左右各 CAMERA.wallSpan 米，
+ * 从护墙板顶到顶角线（能看到墙和穹顶交界那一圈，才有“在舱里”的感觉）
+ */
 function wallBounds(wall: WallId): THREE.Box3 {
   const box = new THREE.Box3();
   const c = WALL_CENTER_S[wall];
   for (let k = -8; k <= 8; k++) {
     const s = c + (k / 8) * CAMERA.wallSpan;
-    box.expandByPoint(wallPoint(s, 0));
-    box.expandByPoint(wallPoint(s, ROOM.wallHeight));
+    box.expandByPoint(wallPoint(s, ROOM.wainscot));
+    box.expandByPoint(wallPoint(s, ROOM.wallHeight + 0.07));
   }
   return box;
 }
@@ -795,7 +802,21 @@ function setRot(mesh: THREE.Object3D, rot?: [number, number, number]): void {
  * 网格点落在开口外面的，挪到开口边上，所以玻璃不会盖到墙上、也点不到墙。
  */
 function curvedGlass(def: SceneObject, s: number): THREE.Mesh {
-  const o: Opening = { s, y: def.y + def.size.h / 2, hw: def.size.w / 2, hh: def.size.h / 2, r: COCKPIT_WINDOW.radius };
+  return new THREE.Mesh(
+    curvedPatch(def, s, COCKPIT_WINDOW.radius),
+    new THREE.MeshBasicMaterial({
+      color: '#dfe8ff',
+      transparent: true,
+      opacity: 0.035,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+}
+
+/** 贴着弧形墙弯过来的一块薄片（圆角半径 r，0 = 直角） */
+function curvedPatch(def: SceneObject, s: number, radius: number): THREE.BufferGeometry {
+  const o: Opening = { s, y: def.y + def.size.h / 2, hw: def.size.w / 2, hh: def.size.h / 2, r: Math.max(radius, 1e-4) };
   const cols = 64;
   const rows = 16;
   const pos: number[] = [];
@@ -818,21 +839,13 @@ function curvedGlass(def: SceneObject, s: number): THREE.Mesh {
       uv.push(i / cols, j / rows);
     }
   }
-  return new THREE.Mesh(
-    gridGeometry(pos, uv, cols, rows),
-    new THREE.MeshBasicMaterial({
-      color: '#dfe8ff',
-      transparent: true,
-      opacity: 0.035,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
+  return gridGeometry(pos, uv, cols, rows);
 }
 
 function buildObjects(scene: THREE.Scene): PlacedObject[] {
   const placed: PlacedObject[] = [];
   const ids = new Set<string>();
+  const pushes = new Map<string, number>(); // 每个物件被自动往房间里推了多少米
   for (const def of OBJECTS) {
     if (ids.has(def.id)) console.warn(`[物件清单] id「${def.id}」重复了，请在 objects.ts 里改成不一样的`);
     ids.add(def.id);
@@ -860,6 +873,44 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       continue;
     }
 
+    if (def.followWall || def.shape === 'patch') {
+      // 每一块都各自贴着弧形墙放（照片墙）：group 留在原点，每块有自己的“墙坐标系”
+      scene.add(group);
+      if (def.shape === 'patch') {
+        const patch = new THREE.Mesh(curvedPatch(def, s, 0), material(def.mat ?? 'white'));
+        patch.userData.objectId = def.id;
+        group.add(patch);
+      }
+      const pieces: Array<Omit<Part, 'x' | 'y' | 'out'> & { x: number; y: number; out: number }> = [
+        ...(def.shape === 'patch' ? [] : [{ shape: def.shape, size: def.size, x: 0, y: 0, out: 0, mat: def.mat, rot: def.rot }]),
+        ...(def.parts ?? []),
+      ];
+      // x 相同的零件（一张照片的相框 + 照片）放在同一个位置、一起挪，前后关系不会乱
+      const holders = new Map<number, { holder: THREE.Group; n: THREE.Vector3 }>();
+      for (const p of pieces) {
+        let h = holders.get(p.x);
+        if (!h) {
+          const ps = s + p.x;
+          const n = inwardNormal(thetaAt(ps));
+          const holder = new THREE.Group();
+          // 上半墙微微向里弯：按这块的中间高度贴墙，照片背面紧贴墙面
+          holder.position.copy(wallPoint(ps, def.y + p.y + p.size.h / 2)).setY(0);
+          holder.rotation.y = Math.atan2(n.x, n.z);
+          group.add(holder);
+          h = { holder, n };
+          holders.set(p.x, h);
+        }
+        const mesh = makeMesh(p.shape, p.size, p.mat ?? def.mat ?? 'white');
+        mesh.position.set(0, def.y + p.y + p.size.h / 2, def.out + p.out + p.size.d / 2);
+        setRot(mesh, p.rot);
+        mesh.userData.objectId = def.id;
+        h.holder.add(mesh);
+      }
+      for (const { holder, n } of holders.values()) pushOutOfWall(holder, n);
+      placed.push({ def, group, bounds: new THREE.Box3(), anchor });
+      continue;
+    }
+
     // 物件的“墙坐标系”：原点在这一小段墙的墙脚，x 沿墙向右，z 朝房间里
     const holder = new THREE.Group();
     holder.position.copy(wallPoint(s, 0));
@@ -879,8 +930,15 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
     add(def.shape, def.size, 0, 0, 0, def.mat ?? 'white', def.rot);
     for (const p of def.parts ?? []) add(p.shape, p.size, p.x, p.y, p.out, p.mat ?? def.mat ?? 'white', p.rot);
 
+    // 先跟着 follows 指定的物件挪同样的距离（比如椅子跟着书桌）
+    if (def.follows) {
+      const lead = pushes.get(def.follows);
+      if (lead === undefined) console.warn(`[物件清单] 「${def.name}」的 follows「${def.follows}」找不到（要写在它后面）`);
+      else holder.position.addScaledVector(normal, lead);
+    }
     // 墙是弯的：又宽又平的物件两头会戳进墙里，往房间里挪到刚好不穿墙为止
-    const pushed = pushOutOfWall(holder, normal);
+    const pushed = pushOutOfWall(holder, normal) + (def.follows ? pushes.get(def.follows) ?? 0 : 0);
+    pushes.set(def.id, pushed);
     if (pushed > 0.25) {
       console.info(`[物件清单] 「${def.name}」太宽，贴着弧形墙放会穿墙，已自动往房间里挪了 ${pushed.toFixed(2)} 米`);
     }
