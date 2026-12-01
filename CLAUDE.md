@@ -4,6 +4,7 @@
 为音乐剧演员徐均朔做的生日互动网站「Shuo's Spaceship」：一艘漂在星系里的飞船，四个视角，每个视角藏着和他作品、角色相关的可交互物件。12 月 9 日交付，12 月 11 日生日当天使用。交付形态是网站链接（Vercel）。
 
 完整需求见 `docs/PRD.md`（注意：这个文件其实是 **PDF 格式**，只是后缀写成了 .md，需要用 PDF 方式读取）。
+PDF 里有些地方已经过时，**以 `docs/PRD-更正.md` 为准**（比如：少年新知杂志改为装饰，可点击物件是 11 个，不是 12 个）。
 
 ## 技术栈
 - Vite + TypeScript（原生 TS，不用 React）
@@ -27,6 +28,7 @@ public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
   assets/            models textures audio video fireworks photos albums
 docs/PRD.md          需求文档（PDF）
+docs/PRD-更正.md     PRD 的更正（和 PDF 冲突时以它为准）
 docs/STYLE.md        风格说明（外观一律以它为准）
 docs/style/          概念图（参考用）
 ```

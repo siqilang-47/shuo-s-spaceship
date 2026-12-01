@@ -10,8 +10,8 @@ import {
   thetaAt,
   wallPoint,
 } from './cabin';
-import { OBJECTS, type MatId, type Part, type SceneObject, type Shape, type Size, type WallId } from './objects';
-import { roomTexture, type RoomTextureName } from './roomTextures';
+import { OBJECTS, type MatId, type Part, type Picture, type SceneObject, type Shape, type Size, type WallId } from './objects';
+import { objectPicture, roomTexture, type RoomTextureName } from './roomTextures';
 import type { ViewContent } from './viewController';
 import {
   CAMERA,
@@ -793,6 +793,54 @@ function makeMesh(shape: Shape, size: Size, mat: MatId): THREE.Mesh {
   return new THREE.Mesh(geo, m);
 }
 
+/**
+ * 做一块物件（或零件）：形状 + 材质，有 picture 的话把图贴上去。
+ * 为了不拉伸图片，尺寸按图片比例调整（宽不变：card / 正面改高，顶面改厚），返回调整后的尺寸。
+ */
+function makePiece(p: Picture & { shape: Shape; size: Size; mat?: MatId }, fallbackMat: MatId, id: string): { obj: THREE.Object3D; size: Size } {
+  const tex = p.picture ? objectPicture(p.picture) : null;
+  const size = { ...p.size };
+  const ratio = tex ? (tex.image as { height: number }).height / (tex.image as { width: number }).width : 0;
+  const face = p.pictureFace ?? 'front';
+  if (ratio && (p.shape === 'card' || face === 'front')) size.h = size.w * ratio;
+  else if (ratio && face === 'top') size.d = size.w * ratio;
+
+  const tag = (o: THREE.Object3D) => {
+    o.traverse((c) => (c.userData.objectId = id));
+    return o;
+  };
+  const pictureMat = (map: THREE.Texture, cutout: boolean) =>
+    new THREE.MeshStandardMaterial({ map, roughness: 0.8, alphaTest: cutout ? 0.5 : 0, transparent: false });
+
+  if (p.shape === 'card') {
+    // 图片剪影：一块竖着的薄片，透明的地方不画
+    const mesh = tex
+      ? new THREE.Mesh(new THREE.PlaneGeometry(size.w, size.h), pictureMat(tex, true))
+      : makeMesh('box', { ...size, d: 0.01 }, p.mat ?? fallbackMat);
+    if (!tex && p.color) (mesh.material as THREE.MeshStandardMaterial).color.set(p.color);
+    return { obj: tag(mesh), size };
+  }
+
+  const body = makeMesh(p.shape, size, p.mat ?? fallbackMat);
+  if (p.color) (body.material as THREE.MeshStandardMaterial).color.set(p.color);
+  if (!tex) return { obj: tag(body), size };
+
+  // 图片贴在一块和那一面一样大的薄片上，紧贴表面（不会被拉伸）
+  const g = new THREE.Group();
+  const sheet = new THREE.Mesh(
+    new THREE.PlaneGeometry(size.w, face === 'top' ? size.d : size.h),
+    pictureMat(tex, false),
+  );
+  if (face === 'top') {
+    sheet.rotation.x = -Math.PI / 2; // 平放：图片上边朝墙，从房间里看是正的
+    sheet.position.y = size.h / 2 + 0.0006;
+  } else {
+    sheet.position.z = size.d / 2 + 0.0006;
+  }
+  g.add(body, sheet);
+  return { obj: tag(g), size };
+}
+
 function setRot(mesh: THREE.Object3D, rot?: [number, number, number]): void {
   if (rot) mesh.rotation.set(...(rot.map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number]));
 }
@@ -900,11 +948,10 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
           h = { holder, n };
           holders.set(p.x, h);
         }
-        const mesh = makeMesh(p.shape, p.size, p.mat ?? def.mat ?? 'white');
-        mesh.position.set(0, def.y + p.y + p.size.h / 2, def.out + p.out + p.size.d / 2);
-        setRot(mesh, p.rot);
-        mesh.userData.objectId = def.id;
-        h.holder.add(mesh);
+        const { obj, size } = makePiece(p, def.mat ?? 'white', def.id);
+        obj.position.set(0, def.y + p.y + size.h / 2, def.out + p.out + size.d / 2);
+        setRot(obj, p.rot);
+        h.holder.add(obj);
       }
       for (const { holder, n } of holders.values()) pushOutOfWall(holder, n);
       placed.push({ def, group, bounds: new THREE.Box3(), anchor });
@@ -919,16 +966,15 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
     holder.add(group);
     scene.add(holder);
 
-    const add = (shape: Shape, size: Size, x: number, y: number, out: number, mat: MatId, rot?: Part['rot']) => {
-      const mesh = makeMesh(shape, size, mat);
+    const add = (p: Part) => {
+      const { obj, size } = makePiece(p, def.mat ?? 'white', def.id);
       // 方块/圆柱的中心在半高处
-      mesh.position.set(x, y + size.h / 2, out + size.d / 2);
-      setRot(mesh, rot);
-      mesh.userData.objectId = def.id;
-      group.add(mesh);
+      obj.position.set(p.x, p.y + size.h / 2, p.out + size.d / 2);
+      setRot(obj, p.rot);
+      group.add(obj);
     };
-    add(def.shape, def.size, 0, 0, 0, def.mat ?? 'white', def.rot);
-    for (const p of def.parts ?? []) add(p.shape, p.size, p.x, p.y, p.out, p.mat ?? def.mat ?? 'white', p.rot);
+    add({ ...def, x: 0, y: 0, out: 0 });
+    for (const p of def.parts ?? []) add(p);
 
     // 先跟着 follows 指定的物件挪同样的距离（比如椅子跟着书桌）
     if (def.follows) {

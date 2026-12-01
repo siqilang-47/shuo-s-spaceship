@@ -1,6 +1,15 @@
 {
-  "calendar": "assets/textures/calendar.png",
-  "manuscript": "assets/textures/manuscript.png",
+  "calendar": {
+    "desk": "assets/textures/calendar-desk.webp",
+    "image": "assets/textures/calendar.webp"
+  },
+  "manuscript": {
+    "pages": [
+      "assets/textures/manuscript-1.webp",
+      "assets/textures/manuscript-2.webp",
+      "assets/textures/manuscript-3.webp"
+    ]
+  },
   "stickers": [
     "assets/textures/sticker-1.png",
     "assets/textures/sticker-2.png",
@@ -9,11 +18,5 @@
     "assets/textures/sticker-5.png",
     "assets/textures/sticker-6.png"
   ],
-  "magazine": {
-    "pages": [
-      "assets/textures/magazine-1.jpg",
-      "assets/textures/magazine-2.jpg",
-      "assets/textures/magazine-3.jpg"
-    ]
-  }
+  "magazineCover": "assets/textures/magazine-cover.webp"
 }

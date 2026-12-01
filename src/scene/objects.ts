@@ -27,8 +27,26 @@ export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop'
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
  * patch 贴着弧形墙弯过来的一块薄片（照片墙用它当“看不见的点击范围”）
+ * card  一张竖着的图片“剪影”：按图片轮廓显示，透明的地方看不见（台历用）。必须配 picture
  */
-export type Shape = 'box' | 'cylinder' | 'glass' | 'patch';
+export type Shape = 'box' | 'cylinder' | 'glass' | 'patch' | 'card';
+
+/**
+ * 贴图（远看图）：物件表面贴一张图。图片路径不写在这里，写在 public/content/*.json 里，
+ * 这里只写“去哪个文件的哪个字段找路径”，格式是 文件名.字段.字段，列表用数字（从 0 开始），比如：
+ *   'desk.calendar.desk'          → desk.json 里 calendar.desk
+ *   'desk.manuscript.pages.0'     → desk.json 里 manuscript.pages 的第 1 张
+ * 图片会算进加载进度条。为了不拉伸，物件尺寸跟着图片比例自动调整：
+ *   宽 w 不变，card / 贴正面时自动改高 h，贴顶面时自动改厚 d（平放的纸张、杂志）。
+ * 图片读不到时，物件用 mat / color 的纯色显示，并在控制台提示。
+ */
+export interface Picture {
+  picture?: string;
+  /** 贴在哪一面：'front' 正面（默认）、'top' 顶面（平放在桌上的东西用） */
+  pictureFace?: 'front' | 'top';
+  /** 纯色覆盖：不想用 mat 的颜色时直接写颜色，比如 '#9AD065' */
+  color?: string;
+}
 /**
  * 材质（颜色取自 docs/STYLE.md 色板）：
  *   white 冷白烤漆 · walnut 深胡桃木 · navy 深蓝丝绒 · silver 拉丝银 · screen 天蓝屏幕（自己发光）
@@ -56,7 +74,7 @@ export interface Size {
   d: number;
 }
 
-export interface Part {
+export interface Part extends Picture {
   shape: Shape;
   x: number;
   y: number;
@@ -66,7 +84,7 @@ export interface Part {
   mat?: MatId;
 }
 
-export interface SceneObject {
+export interface SceneObject extends Picture {
   /** 英文 id，以后点击、存档都用它 */
   id: string;
   /** 中文名（头顶的小标签显示它） */
@@ -132,13 +150,15 @@ export const OBJECTS: SceneObject[] = [
     wall: 'front',
     clickable: true,
     module: 'desk',
-    shape: 'box',
+    // 「台历-远看」图片剪影（连木头底座），高度按图片比例自动算，略微后仰
+    shape: 'card',
+    picture: 'desk.calendar.desk',
     mat: 'paper',
     x: -0.8,
     y: DESK_TOP,
     out: 0.25,
-    size: { w: 0.24, h: 0.17, d: 0.1 },
-    rot: [-12, 0, 0],
+    size: { w: 0.22, h: 0.28, d: 0 },
+    rot: [-8, 0, 0],
   },
   {
     id: 'computer',
@@ -165,13 +185,40 @@ export const OBJECTS: SceneObject[] = [
     wall: 'front',
     clickable: true,
     module: 'desk',
-    shape: 'box', // 一沓纸
+    // 三张手稿散落在桌上，每张顶面贴对应的「手稿-大图」（纸张长宽按图片比例自动算）
+    shape: 'box',
     mat: 'paper',
-    x: 0.22,
+    picture: 'desk.manuscript.pages.0',
+    pictureFace: 'top',
+    x: 0.12,
     y: DESK_TOP,
-    out: 0.2,
-    size: { w: 0.24, h: 0.03, d: 0.31 },
-    rot: [0, 8, 0],
+    out: 0.3,
+    size: { w: 0.26, h: 0.002, d: 0.16 },
+    rot: [0, 10, 0],
+    parts: [
+      {
+        shape: 'box',
+        mat: 'paper',
+        picture: 'desk.manuscript.pages.1',
+        pictureFace: 'top',
+        x: 0.15,
+        y: 0.003,
+        out: -0.06,
+        size: { w: 0.26, h: 0.002, d: 0.16 },
+        rot: [0, -14, 0],
+      },
+      {
+        shape: 'box',
+        mat: 'paper',
+        picture: 'desk.manuscript.pages.2',
+        pictureFace: 'top',
+        x: 0.07,
+        y: 0.006,
+        out: 0.13,
+        size: { w: 0.26, h: 0.002, d: 0.17 },
+        rot: [0, 4, 0],
+      },
+    ],
   },
   {
     id: 'pen',
@@ -204,19 +251,38 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
+    // 装饰：桌上一叠歪歪的杂志，不能点（鼠标移上去不发光、不显示名字）。
+    // 最上面一本的封面贴 desk.json 里 magazineCover 的图；图还没放进来时用浅蓝色占位
     id: 'magazine',
     name: '少年新知杂志',
     wall: 'front',
-    clickable: true,
-    module: 'desk',
-    shape: 'box', // 立在小架子上的杂志
-    mat: 'magazine',
-    x: 0.68,
-    y: DESK_TOP + 0.02,
-    out: 0.15,
-    size: { w: 0.21, h: 0.28, d: 0.015 },
-    rot: [-15, 0, 0],
-    parts: [{ shape: 'box', x: 0, y: -0.02, out: 0.02, size: { w: 0.18, h: 0.02, d: 0.08 }, mat: 'walnut' }],
+    clickable: false,
+    shape: 'box', // 最下面一本
+    mat: 'paper',
+    color: '#9AD065',
+    x: 0.72,
+    y: DESK_TOP,
+    out: 0.2,
+    size: { w: 0.21, h: 0.007, d: 0.28 },
+    rot: [0, 4, 0],
+    parts: [
+      { shape: 'box', mat: 'paper', color: '#8DC2F5', x: 0.008, y: 0.007, out: -0.004, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, -3, 0] },
+      { shape: 'box', mat: 'paper', color: '#B99BD0', x: -0.007, y: 0.014, out: 0.005, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, 7, 0] },
+      { shape: 'box', mat: 'paper', color: '#F6A7C6', x: 0.005, y: 0.021, out: 0.008, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, -5, 0] },
+      { shape: 'box', mat: 'paper', color: '#FDC32A', x: -0.004, y: 0.028, out: -0.003, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, 2, 0] },
+      {
+        shape: 'box',
+        mat: 'paper',
+        color: '#62A8DF',
+        picture: 'desk.magazineCover',
+        pictureFace: 'top',
+        x: 0.004,
+        y: 0.035,
+        out: 0.004,
+        size: { w: 0.21, h: 0.007, d: 0.28 },
+        rot: [0, -8, 0],
+      },
+    ],
   },
   {
     id: 'mug',
