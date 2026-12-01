@@ -1,9 +1,17 @@
 {
   "video": {
     "src": "assets/video/clip.mp4",
-    "poster": "assets/video/clip-poster.jpg"
+    "poster": "assets/video/clip-poster.jpg",
+    "title": "我不是大师"
   },
   "desktop": {
-    "wallpaper": "assets/textures/desktop-wallpaper.png"
+    "wallpaper": "assets/textures/desktop-wallpaper.png",
+    "menuTitle": "Shuo's Spaceship",
+    "apps": {
+      "video": "影视",
+      "game": "Shuo's adventure",
+      "letter": "信"
+    },
+    "comingSoon": "即将开放"
   }
 }

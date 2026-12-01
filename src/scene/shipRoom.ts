@@ -829,7 +829,7 @@ function makePiece(p: Picture & { shape: Shape; size: Size; mat?: MatId }, fallb
   const g = new THREE.Group();
   const sheet = new THREE.Mesh(
     new THREE.PlaneGeometry(size.w, face === 'top' ? size.d : size.h),
-    pictureMat(tex, false),
+    p.mat === 'screen' ? screenMaterial(tex) : pictureMat(tex, false),
   );
   if (face === 'top') {
     sheet.rotation.x = -Math.PI / 2; // 平放：图片上边朝墙，从房间里看是正的
@@ -839,6 +839,39 @@ function makePiece(p: Picture & { shape: Shape; size: Size; mat?: MatId }, fallb
   }
   g.add(body, sheet);
   return { obj: tag(g), size };
+}
+
+/**
+ * 老式显示器屏幕：图片自己微微发光（暗处也看得清），加上细细的横向扫描线、四角稍暗，像老 CRT。
+ * SCREEN_LOOK 里的数字可以调：glow 发光强度，lines 扫描线条数，lineDepth 扫描线深浅，vignette 四角变暗程度。
+ */
+const SCREEN_LOOK = { glow: 0.55, lines: 160, lineDepth: 0.16, vignette: 0.35 };
+
+function screenMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    emissive: new THREE.Color('#ffffff'),
+    emissiveMap: map,
+    emissiveIntensity: SCREEN_LOOK.glow,
+    roughness: 0.25,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLines = { value: SCREEN_LOOK.lines };
+    shader.uniforms.uLineDepth = { value: SCREEN_LOOK.lineDepth };
+    shader.uniforms.uVignette = { value: SCREEN_LOOK.vignette };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uLines;\nuniform float uLineDepth;\nuniform float uVignette;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float scan = 1.0 - uLineDepth * (0.5 + 0.5 * cos(vMapUv.y * uLines * 6.2831853));
+        vec2 c = vMapUv - 0.5;
+        float vig = 1.0 - uVignette * smoothstep(0.18, 0.5, dot(c, c) * 1.6);
+        diffuseColor.rgb *= scan * vig;
+        totalEmissiveRadiance *= scan * vig;`,
+      );
+  };
+  return mat;
 }
 
 function setRot(mesh: THREE.Object3D, rot?: [number, number, number]): void {

@@ -29,8 +29,17 @@ export const CONTENT_FILES = {
     label: '电脑（视频、桌面壁纸）',
     rule: {
       fields: {
-        video: { fields: { src: 'asset', poster: 'asset' } },
-        desktop: { fields: { wallpaper: 'asset' } },
+        // src：视频（H.264 mp4）；poster：视频还没开始播时显示的封面；title：播放窗口标题
+        video: { fields: { src: 'asset', poster: 'asset', 'title?': 'text' } },
+        desktop: {
+          fields: {
+            // 飞船里电脑屏幕和点开后的桌面都用这张壁纸（建议 1024×768）
+            wallpaper: 'asset',
+            'menuTitle?': 'text', // 桌面顶部菜单栏左边的字
+            'apps?': { fields: { 'video?': 'text', 'game?': 'text', 'letter?': 'text' } }, // 图标名字
+            'comingSoon?': 'text', // 还没做好的图标点了以后的提示
+          },
+        },
       },
     },
   },

@@ -1,11 +1,63 @@
-import { createPlaceholderModule } from '../placeholder';
+import { assetUrl, getContent } from '../../content/loadContent';
 import type { FocusModule } from '../types';
+import { Desktop } from './desktop';
+import './computer.css';
+
+export { setLetterVisible } from './desktop';
 
 /**
- * computer 模块：电脑（CRT 桌面、视频、信件）。
- * 现在是占位实现；做真模块时只需要换掉这个文件夹里的内容，
- * 保证默认导出一个有 open() / close() 的对象就行（接口见 ../types.ts）。
+ * computer 模块：书桌上的老式电脑（PRD 4.3）。
+ * 点电脑 → 镜头推近 → 展示层里出现「电脑桌面」（desktop.ts）
+ *   影视：播放器小窗口（player.ts），播 computer.json 的 video.src
+ *   Shuo's adventure：现在提示「即将开放」，以后接像素小游戏
+ *   信：先隐藏，小游戏 5 个收藏全亮后出现（调试：网址加 ?letter=1，或控制台 shuoDebug.showLetter()）
+ * 关掉电脑时视频会停。
+ *
+ * 文字、壁纸、视频路径都在 public/content/computer.json 里。
  */
-const module: FocusModule = createPlaceholderModule();
+interface ComputerContent {
+  video?: { src?: string; poster?: string; title?: string };
+  desktop?: {
+    wallpaper?: string;
+    menuTitle?: string;
+    apps?: { video?: string; game?: string; letter?: string };
+    comingSoon?: string;
+  };
+}
+
+let desktop: Desktop | null = null;
+
+function content(): ComputerContent {
+  try {
+    return (getContent().computer as ComputerContent | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const url = (p?: string) => (typeof p === 'string' && p.trim() ? assetUrl(p) : undefined);
+const text = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v : fallback);
+
+const module: FocusModule = {
+  open(ctx) {
+    const c = content();
+    desktop = new Desktop(ctx.container, {
+      wallpaper: url(c.desktop?.wallpaper),
+      menuTitle: text(c.desktop?.menuTitle, "Shuo's Spaceship"),
+      labels: {
+        video: text(c.desktop?.apps?.video, '影视'),
+        game: text(c.desktop?.apps?.game, "Shuo's adventure"),
+        letter: text(c.desktop?.apps?.letter, '信'),
+      },
+      comingSoon: text(c.desktop?.comingSoon, '即将开放'),
+      video: { src: url(c.video?.src), poster: url(c.video?.poster), title: text(c.video?.title, '影视') },
+    });
+  },
+  close() {
+    // 返回飞船：视频还在播的话停掉，时钟也停掉；界面 DOM 框架会清掉
+    desktop?.destroy();
+    desktop = null;
+  },
+};
 
 export default module;

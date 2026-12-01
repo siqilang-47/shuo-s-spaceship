@@ -167,17 +167,30 @@ export const OBJECTS: SceneObject[] = [
     wall: 'front',
     clickable: true,
     module: 'computer',
-    shape: 'box', // 显示器
+    // 粗略的老式 CRT 显示器（白色外壳 + 屏幕 + 底座），以后换真模型。
+    // 屏幕贴 computer.json 的 desktop.wallpaper（黑猫桌面），微微发光、带扫描线
+    shape: 'box', // 前面的外壳（屏幕框）
     mat: 'white',
+    follows: 'desk', // 跟着书桌挪，不会悬在书桌后面
     x: -0.3,
-    y: DESK_TOP + 0.1,
-    out: 0.12,
-    size: { w: 0.56, h: 0.36, d: 0.04 },
+    y: DESK_TOP + 0.035,
+    out: 0.14,
+    size: { w: 0.44, h: 0.38, d: 0.22 },
     parts: [
-      { shape: 'box', x: 0, y: 0.04, out: 0.04, size: { w: 0.46, h: 0.28, d: 0.004 }, mat: 'screen' }, // 屏幕
-      { shape: 'box', x: 0, y: -0.1, out: 0.0, size: { w: 0.06, h: 0.1, d: 0.06 }, mat: 'silver' }, // 支架
-      { shape: 'box', x: 0, y: -0.1, out: -0.04, size: { w: 0.22, h: 0.015, d: 0.16 }, mat: 'silver' }, // 底座
-      { shape: 'box', x: 0, y: -0.1, out: 0.2, size: { w: 0.42, h: 0.02, d: 0.14 }, mat: 'white' }, // 键盘
+      { shape: 'box', x: 0, y: 0.03, out: -0.14, size: { w: 0.34, h: 0.3, d: 0.15 }, mat: 'white' }, // 后面凸出来的显像管
+      {
+        shape: 'box',
+        x: 0,
+        y: 0.085,
+        out: 0.22,
+        size: { w: 0.34, h: 0.255, d: 0.006 },
+        mat: 'screen',
+        picture: 'computer.desktop.wallpaper',
+      }, // 屏幕
+      { shape: 'box', x: 0.11, y: 0.035, out: 0.22, size: { w: 0.1, h: 0.008, d: 0.004 }, mat: 'black' }, // 软盘口
+      { shape: 'box', x: -0.16, y: 0.035, out: 0.22, size: { w: 0.012, h: 0.012, d: 0.004 }, mat: 'lamp' }, // 电源灯
+      { shape: 'box', x: 0, y: -0.035, out: -0.02, size: { w: 0.26, h: 0.035, d: 0.24 }, mat: 'white' }, // 底座
+      { shape: 'box', x: 0, y: -0.035, out: 0.3, size: { w: 0.42, h: 0.022, d: 0.14 }, mat: 'white' }, // 键盘
     ],
   },
   {

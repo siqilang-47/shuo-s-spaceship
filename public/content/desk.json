@@ -25,6 +25,13 @@
     ]
   },
   "stickers": [
+    "assets/textures/sticker-01-red.png",
+    "assets/textures/sticker-02-blue.png",
+    "assets/textures/sticker-03-orange.png",
+    "assets/textures/sticker-04-green.png",
+    "assets/textures/sticker-05-pink.png",
+    "assets/textures/sticker-06-cyan.png",
+    "assets/textures/sticker-07-purple.png",
     "assets/textures/sticker-1.png",
     "assets/textures/sticker-2.png",
     "assets/textures/sticker-3.png",
