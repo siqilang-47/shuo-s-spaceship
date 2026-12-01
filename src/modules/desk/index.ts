@@ -4,15 +4,15 @@ import { PageViewer } from './pageViewer';
 import './desk.css';
 
 /**
- * desk 模块：书桌上能点开的两样东西（PRD 4.2）。
- *   台历 calendar     点开显示「台历-大图」，原样显示（日期、圆圈都在图上画好了）
- *   手稿 manuscript   点开后三张「手稿-大图」像翻纸一样按顺序看（涂鸦功能下一步再加）
- * 少年新知杂志现在只是桌上的装饰，不能点开。
+ * desk 模块：书桌上能点的两样东西。
+ *   台历 calendar     点了只是镜头推近看桌上的台历（远看图），不弹别的窗口；「返回飞船」直接回去
+ *   手稿 manuscript   第一次点：镜头移到正上方往下看桌上的三张手稿（objects.ts 里 focus: 'top'）；
+ *                     在那里再点一下：三张「手稿-大图」像翻纸一样按顺序看。涂鸦功能下一步再加
+ * 少年新知杂志只是桌上的装饰，不能点。
  *
  * 图片路径都在 public/content/desk.json 里。
  */
 interface DeskContent {
-  calendar?: { image?: string };
   manuscript?: { pages?: string[] };
 }
 
@@ -35,43 +35,33 @@ function missing(ctx: ModuleContext, text: string): void {
   ctx.container.appendChild(card);
 }
 
-function showCalendar(ctx: ModuleContext): void {
-  const path = content().calendar?.image;
-  if (!path) {
-    console.warn(`${TAG} desk.json 里没有 calendar.image（台历大图），点开台历只能显示提示。`);
-    missing(ctx, '台历图片还没放进来');
-    return;
-  }
-  const wrap = document.createElement('div');
-  wrap.className = 'desk-single';
-  const img = document.createElement('img');
-  img.className = 'desk-calendar';
-  img.src = assetUrl(path);
-  img.alt = ctx.objectName;
-  img.draggable = false;
-  img.addEventListener('error', () => {
-    console.warn(`${TAG} 读不到台历大图 public/${path}`);
-    wrap.remove();
-    missing(ctx, '台历图片暂时读不到');
-  });
-  wrap.appendChild(img);
-  ctx.container.appendChild(wrap);
-}
-
-function showManuscript(ctx: ModuleContext): void {
+/** 俯视桌上的手稿：整个画面可以点，点一下打开大图翻看 */
+function showManuscriptDesk(ctx: ModuleContext): void {
   const pages = (content().manuscript?.pages ?? []).filter((p) => typeof p === 'string' && p.trim());
-  if (pages.length === 0) {
-    console.warn(`${TAG} desk.json 里没有 manuscript.pages（手稿大图），点开手稿只能显示提示。`);
-    missing(ctx, '手稿图片还没放进来');
-    return;
-  }
-  viewer = new PageViewer(ctx.container, pages.map(assetUrl), ctx.objectName);
+  const layer = document.createElement('button');
+  layer.type = 'button';
+  layer.className = 'desk-peek';
+  layer.setAttribute('aria-label', '查看手稿大图');
+  const hint = document.createElement('span');
+  hint.className = 'desk-peek-hint';
+  hint.textContent = '点击手稿查看大图';
+  layer.appendChild(hint);
+  layer.addEventListener('click', () => {
+    layer.remove();
+    if (pages.length === 0) {
+      console.warn(`${TAG} desk.json 里没有 manuscript.pages（手稿大图），只能显示提示。`);
+      missing(ctx, '手稿图片还没放进来');
+      return;
+    }
+    viewer = new PageViewer(ctx.container, pages.map(assetUrl), ctx.objectName);
+  });
+  ctx.container.appendChild(layer);
 }
 
 const module: FocusModule = {
   open(ctx) {
-    if (ctx.objectId === 'calendar') showCalendar(ctx);
-    else if (ctx.objectId === 'manuscript') showManuscript(ctx);
+    if (ctx.objectId === 'calendar') return; // 只看桌上的台历，不加任何界面
+    if (ctx.objectId === 'manuscript') showManuscriptDesk(ctx);
     else console.warn(`${TAG} 不认识的物件「${ctx.objectName}」（${ctx.objectId}），没有可显示的内容`);
   },
   close() {

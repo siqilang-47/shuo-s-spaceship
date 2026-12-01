@@ -163,6 +163,17 @@ function focusPose(obj: PlacedObject, aspect: number): Pose {
   const width = Math.abs(size.x * right.x) + Math.abs(size.z * right.z);
   const depth = Math.abs(size.x * toWall.x) + Math.abs(size.z * toWall.z);
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOCUS.fov / 2));
+
+  if (obj.def.focus === 'top') {
+    // 移到物件正上方往下看：屏幕上方朝墙，桌上的纸从房间里看是正的
+    const high = Math.max(depth / 2, width / 2 / aspect) / FOCUS.fill / tanHalf + size.y / 2;
+    const position = center.clone().add(new THREE.Vector3(0, Math.min(high, ROOM.wallHeight - 0.2 - center.y), 0));
+    const up = toWall.clone(); // 屏幕上方
+    const back = new THREE.Vector3(0, 1, 0); // 相机背后（往上）
+    const sideways = new THREE.Vector3().crossVectors(up, back); // 屏幕右方
+    const quaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sideways, up, back));
+    return { position, quaternion, fov: FOCUS.fov };
+  }
   // 让物件占屏幕大约 FOCUS.fill 那么大：高度和宽度都要装得下
   const need = Math.max(size.y / 2, width / 2 / aspect) / FOCUS.fill / tanHalf + depth / 2;
   // 别退到对面墙外面去：最多退到离身后的墙 0.3 米

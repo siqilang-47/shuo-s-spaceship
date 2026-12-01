@@ -115,9 +115,10 @@ export interface SceneObject extends Picture {
   /**
    * 点它之后镜头怎么推近：
    *   'front'（默认）停在物件正前方
+   *   'top'    移到物件正上方，从上往下看（平放在桌上的手稿用）
    *   'window' 穿过窗户，让窗外星空铺满屏幕（驾驶舱窗用）
    */
-  focus?: 'front' | 'window';
+  focus?: 'front' | 'top' | 'window';
 }
 
 // 书桌桌面高度，桌上的东西都放在这个高度
@@ -186,6 +187,8 @@ export const OBJECTS: SceneObject[] = [
     clickable: true,
     module: 'desk',
     // 三张手稿散落在桌上，每张顶面贴对应的「手稿-大图」（纸张长宽按图片比例自动算）
+    // 第一次点：镜头移到正上方往下看；在那里再点一次才打开大图（desk 模块负责）
+    focus: 'top',
     shape: 'box',
     mat: 'paper',
     picture: 'desk.manuscript.pages.0',
@@ -252,35 +255,35 @@ export const OBJECTS: SceneObject[] = [
   },
   {
     // 装饰：桌上一叠歪歪的杂志，不能点（鼠标移上去不发光、不显示名字）。
-    // 最上面一本的封面贴 desk.json 里 magazineCover 的图；图还没放进来时用浅蓝色占位
+    // 按「杂志-远看」：最上面一本贴封面（desk.json 的 magazineCover），下面 4 本是图里露出的书边颜色，
+    // 从上到下黄、粉、蓝、绿。封面接近正方形，所以每本都是 0.21 × 0.207 米（封面那本按图片比例自动算）
     id: 'magazine',
     name: '少年新知杂志',
     wall: 'front',
     clickable: false,
-    shape: 'box', // 最下面一本
+    shape: 'box', // 最下面一本（绿）
     mat: 'paper',
-    color: '#9AD065',
+    color: '#9CCB51',
     x: 0.72,
     y: DESK_TOP,
-    out: 0.2,
-    size: { w: 0.21, h: 0.007, d: 0.28 },
-    rot: [0, 4, 0],
+    out: 0.24,
+    size: { w: 0.21, h: 0.007, d: 0.207 },
+    rot: [0, 5, 0],
     parts: [
-      { shape: 'box', mat: 'paper', color: '#8DC2F5', x: 0.008, y: 0.007, out: -0.004, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, -3, 0] },
-      { shape: 'box', mat: 'paper', color: '#B99BD0', x: -0.007, y: 0.014, out: 0.005, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, 7, 0] },
-      { shape: 'box', mat: 'paper', color: '#F6A7C6', x: 0.005, y: 0.021, out: 0.008, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, -5, 0] },
-      { shape: 'box', mat: 'paper', color: '#FDC32A', x: -0.004, y: 0.028, out: -0.003, size: { w: 0.21, h: 0.007, d: 0.28 }, rot: [0, 2, 0] },
+      { shape: 'box', mat: 'paper', color: '#7ABDF5', x: 0.006, y: 0.007, out: -0.004, size: { w: 0.21, h: 0.007, d: 0.207 }, rot: [0, -3, 0] },
+      { shape: 'box', mat: 'paper', color: '#FAA9CD', x: -0.006, y: 0.014, out: 0.005, size: { w: 0.21, h: 0.007, d: 0.207 }, rot: [0, 6, 0] },
+      { shape: 'box', mat: 'paper', color: '#FDC404', x: 0.004, y: 0.021, out: -0.002, size: { w: 0.21, h: 0.007, d: 0.207 }, rot: [0, -2, 0] },
       {
         shape: 'box',
         mat: 'paper',
         color: '#62A8DF',
         picture: 'desk.magazineCover',
         pictureFace: 'top',
-        x: 0.004,
-        y: 0.035,
-        out: 0.004,
-        size: { w: 0.21, h: 0.007, d: 0.28 },
-        rot: [0, -8, 0],
+        x: 0.002,
+        y: 0.028,
+        out: 0.003,
+        size: { w: 0.21, h: 0.007, d: 0.207 },
+        rot: [0, -7, 0],
       },
     ],
   },

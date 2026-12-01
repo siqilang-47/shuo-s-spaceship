@@ -98,8 +98,8 @@ export const CONTENT_FILES = {
     label: '书桌（台历、手稿、杂志封面）',
     rule: {
       fields: {
-        // desk：飞船里台历物件正面贴的远看图；image：点开后显示的大图
-        calendar: { fields: { desk: 'asset', image: 'asset' } },
+        // desk：飞船里台历物件正面贴的远看图（点台历只是镜头推近看它，不弹大图）
+        calendar: { fields: { desk: 'asset' } },
         // 手稿大图，按顺序翻看；桌上散落的三张纸也直接用这几张图
         manuscript: { fields: { pages: { list: 'asset', min: 1 } } },
         stickers: { list: 'asset' },

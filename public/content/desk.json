@@ -1,7 +1,6 @@
 {
   "calendar": {
-    "desk": "assets/textures/calendar-desk.webp",
-    "image": "assets/textures/calendar.webp"
+    "desk": "assets/textures/calendar-desk.webp"
   },
   "manuscript": {
     "pages": [
