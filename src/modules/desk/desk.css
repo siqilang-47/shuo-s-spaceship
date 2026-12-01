@@ -171,3 +171,337 @@
     right: 24px;
   }
 }
+
+/* ---------------------------------------------- 台历涂鸦（DoodleBoard） */
+
+.doodle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: max(68px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: rgba(5, 6, 11, 0.5);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 台历占剩下的地方，按原图比例尽量大 */
+.doodle-stage {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doodle-stage.is-missing {
+  color: #f4f5f7;
+  letter-spacing: 0.1em;
+}
+
+.doodle-frame {
+  position: relative;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  animation: desk-rise 0.4s ease-out both;
+}
+
+/* 三层一样大、完全重叠：台历图、画布、贴纸 */
+.doodle-img,
+.doodle-canvas,
+.doodle-stickers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.doodle-img {
+  display: block;
+  pointer-events: none;
+}
+
+.doodle-canvas {
+  touch-action: none; /* 手机上画的时候页面不滚动、不缩放 */
+  cursor: crosshair;
+}
+
+.doodle-canvas.is-eraser {
+  cursor: cell;
+}
+
+.doodle-stickers {
+  pointer-events: none;
+}
+
+.doodle-sticker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: auto;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+  transition: filter 0.15s;
+}
+
+.doodle-sticker.is-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.28));
+}
+
+@keyframes desk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* 工具栏：电脑上竖着放在台历右边 */
+.doodle-tools {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 18px;
+  background: rgba(18, 32, 74, 0.82);
+  border: 1px solid rgba(244, 245, 247, 0.18);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.doodle-tool {
+  width: 56px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f5f7;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.doodle-tool:hover:not(:disabled) {
+  background: rgba(244, 245, 247, 0.12);
+}
+
+.doodle-tool.is-on {
+  background: rgba(244, 245, 247, 0.92);
+  color: #12204a;
+}
+
+.doodle-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.doodle-tool:focus-visible {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 2px;
+}
+
+.doodle-tool svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 颜色按钮：一个色块，选中时外面一圈白 */
+.doodle-tool.is-color svg circle {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1.5;
+}
+
+.doodle-tool.is-color.is-on svg circle {
+  stroke: #12204a;
+  stroke-width: 2;
+}
+
+.doodle-sep {
+  width: 32px;
+  height: 1px;
+  margin: 2px 0;
+  background: rgba(244, 245, 247, 0.22);
+}
+
+/* 贴纸盒、清空确认：屏幕正中的小卡片 */
+.doodle-box,
+.doodle-confirm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(244, 245, 247, 0.97);
+  color: #12204a;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  animation: doodle-pop 0.18s ease-out both;
+}
+
+.doodle-box[hidden],
+.doodle-confirm[hidden],
+.doodle-toast[hidden] {
+  display: none;
+}
+
+@keyframes doodle-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+}
+
+.doodle-box-title {
+  margin-bottom: 12px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+.doodle-box-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  font-size: 13px;
+}
+
+.doodle-box-item {
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: #e3e7ef;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.doodle-box-item:hover {
+  background: #d3dcee;
+  transform: translateY(-2px);
+}
+
+.doodle-box-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.doodle-confirm {
+  width: min(300px, calc(100vw - 32px));
+  text-align: center;
+}
+
+.doodle-confirm-text {
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+
+.doodle-confirm-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  opacity: 0.65;
+}
+
+.doodle-confirm-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.doodle-confirm-row button {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.doodle-confirm-cancel {
+  border: 1px solid #b8bec8;
+  background: transparent;
+  color: #12204a;
+}
+
+.doodle-confirm-ok {
+  border: 0;
+  background: #12204a;
+  color: #f4f5f7;
+}
+
+.doodle-toast {
+  position: absolute;
+  left: 50%;
+  top: max(22px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(18, 32, 74, 0.88);
+  color: #f4f5f7;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 手机竖屏、窄窗口：工具栏横着放在台历下面 */
+@media (max-width: 760px), (orientation: portrait) {
+  .doodle {
+    flex-direction: column;
+    gap: 12px;
+    padding: max(64px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
+  .doodle-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px;
+    max-width: 100%;
+  }
+  .doodle-tool {
+    width: 40px;
+    height: 48px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .doodle-sep {
+    width: 1px;
+    height: 30px;
+    margin: 0 2px;
+  }
+  .doodle-toast {
+    top: auto;
+    bottom: 96px;
+  }
+}

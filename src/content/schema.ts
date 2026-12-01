@@ -98,10 +98,13 @@ export const CONTENT_FILES = {
     label: '书桌（台历、手稿、杂志封面）',
     rule: {
       fields: {
-        // desk：飞船里台历物件正面贴的远看图（点台历只是镜头推近看它，不弹大图）
-        calendar: { fields: { desk: 'asset' } },
+        // desk：飞船里台历物件正面贴的远看图；image：近景里再点一次打开的大图（可以在上面涂鸦）
+        calendar: { fields: { desk: 'asset', image: 'asset' } },
+        // 台历涂鸦的铅笔颜色（按钮从左到右的顺序）
+        brushColors: { list: { fields: { name: 'text', color: 'color' } }, min: 1 },
         // 手稿大图，按顺序翻看；桌上散落的三张纸也直接用这几张图
         manuscript: { fields: { pages: { list: 'asset', min: 1 } } },
+        // 台历涂鸦的贴纸盒（PNG，透明底）
         stickers: { list: 'asset' },
         // 桌上那叠杂志最上面一本的封面（杂志只是装饰，不能点开）
         'magazineCover?': 'asset',

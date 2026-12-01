@@ -1,7 +1,22 @@
 {
   "calendar": {
-    "desk": "assets/textures/calendar-desk.webp"
+    "desk": "assets/textures/calendar-desk.webp",
+    "image": "assets/textures/calendar.webp"
   },
+  "brushColors": [
+    {
+      "name": "黑",
+      "color": "#2B2A33"
+    },
+    {
+      "name": "红",
+      "color": "#D8343F"
+    },
+    {
+      "name": "蓝",
+      "color": "#2F6FD6"
+    }
+  ],
   "manuscript": {
     "pages": [
       "assets/textures/manuscript-1.webp",
