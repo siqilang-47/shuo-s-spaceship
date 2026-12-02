@@ -12,7 +12,8 @@
  *   4. 演出照片：「六位日期 + 演出名.jpg」（比如「260912上海南墙.JPG」，也可以放在子文件夹里，HEIC 也行）
  *        → 长边压到 1200 像素的 webp，放进 public/assets/photos/（260912.webp），
  *          日期和演出名写进 public/content/photos.json，整个列表按日期排好
- *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」）
+ *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」；
+ *        房间壳叫「模型-房间.glb」）
  *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到 public/assets/models/<物件 id>.glb
  * 已经处理过、而且原文件没变的会跳过，所以反复运行没关系。
  * 其他文件（视频、手稿图……）没有固定规则，脚本只列出来，交给 AI 助手手动处理。
@@ -194,8 +195,9 @@ function toMp3(src, out) {
 {
   const models = files.filter((f) => /^模型-/.test(f) && MODEL_EXT.test(f));
   if (models.length) {
-    const { OBJECTS } = await loadTs('/src/scene/objects.ts');
-    const byName = new Map(OBJECTS.flatMap((o) => [[o.name, o], [o.id, o]]));
+    const { OBJECTS, ROOM_SHELL } = await loadTs('/src/scene/objects.ts');
+    // 「模型-房间.glb」是房间壳（docs/SCENE_SPEC.md 第 6 节），存成 assets/models/room.glb
+    const byName = new Map([...OBJECTS, ROOM_SHELL].flatMap((o) => [[o.name, o], [o.id, o]]));
     const { compressModel } = await import('./lib/compress-model.mjs');
     mkdirSync('public/assets/models', { recursive: true });
     for (const f of models) {
@@ -203,7 +205,7 @@ function toMp3(src, out) {
       const name = f.replace(/^模型-/, '').replace(MODEL_EXT, '');
       const obj = byName.get(name);
       if (!obj) {
-        report.push(`⚠️ ${f}：objects.ts 里没有叫「${name}」的物件，跳过。可选的名字：${OBJECTS.map((o) => o.name).join('、')}`);
+        report.push(`⚠️ ${f}：objects.ts 里没有叫「${name}」的物件，跳过。可选的名字：${[...OBJECTS, ROOM_SHELL].map((o) => o.name).join('、')}`);
         continue;
       }
       const out = `public/assets/models/${obj.id}.glb`;

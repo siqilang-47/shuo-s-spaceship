@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
-import { objectModel } from '../../scene/models';
+import { findPart } from '../../scene/models';
 import type { PlacedObject } from '../../scene/shipRoom';
 import type { FocusModule, ModuleContext } from '../types';
 import { Keypad, showCertificate } from './keypad';
@@ -67,13 +67,21 @@ function rememberOpened(): void {
 
 /**
  * 飞船场景建好以后调用一次（main.ts 里）：拼出黑猫、装上保险柜的柜门和纸卷。
- * 有正式模型的物件不再拼几何体（黑猫模型里自带猫）。出错只在控制台提示，飞船照常能用。
+ * 有正式模型的物件不再拼几何体（黑猫模型里自带猫，代码只转它的 head、tail；
+ * 保险柜模型里有 door 就用它当柜门）。出错只在控制台提示，飞船照常能用。
  */
 export function attachCat(objects: PlacedObject[], camera: THREE.Camera): void {
   const find = (id: string) => objects.find((o) => o.def.id === id);
   try {
     const cat = find('cat');
-    if (cat && !objectModel('cat')) kitty = new Kitty(cat, camera);
+    if (cat?.model) {
+      // 正式模型里自己带猫：转动模型里的 head、tail 部件（都没有就不动）
+      const parts = { head: findPart(cat.model, 'head'), tail: findPart(cat.model, 'tail') };
+      if (parts.head || parts.tail) kitty = new Kitty(cat, camera, parts);
+      else console.warn(`${TAG} 黑猫模型里没有叫 head / tail 的部件，猫不会动`);
+    } else if (cat) {
+      kitty = new Kitty(cat, camera);
+    }
   } catch (err) {
     console.error(`${TAG} 黑猫没能拼出来：`, err);
   }

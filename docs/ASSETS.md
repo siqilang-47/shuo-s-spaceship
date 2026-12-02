@@ -4,14 +4,16 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（0 / 21 已换成正式模型）
+## 一、3D 模型（0 / 22 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
 大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。
+房间壳（`模型-房间.glb`）不缩放、原点放在地板中心；部件命名和尺寸见 `docs/SCENE_SPEC.md`。
 
 | 物件 | id | 文件路径 | 能点吗 | 状态 |
 | --- | --- | --- | --- | --- |
+| 房间 | `room` | `public/assets/models/room.glb` | 房间壳 | 占位（文件还没放） |
 | 书桌 | `desk` | `public/assets/models/desk.glb` | 装饰 | 占位（文件还没放） |
 | 台历 | `calendar` | `public/assets/models/calendar.glb` | 能 | 占位（文件还没放） |
 | 电脑 | `computer` | `public/assets/models/computer.glb` | 能 | 占位（文件还没放） |

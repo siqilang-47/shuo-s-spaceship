@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
+import { boxIn, findPart, pointsIn } from '../../scene/models';
 import { ALBUM_SHELF, TURNTABLE } from '../../scene/objects';
 import type { PlacedObject } from '../../scene/shipRoom';
 import { PALETTE } from '../../scene/views';
@@ -12,6 +13,8 @@ import { TAG, spineColorFromCover, type Album } from './albums';
  *   - 黑胶唱片机：黑胶唱片（中间标签贴封面）会转，唱臂会抬起、落下
  *   - 拖专辑的时候唱片机发光，提示“放这里”
  * 位置和尺寸都来自 src/scene/objects.ts 里的 ALBUM_SHELF 和 TURNTABLE。
+ * 唱片机换成正式模型、模型里有 platter（唱盘）/ tonearm（唱臂）部件时（docs/SCENE_SPEC.md 第 5 节）：
+ *   黑胶放在模型的唱盘上、跟着唱盘一起转；唱臂用模型自己的，绕它的原点（转轴）转，代码不再画唱臂。
  */
 
 /** 唱片转速：每秒转几圈（真实黑胶是 33⅓ 转/分钟 ≈ 0.56 圈/秒） */
@@ -41,7 +44,12 @@ export class RecordShop3D {
   private readonly armYaw = new THREE.Group();
   private readonly armLift = new THREE.Group();
   private readonly glowRing: THREE.Mesh;
-  private readonly playYaw: number;
+  /** 唱臂歇着 / 落在唱片上时的转角，歇着时抬起多少 */
+  private restYaw = 0;
+  private playYaw = 0;
+  private restLift = -ARM_LIFT * 0.3;
+  /** 模型里的唱盘（跟着黑胶一起转；没有模型就是 null） */
+  private platter: THREE.Object3D | null = null;
   private readonly covers = new Map<string, THREE.Texture>();
   private readonly raycaster = new THREE.Raycaster();
   private armTween: gsap.core.Timeline | null = null;
@@ -124,14 +132,25 @@ export class RecordShop3D {
     const rest = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.03, 8), silver);
     rest.position.set(t.pivot.x, t.pivot.top - 0.015, t.pivot.z + t.armLength * 0.85);
 
-    for (const m of [this.spinner, this.glowRing, this.armYaw, rest]) {
+    const model = this.player.model;
+    const tonearm = model ? findPart(model, 'tonearm') : null;
+    this.platter = model ? findPart(model, 'platter') : null;
+    const parts: THREE.Object3D[] = [this.spinner, this.glowRing];
+    if (!tonearm) parts.push(this.armYaw, rest);
+    for (const m of parts) {
       m.traverse((c) => (c.userData.objectId = 'record-player'));
       this.player.group.add(m);
     }
 
-    this.playYaw = stylusYaw();
-    this.armYaw.rotation.y = 0;
-    this.armLift.rotation.x = -ARM_LIFT * 0.3; // 歇着时也微微抬起，不压在支架里
+    let groove = t.grooveRadius;
+    if (this.platter) groove *= this.fitToPlatter(this.platter);
+    if (tonearm) {
+      this.useModelArm(tonearm, groove);
+    } else {
+      this.playYaw = stylusYaw({ x: t.pivot.x, z: t.pivot.z }, t.armLength, 0, this.spinner.position, groove);
+      this.armYaw.rotation.y = 0;
+      this.armLift.rotation.x = this.restLift; // 歇着时也微微抬起，不压在支架里
+    }
 
     const loop = (now: number) => {
       this.tick(Math.min(0.1, (now - this.last) / 1000), now / 1000);
@@ -148,14 +167,14 @@ export class RecordShop3D {
 
   /** 唱臂：'play' 落到唱片上；'rest' 抬起来回到支架 */
   setArm(pose: 'play' | 'rest'): void {
-    const yaw = pose === 'play' ? this.playYaw : 0;
+    const yaw = pose === 'play' ? this.playYaw : this.restYaw;
     if (Math.abs(this.armYaw.rotation.y - yaw) < 1e-3 && this.armTween === null) return;
     this.armTween?.kill();
     const tl = gsap.timeline({ onComplete: () => (this.armTween = null) });
     tl.to(this.armLift.rotation, { x: -ARM_LIFT, duration: ARM_TIME * 0.5, ease: 'power2.out' })
       .to(this.armYaw.rotation, { y: yaw, duration: ARM_TIME, ease: 'power2.inOut' })
       .to(this.armLift.rotation, {
-        x: pose === 'play' ? 0 : -ARM_LIFT * 0.3,
+        x: pose === 'play' ? 0 : this.restLift,
         duration: ARM_TIME * 0.6,
         ease: 'power2.in',
       });
@@ -232,6 +251,58 @@ export class RecordShop3D {
   }
 
   // ------------------------------------------------------------ 内部
+
+  /**
+   * 模型里有唱盘：黑胶放到唱盘顶面正中，大小跟着唱盘（比唱盘略小一圈）。
+   * 返回黑胶比原来放大了几倍（唱针落点也跟着放大）。
+   */
+  private fitToPlatter(platter: THREE.Object3D): number {
+    const t = TURNTABLE;
+    const box = boxIn(platter, this.player.group);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const k = THREE.MathUtils.clamp((Math.min(size.x, size.z) / 2) * 0.96 / t.discRadius, 0.5, 2);
+    this.spinner.position.set(center.x, box.max.y, center.z);
+    this.spinner.scale.set(k, 1, k);
+    this.glowRing.position.set(center.x, box.max.y + 0.006, center.z);
+    this.glowRing.scale.set(k, k, 1);
+    return k;
+  }
+
+  /**
+   * 用模型自己的唱臂：转轴 = 唱臂部件的原点，唱针 = 离转轴最远的那个点。
+   * 把唱臂挂到 armYaw（左右摆）→ armLift（上下抬）下面，动作和代码画的唱臂一样。
+   */
+  private useModelArm(tonearm: THREE.Object3D, groove: number): void {
+    const g = this.player.group;
+    g.updateMatrixWorld(true);
+    const pivot = g.worldToLocal(tonearm.getWorldPosition(new THREE.Vector3()));
+    let tip = pivot.clone();
+    for (const p of pointsIn(tonearm, g)) {
+      if (Math.hypot(p.x - pivot.x, p.z - pivot.z) > Math.hypot(tip.x - pivot.x, tip.z - pivot.z)) tip = p;
+    }
+    const length = Math.hypot(tip.x - pivot.x, tip.z - pivot.z);
+    if (length < 0.02) {
+      console.warn(`${TAG} 唱片机模型的 tonearm 原点好像不在转轴上（唱臂太短），唱臂可能转得不对`);
+    }
+    this.restYaw = Math.atan2(tip.x - pivot.x, tip.z - pivot.z);
+    this.restLift = 0;
+    this.playYaw = this.restYaw + stylusYaw(pivot, length, this.restYaw, this.spinner.position, groove);
+
+    // armYaw 转到“唱臂朝向”，armLift 绕它的左右轴抬，里面再转回来，模型的唱臂原样挂在里面
+    this.armYaw.clear();
+    this.armLift.clear();
+    this.armYaw.position.copy(pivot);
+    this.armYaw.rotation.set(0, this.restYaw, 0);
+    this.armLift.rotation.set(0, 0, 0);
+    const inner = new THREE.Group();
+    inner.rotation.y = -this.restYaw;
+    this.armLift.add(inner);
+    this.armYaw.add(this.armLift);
+    g.add(this.armYaw);
+    this.armYaw.updateMatrixWorld(true);
+    inner.attach(tonearm);
+  }
 
   /**
    * 点专辑架时，镜头要把旁边的唱片机也一起框进画面：
@@ -361,7 +432,10 @@ export class RecordShop3D {
     // 转速慢慢加快 / 慢慢停下
     const target = this.spinning ? SPIN_SPEED * Math.PI * 2 : 0;
     this.speed += (target - this.speed) * Math.min(1, dt * 2.2);
-    if (Math.abs(this.speed) > 1e-3) this.spinner.rotation.y -= this.speed * dt;
+    if (Math.abs(this.speed) > 1e-3) {
+      this.spinner.rotation.y -= this.speed * dt;
+      if (this.platter) this.platter.rotation.y -= this.speed * dt;
+    }
 
     // 发光圈：准备放时一呼一吸，拖到上面时最亮
     const mat = this.glowRing.material as THREE.MeshBasicMaterial;
@@ -371,23 +445,32 @@ export class RecordShop3D {
   }
 }
 
-/** 唱臂要转多少角度，唱针才刚好落在唱片的纹路上 */
-function stylusYaw(): number {
-  const t = TURNTABLE;
-  const cx = t.platter.x - t.pivot.x;
-  const cz = t.platter.z - t.pivot.z;
-  // 从 0 往唱片那边慢慢转，找到唱针离唱片中心刚好 grooveRadius 的角度
-  const dir = Math.sign(Math.atan2(cx, cz)) || -1;
+/**
+ * 唱臂要从歇着的角度（rest）再转多少，唱针才刚好落在唱片的纹路上。
+ * 角度的算法：唱针在 转轴 + 臂长 × (sin a, cos a)。
+ */
+function stylusYaw(
+  pivot: { x: number; z: number },
+  armLength: number,
+  rest: number,
+  disc: { x: number; z: number },
+  groove: number,
+): number {
+  const cx = disc.x - pivot.x;
+  const cz = disc.z - pivot.z;
+  // 从歇着的角度往唱片那边慢慢转，找到唱针离唱片中心刚好 groove 的角度
+  const toDisc = Math.atan2(cx, cz) - rest;
+  const dir = Math.sign(Math.atan2(Math.sin(toDisc), Math.cos(toDisc))) || -1;
   let best = 0;
   let bestErr = Infinity;
   for (let a = 0; Math.abs(a) < Math.PI; a += dir * 0.002) {
-    const d = Math.hypot(Math.sin(a) * t.armLength - cx, Math.cos(a) * t.armLength - cz);
-    const err = Math.abs(d - t.grooveRadius);
+    const d = Math.hypot(Math.sin(rest + a) * armLength - cx, Math.cos(rest + a) * armLength - cz);
+    const err = Math.abs(d - groove);
     if (err < bestErr) {
       bestErr = err;
       best = a;
     }
-    if (d < t.grooveRadius - 0.02) break; // 已经转过头了
+    if (d < groove - 0.02) break; // 已经转过头了
   }
   return best;
 }

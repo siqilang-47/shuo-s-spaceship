@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { assetUrl } from '../content/loadContent';
 import { loadingManager } from './loading';
-import { OBJECTS, type SceneObject } from './objects';
+import { OBJECTS, ROOM_SHELL, type SceneObject } from './objects';
 
 /**
  * 物件的正式 3D 模型（objects.ts 里每个物件的 model 字段，统一是 assets/models/<id>.glb）。
@@ -21,7 +21,7 @@ export function loadObjectModels(): Promise<void> {
   const loader = new GLTFLoader(loadingManager).setMeshoptDecoder(MeshoptDecoder);
 
   return Promise.all(
-    OBJECTS.map(async (o) => {
+    [...OBJECTS, ROOM_SHELL].map(async (o) => {
       const path = typeof o.model === 'string' ? o.model.trim() : '';
       if (!path || !(await exists(assetUrl(path)))) return;
       try {
@@ -43,6 +43,67 @@ export function objectModel(id: string): THREE.Object3D | null {
   return models.get(id) ?? null;
 }
 
+/** 房间壳模型（public/assets/models/room.glb；没有就是 null，飞船照旧用代码画的房间） */
+export function roomModel(): THREE.Object3D | null {
+  return models.get(ROOM_SHELL.id) ?? null;
+}
+
+/**
+ * 在模型里按名字找部件（名字约定见 docs/SCENE_SPEC.md 第 5 节，比如 screen、door、tonearm）。
+ * 不分大小写。Blender 里重名时自动加的后缀也认：door.001（读进来变成 door001）、door_1。
+ */
+export function findPart(root: THREE.Object3D, name: string): THREE.Object3D | null {
+  return findParts(root, name)[0] ?? null;
+}
+
+/** 同上，但把所有叫这个名字的部件都找出来（比如好几块 window_glass） */
+export function findParts(root: THREE.Object3D, name: string): THREE.Object3D[] {
+  const want = new RegExp(`^${name.toLowerCase().replace(/[^a-z0-9_]/g, '')}(\\d{3})?(_\\d+)?$`);
+  const found: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    // 已经找到的部件里面的子物体不再重复算
+    if (found.some((f) => isInside(o, f))) return;
+    if (want.test(o.name.toLowerCase())) found.push(o);
+  });
+  return found;
+}
+
+function isInside(o: THREE.Object3D, parent: THREE.Object3D): boolean {
+  for (let p = o.parent; p; p = p.parent) if (p === parent) return true;
+  return false;
+}
+
+/** 一个部件在某个坐标系（frame）里占的范围（按真实顶点量，比 Box3.setFromObject 准） */
+export function boxIn(obj: THREE.Object3D, frame: THREE.Object3D): THREE.Box3 {
+  frame.updateMatrixWorld(true);
+  obj.updateMatrixWorld(true);
+  const toFrame = new THREE.Matrix4().copy(frame.matrixWorld).invert();
+  const box = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  obj.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    c.geometry.computeBoundingBox();
+    box.union(c.geometry.boundingBox!.clone().applyMatrix4(m.multiplyMatrices(toFrame, c.matrixWorld)));
+  });
+  return box;
+}
+
+/** 一个部件所有顶点在某个坐标系（frame）里的位置（找唱针尖这种“最远的点”用） */
+export function pointsIn(obj: THREE.Object3D, frame: THREE.Object3D): THREE.Vector3[] {
+  frame.updateMatrixWorld(true);
+  obj.updateMatrixWorld(true);
+  const toFrame = new THREE.Matrix4().copy(frame.matrixWorld).invert();
+  const pts: THREE.Vector3[] = [];
+  const m = new THREE.Matrix4();
+  obj.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    const pos = c.geometry.attributes.position;
+    m.multiplyMatrices(toFrame, c.matrixWorld);
+    for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+  });
+  return pts;
+}
+
 /** 文件在不在（本地预览时不存在的文件会返回网页本身，也算不在） */
 async function exists(url: string): Promise<boolean> {
   try {
@@ -61,11 +122,11 @@ async function exists(url: string): Promise<boolean> {
  *   sources  要被替换掉的占位几何体（量完大小就从场景里拿掉）；空的话按 def.size 量
  * 模型先按 rotation 转好，再等比缩放到刚好装进占位几何体的范围（再乘 scale），
  * 左右、前后居中，底部贴着占位几何体的底（地面或桌面），最后加上 offset。
- * 返回 false 表示这个物件没有模型，什么都没动。
+ * 返回摆好的模型（按名字找部件用）；null 表示这个物件没有模型，什么都没动。
  */
-export function placeModel(def: SceneObject, frame: THREE.Object3D, sources: THREE.Object3D[]): boolean {
+export function placeModel(def: SceneObject, frame: THREE.Object3D, sources: THREE.Object3D[]): THREE.Object3D | null {
   const source = objectModel(def.id);
-  if (!source) return false;
+  if (!source) return null;
 
   // 1. 量占位几何体在 frame 里占多大
   frame.updateMatrixWorld(true);
@@ -131,5 +192,5 @@ export function placeModel(def: SceneObject, frame: THREE.Object3D, sources: THR
   const [ox, oy, oz] = def.offset ?? [0, 0, 0];
   turned.position.set(tc.x - mc.x * k + ox, target.min.y - box.min.y * k + oy, tc.z - mc.z * k + oz);
   frame.add(wrapper);
-  return true;
+  return wrapper;
 }

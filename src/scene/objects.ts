@@ -141,6 +141,17 @@ export interface SceneObject extends Picture {
   noFocus?: boolean;
 }
 
+/**
+ * 房间壳的正式模型（建模规格见 docs/SCENE_SPEC.md 第 6 节）：地板、墙、穹顶、窗框，不含任何物件。
+ * 原点在地板中心，按真实尺寸摆放（不缩放）。文件在就用它代替代码画的房间，不在就照旧。
+ * 收件箱里叫「模型-房间.glb」。舷窗玻璃命名 window_glass，代码会把它变成透明的。
+ */
+export const ROOM_SHELL = {
+  id: 'room',
+  name: '房间',
+  model: 'assets/models/room.glb',
+};
+
 // 唱盘中心在唱片机机身里的位置（沿墙 x、离机身背面 z），下面的 TURNTABLE 和物件清单共用
 const TURNTABLE_X = -0.06;
 const TURNTABLE_Z = 0.19;
@@ -349,7 +360,8 @@ export const OBJECTS: SceneObject[] = [
     shape: 'cylinder', // 躺着的笔
     mat: 'black',
     x: 0.43,
-    y: DESK_TOP,
+    // 躺倒以后笔的中心要在桌面上方半个笔杆粗细处，所以往下挪 (长 − 粗) / 2，不然会浮在桌面上方
+    y: DESK_TOP - (0.15 - 0.012) / 2,
     out: 0.28,
     size: { w: 0.012, h: 0.15, d: 0.012 },
     rot: [90, 0, 20],

@@ -95,7 +95,7 @@ function fill(template, ctx) {
 }
 
 export async function writeAssetsDoc() {
-  const { OBJECTS } = await loadTs('/src/scene/objects.ts');
+  const { OBJECTS, ROOM_SHELL } = await loadTs('/src/scene/objects.ts');
   const { CONTENT_FILES } = await loadTs('/src/content/schema.ts');
   await closeTs();
 
@@ -108,18 +108,20 @@ export async function writeAssetsDoc() {
   lines.push('');
 
   // ---------------------------------------------------------- 模型
-  const models = OBJECTS.map((o) => ({ o, path: o.model }));
+  const models = [ROOM_SHELL, ...OBJECTS].map((o) => ({ o, path: o.model }));
   const done = models.filter((m) => status(m.path) === '正式').length;
   lines.push(`## 一、3D 模型（${done} / ${models.length} 已换成正式模型）`);
   lines.push('');
   lines.push('收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。');
   lines.push('格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。');
   lines.push('大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。');
+  lines.push('房间壳（`模型-房间.glb`）不缩放、原点放在地板中心；部件命名和尺寸见 `docs/SCENE_SPEC.md`。');
   lines.push('');
   lines.push(row(['物件', 'id', '文件路径', '能点吗', '状态']));
   lines.push(row(['---', '---', '---', '---', '---']));
   for (const { o, path } of models) {
-    lines.push(row([o.name, `\`${o.id}\``, `\`public/${path}\``, o.clickable ? '能' : '装饰', status(path)]));
+    const kind = o === ROOM_SHELL ? '房间壳' : o.clickable ? '能' : '装饰';
+    lines.push(row([o.name, `\`${o.id}\``, `\`public/${path}\``, kind, status(path)]));
   }
   lines.push('');
 

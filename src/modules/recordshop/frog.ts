@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
+import { boxIn, findPart } from '../../scene/models';
 import { FROG_SPEAKER } from '../../scene/objects';
 import type { PlacedObject } from '../../scene/shipRoom';
 import { PALETTE } from '../../scene/views';
@@ -15,6 +16,8 @@ import { TAG } from './albums';
  *         第 1 次点放第 1 条，第 2 次点放第 2 条……都说完以后再点，只冒气泡「欢迎光临音乐买手店」（frog.json 的 doneText）
  *         说话时摇得更厉害，头顶冒一个带音符的小气泡，说完消失、缩回音响
  *   声音  走声音管家：唱片在响的话先降到 30%，说完恢复；上一条没说完又点，就停掉上一条、放下一条
+ *   模型  音响换成正式模型、模型里有 window（圆窗）部件时（docs/SCENE_SPEC.md 第 5 节），
+ *         小蛙站在圆窗下沿、窗户后面一点往外看
  */
 interface FrogContent {
   voices?: unknown;
@@ -44,6 +47,8 @@ export class Frog {
   private readonly voices: string[];
   private readonly doneText: string;
   private height = FROG_SPEAKER.standee;
+  /** 小蛙平时站在哪（离音响背面多远）；探出来时在这基础上往外 */
+  private homeZ = FROG_SPEAKER.d * 0.45;
   private next = 0;
   private talking: Effect | null = null;
   private talkTimer = 0;
@@ -64,7 +69,13 @@ export class Frog {
 
     // 站在音响里面：底板上面，前后居中偏后一点
     const S = FROG_SPEAKER;
-    this.pop.position.set(0, S.panel, S.d * 0.45);
+    this.pop.position.set(0, S.panel, this.homeZ);
+    const win = obj.model ? findPart(obj.model, 'window') : null;
+    if (win) {
+      const box = boxIn(win, obj.group);
+      this.homeZ = box.min.z - 0.03;
+      this.pop.position.set((box.min.x + box.max.x) / 2, box.min.y, this.homeZ);
+    }
     this.pop.add(this.sway);
     this.sway.add(this.figure);
     obj.group.add(this.pop);
@@ -122,8 +133,7 @@ export class Frog {
   /** 开始说话：探出来、变大、摇得更厉害 */
   private react(talk: boolean): void {
     gsap.killTweensOf([this.pop.position, this.pop.scale]);
-    const S = FROG_SPEAKER;
-    gsap.to(this.pop.position, { z: S.d * 0.45 + POP_OUT, duration: 0.35, ease: 'back.out(1.6)' });
+    gsap.to(this.pop.position, { z: this.homeZ + POP_OUT, duration: 0.35, ease: 'back.out(1.6)' });
     gsap.to(this.pop.scale, { x: POP_SCALE, y: POP_SCALE, z: POP_SCALE, duration: 0.35, ease: 'back.out(1.6)' });
     this.swayAmp = talk ? TALK_SWAY.angle : IDLE_SWAY.angle * 1.6;
     this.swaySpeed = talk ? TALK_SWAY.speed : IDLE_SWAY.speed * 1.5;
@@ -133,9 +143,8 @@ export class Frog {
   private finish(): void {
     this.talking = null;
     this.hideBubble();
-    const S = FROG_SPEAKER;
     gsap.killTweensOf([this.pop.position, this.pop.scale]);
-    gsap.to(this.pop.position, { z: S.d * 0.45, duration: 0.45, ease: 'power2.inOut' });
+    gsap.to(this.pop.position, { z: this.homeZ, duration: 0.45, ease: 'power2.inOut' });
     gsap.to(this.pop.scale, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'power2.inOut' });
     this.swayAmp = IDLE_SWAY.angle;
     this.swaySpeed = IDLE_SWAY.speed;

@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
+import { findPart } from '../../scene/models';
 import { SAFE } from '../../scene/objects';
 import type { PlacedObject } from '../../scene/shipRoom';
 import { PALETTE } from '../../scene/views';
@@ -7,6 +8,8 @@ import { PALETTE } from '../../scene/views';
 /**
  * 保险柜在 3D 场景里会动的部分：柜门（深海军蓝烤漆 + 银色转盘、把手，绕左边的合页转开）
  * 和柜子里卷起来的一张纸（证书）。柜身写在 objects.ts（SAFE 是尺寸）。
+ * 保险柜换成正式模型、模型里有 door 部件时（docs/SCENE_SPEC.md 第 5 节）：用模型自己的柜门，
+ * 绕它的原点（门轴）转开，代码不再画柜门。
  */
 
 /** 柜门打开的角度（弧度，约 105°）和用多久（秒） */
@@ -28,10 +31,19 @@ export class SafeDoor {
     const w = SAFE.w;
     const h = SAFE.h;
     this.hinge.position.set(-w / 2, 0, SAFE.d);
+    const modelDoor = obj.model ? findPart(obj.model, 'door') : null;
+    if (modelDoor) {
+      // 门轴 = 模型柜门的原点；把柜门原样挂到 hinge 下面，hinge 一转门就转开
+      obj.group.updateMatrixWorld(true);
+      this.hinge.position.copy(obj.group.worldToLocal(modelDoor.getWorldPosition(new THREE.Vector3())));
+      obj.group.add(this.hinge);
+      this.hinge.updateMatrixWorld(true);
+      this.hinge.attach(modelDoor);
+    }
 
     const door = new THREE.Mesh(new THREE.BoxGeometry(w, h, SAFE.door), navy);
+    // （有模型柜门时，下面这些代码画的门、转盘、把手、合页都不加）
     door.position.set(w / 2, h / 2, SAFE.door / 2);
-    this.hinge.add(door);
 
     // 门上：一圈银色细框、转盘、把手、两片合页
     const front = SAFE.door + 0.001;
@@ -51,11 +63,13 @@ export class SafeDoor {
     this.dial.add(disc, knob, tick);
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.14, 0.03), silver);
     handle.position.set(w * 0.8, h * 0.5, front + 0.018);
-    this.hinge.add(frame, inset, this.dial, handle);
-    for (const y of [h * 0.2, h * 0.8]) {
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 12), silver);
-      pin.position.set(-0.004, y, SAFE.door / 2);
-      this.hinge.add(pin);
+    if (!modelDoor) {
+      this.hinge.add(door, frame, inset, this.dial, handle);
+      for (const y of [h * 0.2, h * 0.8]) {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 12), silver);
+        pin.position.set(-0.004, y, SAFE.door / 2);
+        this.hinge.add(pin);
+      }
     }
 
     // 柜子里：一张卷起来的纸，系着一条深蓝丝带

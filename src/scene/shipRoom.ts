@@ -11,7 +11,7 @@ import {
   wallPoint,
 } from './cabin';
 import { OBJECTS, type MatId, type Part, type Picture, type SceneObject, type Shape, type Size, type WallId } from './objects';
-import { placeModel } from './models';
+import { findPart, findParts, placeModel, roomModel } from './models';
 import { objectPicture, roomTexture, type RoomTextureName } from './roomTextures';
 import type { ViewContent } from './viewController';
 import {
@@ -43,6 +43,8 @@ export interface PlacedObject {
   bounds: THREE.Box3;
   /** 物件贴着的那一小段墙：墙面上正对物件中心的点，和那里朝房间里的方向（镜头推近时用） */
   anchor: { point: THREE.Vector3; normal: THREE.Vector3 };
+  /** 换上的正式模型（没有就是 undefined）。模块按名字在里面找部件，见 models.ts 的 findPart */
+  model?: THREE.Object3D;
 }
 
 export interface ShipRoom {
@@ -89,9 +91,16 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   scene.environmentIntensity = LIGHTS.environment;
   pmrem.dispose();
 
-  buildShell(scene);
-  buildCockpitWindow(scene);
-  for (const p of PORTHOLES) buildPorthole(scene, p);
+  // 有房间壳模型（模型-房间.glb）就用它；没有就用代码画的房间
+  const shell = roomModel();
+  if (shell) {
+    addRoomShell(scene, shell);
+  } else {
+    buildShell(scene);
+    buildCockpitWindow(scene);
+    for (const p of PORTHOLES) buildPorthole(scene, p);
+  }
+  buildStringLights(scene);
   buildWallStars(scene);
   buildConstellations(scene);
   buildRug(scene);
@@ -500,7 +509,36 @@ function buildCockpitWindow(scene: THREE.Scene): void {
   const silver = material('silver');
   silver.side = THREE.DoubleSide;
   scene.add(frameRing(COCKPIT, 0, 0.022, w.frameDepth + 0.006, silver, roomTexture('metal')?.size ?? 0.6));
-  buildStringLights(scene);
+}
+
+/**
+ * 房间壳模型（docs/SCENE_SPEC.md 第 6 节）：原点在地板中心，按真实尺寸放进来，不缩放。
+ * 舷窗玻璃（名字叫 window_glass 的部件）换成几乎透明的玻璃，后面就是窗外星空。
+ */
+function addRoomShell(scene: THREE.Scene, source: THREE.Object3D): void {
+  const shell = source.clone(true);
+  shell.name = 'room-shell';
+  const glass = new THREE.MeshBasicMaterial({
+    color: '#dfe8ff',
+    transparent: true,
+    opacity: 0.035,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const panes = findParts(shell, 'window_glass');
+  for (const pane of panes) {
+    pane.traverse((c) => {
+      if (c instanceof THREE.Mesh) {
+        c.material = glass;
+        c.renderOrder = 1; // 透明的东西最后画，后面的星空才看得见
+      }
+    });
+  }
+  if (panes.length === 0) {
+    console.warn('[模型] 房间壳里没有叫 window_glass 的部件，舷窗可能是不透明的，看不到窗外星空');
+  }
+  scene.add(shell);
+  console.info(`[模型] ✅ 用上了房间壳模型（${panes.length} 块舷窗玻璃）`);
 }
 
 /** 窗上沿的一串暖白星星灯：电线一段段垂下来，每段之间挂一颗星星 */
@@ -951,8 +989,9 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       // 有正式模型的话（比如窗框装饰）摆在窗户前面；玻璃留着当点击范围
       const frame = wallFrame(s, normal);
       group.add(frame);
-      if (!placeModel(def, frame, [])) frame.removeFromParent();
-      placed.push({ def, group, bounds: new THREE.Box3().setFromObject(group), anchor });
+      const model = placeModel(def, frame, []) ?? undefined;
+      if (!model) frame.removeFromParent();
+      placed.push({ def, group, bounds: new THREE.Box3().setFromObject(group), anchor, model });
       continue;
     }
 
@@ -993,8 +1032,9 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       const frame = wallFrame(s, normal);
       group.add(frame);
       const visible = [...holders.values()].map((h) => h.holder);
-      if (!placeModel(def, frame, visible)) frame.removeFromParent();
-      placed.push({ def, group, bounds: new THREE.Box3(), anchor });
+      const model = placeModel(def, frame, visible) ?? undefined;
+      if (!model) frame.removeFromParent();
+      placed.push({ def, group, bounds: new THREE.Box3(), anchor, model });
       continue;
     }
 
@@ -1016,7 +1056,8 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
     add({ ...def, x: 0, y: 0, out: 0 });
     for (const p of def.parts ?? []) add(p);
     // 有正式模型（public/assets/models/<id>.glb）就换掉占位几何体，大小、位置自动对齐
-    placeModel(def, group, [...group.children]);
+    const model = placeModel(def, group, [...group.children]) ?? undefined;
+    if (model) applyModelPictures(def, model);
 
     // 先跟着 follows 指定的物件挪同样的距离（比如椅子跟着书桌）
     if (def.follows) {
@@ -1030,12 +1071,43 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
     if (pushed > 0.25) {
       console.info(`[物件清单] 「${def.name}」太宽，贴着弧形墙放会穿墙，已自动往房间里挪了 ${pushed.toFixed(2)} 米`);
     }
-    placed.push({ def, group, bounds: new THREE.Box3(), anchor });
+    placed.push({ def, group, bounds: new THREE.Box3(), anchor, model });
   }
 
   scene.updateMatrixWorld(true);
   for (const p of placed) p.bounds.setFromObject(p.group);
   return placed;
+}
+
+/**
+ * 正式模型换上以后，原来贴在占位几何体上的图（电脑壁纸、台历、手稿、杂志封面）改贴到模型里对应名字的部件上
+ * （docs/SCENE_SPEC.md 第 5 节）：
+ *   屏幕（mat 是 screen 的那块）→ 部件 screen，还是微微发光 + 扫描线
+ *   只有一张图 → 部件 face；好几张图（手稿三张）→ face_1、face_2、face_3（第一张也认 face）
+ * 找不到部件就不贴，只在控制台提示。
+ */
+function applyModelPictures(def: SceneObject, model: THREE.Object3D): void {
+  const pieces: Array<Picture & { mat?: MatId }> = [def, ...(def.parts ?? [])].filter((p) => p.picture);
+  pieces.forEach((p, i) => {
+    const screen = p.mat === 'screen';
+    const name = screen ? 'screen' : pieces.length > 1 ? `face_${i + 1}` : 'face';
+    const part = findPart(model, name) ?? (!screen && i === 0 ? findPart(model, 'face') : null);
+    if (!part) {
+      console.warn(`[模型] 「${def.name}」的模型里没有叫 ${name} 的部件，图片（${p.picture}）先不贴`);
+      return;
+    }
+    const tex = objectPicture(p.picture!);
+    if (!tex) return;
+    // 模型的贴图坐标是 glTF 的习惯（图片不上下翻），和普通贴图相反
+    const map = tex.clone();
+    map.flipY = false;
+    map.needsUpdate = true;
+    part.traverse((c) => {
+      if (!(c instanceof THREE.Mesh)) return;
+      // 图片透明的地方（比如台历图四周）不画，不然会变成黑色
+      c.material = screen ? screenMaterial(map) : new THREE.MeshStandardMaterial({ map, roughness: 0.8, alphaTest: 0.5 });
+    });
+  });
 }
 
 /** 某一段墙的“墙坐标系”：原点在墙脚，x 沿墙向右，y 向上，z 朝房间里 */

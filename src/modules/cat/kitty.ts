@@ -10,7 +10,16 @@ import { playSfx } from './sfx';
  *   点它  （objects.ts 里标了 noFocus，镜头不动）抬起头、眼睛眯成两条弯弯的线约 1.5 秒，
  *         头上冒出 3–5 个白色小爱心往上飘，打一声轻轻的呼噜，然后低头继续吃
  * 颜色：身体用 STYLE.md 的猫黑，眼睛用天蓝（和开场图里的小黑猫一样）。
+ *
+ * 换成正式模型以后（模型里自己带猫）：不再拼几何体，改成转动模型里的 head（绕脖子点头）和
+ * tail（绕尾巴根左右摆）两个部件（docs/SCENE_SPEC.md 第 5 节）；被摸时只抬头，不眯眼。
  */
+
+/** 正式模型里会动的部件（找不到的就是 null） */
+export interface KittyParts {
+  head: THREE.Object3D | null;
+  tail: THREE.Object3D | null;
+}
 
 /** 吃饭时头低多少（弧度）、上下点头的幅度和快慢 */
 const EAT = { pitch: 0.5, bob: 0.14, speed: 3.6 };
@@ -21,12 +30,20 @@ const TAIL = { angle: 0.35, speed: 1.3 };
 /** 整只猫放大几倍（风格化：比真猫大一点，在房间里看得清表情） */
 const SIZE = 1.5;
 
+const TURN_EULER = new THREE.Euler();
+const TURN_Q = new THREE.Quaternion();
+
 export class Kitty {
-  private readonly root = new THREE.Group();
-  private readonly head = new THREE.Group();
+  /** 点击判断的范围：几何体小猫 / 整个模型 */
+  private root: THREE.Object3D = new THREE.Group();
+  private head: THREE.Object3D = new THREE.Group();
   private readonly eyes: THREE.Object3D[] = [];
   private readonly squints: THREE.Object3D[] = [];
-  private readonly tail: THREE.Group[] = [];
+  private tail: THREE.Object3D[] = [];
+  /** 正式模型：尾巴绕竖直轴摆（几何体小猫的尾巴绕自己的 z 轴摆） */
+  private tailAxis: 'y' | 'z' = 'z';
+  /** 每个会动的部件原来的姿势，动作都是在它的基础上再转 */
+  private readonly base = new Map<THREE.Object3D, THREE.Quaternion>();
   private readonly look = { pitch: EAT.pitch, eating: 1 };
   private petting: gsap.core.Timeline | null = null;
   private time = 0;
@@ -36,7 +53,35 @@ export class Kitty {
   constructor(
     obj: PlacedObject,
     private readonly camera: THREE.Camera,
+    parts?: KittyParts,
   ) {
+    if (parts) this.useModel(obj, parts);
+    else this.build(obj);
+    for (const o of [this.head, ...this.tail]) this.base.set(o, o.quaternion.clone());
+
+    const loop = (now: number) => {
+      this.tick(Math.min(0.1, (now - this.last) / 1000));
+      this.last = now;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  /** 正式模型：只拿 head、tail 两个部件来动 */
+  private useModel(obj: PlacedObject, parts: KittyParts): void {
+    this.root = obj.group;
+    if (parts.head) this.head = parts.head;
+    else {
+      // 模型没有 head：爱心从碗上方冒出来
+      this.head.position.set(0, 0.2, obj.def.size.d);
+      obj.group.add(this.head);
+    }
+    this.tail = parts.tail ? [parts.tail] : [];
+    this.tailAxis = 'y';
+  }
+
+  /** 没有模型：几何体拼一只 */
+  private build(obj: PlacedObject): void {
     const black = new THREE.MeshStandardMaterial({ color: PALETTE.catBlack, roughness: 0.55 });
     const sky = new THREE.MeshStandardMaterial({ color: PALETTE.screen, roughness: 0.3, emissive: PALETTE.screen, emissiveIntensity: 0.25 });
     const pupil = new THREE.MeshStandardMaterial({ color: PALETTE.catBlack, roughness: 0.3 });
@@ -122,13 +167,6 @@ export class Kitty {
 
     this.root.traverse((c) => (c.userData.objectId = obj.def.id));
     obj.group.add(this.root);
-
-    const loop = (now: number) => {
-      this.tick(Math.min(0.1, (now - this.last) / 1000));
-      this.last = now;
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
   }
 
   /** 屏幕上这一点是不是点在猫身上 */
@@ -183,12 +221,20 @@ export class Kitty {
   private tick(dt: number): void {
     this.time += dt;
     // 吃饭：在低头的基础上一点一点；被摸时 eating 变成 0，头就停在抬起来的位置
-    this.head.rotation.x = this.look.pitch + Math.sin(this.time * EAT.speed) * EAT.bob * this.look.eating;
-    // 尾巴：每一节晚一点点，像波浪一样慢慢摇
+    this.turn(this.head, this.look.pitch + Math.sin(this.time * EAT.speed) * EAT.bob * this.look.eating, 'x');
+    // 尾巴：每一节晚一点点，像波浪一样慢慢摇（模型只有一节，摇得大一点）
+    const single = this.tail.length === 1;
     this.tail.forEach((j, i) => {
-      const wave = Math.sin(this.time * TAIL.speed - i * 0.7) * TAIL.angle * (0.4 + i * 0.25);
-      if (i === 0) j.rotation.z = wave * 0.6;
-      else j.rotation.z = wave;
+      const wave = Math.sin(this.time * TAIL.speed - i * 0.7) * TAIL.angle * (single ? 1 : 0.4 + i * 0.25);
+      this.turn(j, i === 0 && !single ? wave * 0.6 : wave, this.tailAxis);
     });
+  }
+
+  /** 在部件原来姿势的基础上，绕它自己的某个轴再转 angle 弧度 */
+  private turn(o: THREE.Object3D, angle: number, axis: 'x' | 'y' | 'z'): void {
+    const base = this.base.get(o);
+    if (!base) return;
+    TURN_EULER.set(axis === 'x' ? angle : 0, axis === 'y' ? angle : 0, axis === 'z' ? angle : 0);
+    o.quaternion.copy(base).multiply(TURN_Q.setFromEuler(TURN_EULER));
   }
 }
