@@ -4,7 +4,7 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（1 / 22 已换成正式模型）
+## 一、3D 模型（7 / 21 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
@@ -14,15 +14,14 @@
 | 物件 | id | 文件路径 | 能点吗 | 状态 |
 | --- | --- | --- | --- | --- |
 | 房间 | `room` | `public/assets/models/room.glb` | 房间壳 | 正式 |
-| 书桌 | `desk` | `public/assets/models/desk.glb` | 装饰 | 占位（文件还没放） |
+| 书桌 | `desk` | `public/assets/models/desk.glb` | 装饰 | 正式 |
 | 台历 | `calendar` | `public/assets/models/calendar.glb` | 能 | 占位（文件还没放） |
-| 电脑 | `computer` | `public/assets/models/computer.glb` | 能 | 占位（文件还没放） |
-| 双城之战手稿 | `manuscript` | `public/assets/models/manuscript.glb` | 能 | 占位（文件还没放） |
+| 电脑 | `computer` | `public/assets/models/computer.glb` | 能 | 正式 |
+| 双城之战手稿 | `manuscript` | `public/assets/models/manuscript.glb` | 能 | 正式 |
 | 笔 | `pen` | `public/assets/models/pen.glb` | 装饰 | 占位（文件还没放） |
-| 台灯 | `desk-lamp` | `public/assets/models/desk-lamp.glb` | 装饰 | 占位（文件还没放） |
-| 少年新知杂志 | `magazine` | `public/assets/models/magazine.glb` | 装饰 | 占位（文件还没放） |
-| 黑猫水杯 | `mug` | `public/assets/models/mug.glb` | 装饰 | 占位（文件还没放） |
-| 椅子 | `chair` | `public/assets/models/chair.glb` | 装饰 | 占位（文件还没放） |
+| 少年新知杂志 | `magazine` | `public/assets/models/magazine.glb` | 装饰 | 正式 |
+| 黑猫水杯 | `mug` | `public/assets/models/mug.glb` | 装饰 | 正式 |
+| 椅子 | `chair` | `public/assets/models/chair.glb` | 装饰 | 正式 |
 | 驾驶舱窗 | `cockpit-window` | `public/assets/models/cockpit-window.glb` | 能 | 占位（文件还没放） |
 | 专辑架 | `album-shelf` | `public/assets/models/album-shelf.glb` | 能 | 占位（文件还没放） |
 | 矮柜 | `record-cabinet` | `public/assets/models/record-cabinet.glb` | 装饰 | 占位（文件还没放） |

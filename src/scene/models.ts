@@ -162,10 +162,15 @@ export function placeModel(def: SceneObject, frame: THREE.Object3D, sources: THR
 
   // 3. 模型：先转、量大小、缩放、对齐
   const model = source.clone(true);
+  const tint = def.tint ? new THREE.Color(def.tint) : null;
   model.traverse((c) => {
     if (c instanceof THREE.Mesh) {
       // 每个物件一份材质，鼠标悬停发光时互不影响
       c.material = Array.isArray(c.material) ? c.material.map((m) => m.clone()) : c.material.clone();
+      // tint：只压暗带颜色贴图的材质（木纹），银色、纯色的不动
+      if (tint) {
+        for (const m of [c.material].flat() as THREE.MeshStandardMaterial[]) if (m.map) m.color.multiply(tint);
+      }
     }
     c.userData.objectId = def.id;
   });

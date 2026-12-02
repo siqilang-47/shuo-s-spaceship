@@ -107,7 +107,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   }
   const stars = buildStarfield(scene);
   const objects = buildObjects(scene);
-  addLights(scene, objects);
+  addLights(scene);
 
   // 每个视角要看全的东西：这面墙 + 这面墙上的物件
   const viewContent = {} as Record<WallId, ViewContent>;
@@ -1246,7 +1246,7 @@ function warmLight(intensity: number, distance: number): THREE.PointLight {
   return new THREE.PointLight(PALETTE.warmLight, intensity, distance, 2);
 }
 
-function addLights(scene: THREE.Scene, objects: PlacedObject[]): void {
+function addLights(scene: THREE.Scene): void {
   // 干净柔和的冷白环境光
   scene.add(new THREE.HemisphereLight(LIGHTS.ambientSky, LIGHTS.ambientGround, LIGHTS.ambient));
 
@@ -1254,23 +1254,6 @@ function addLights(scene: THREE.Scene, objects: PlacedObject[]): void {
   const ceiling = warmLight(LIGHTS.ceilingLamp.intensity, LIGHTS.ceilingLamp.distance);
   ceiling.position.set(0, ROOM.height - 0.2, 0);
   scene.add(ceiling);
-
-  // 书桌台灯：跟着 objects.ts 里台灯的灯泡走
-  const lamp = objects.find((o) => o.def.id === 'desk-lamp');
-  let bulb: THREE.Vector3 | null = null;
-  lamp?.group.traverse((c) => {
-    // 占位的灯泡（自己发光），或者换成正式模型后留下的灯泡位置记号
-    if (c.userData.lightSpot || (c instanceof THREE.Mesh && (c.material as THREE.MeshStandardMaterial).emissiveIntensity > 1)) {
-      bulb = c.getWorldPosition(new THREE.Vector3());
-    }
-  });
-  if (bulb) {
-    const desk = warmLight(LIGHTS.deskLamp.intensity, LIGHTS.deskLamp.distance);
-    desk.position.copy(bulb).add(new THREE.Vector3(0, -0.05, 0)).addScaledVector(lamp!.anchor.normal, 0.04);
-    scene.add(desk);
-  } else {
-    console.warn('[灯光] objects.ts 里找不到台灯（desk-lamp），书桌上方没有暖光');
-  }
 
   // 吧台：两盏白色吊灯
   const bp = LIGHTS.barPendant;

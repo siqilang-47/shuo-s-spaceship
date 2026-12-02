@@ -104,6 +104,11 @@ export interface SceneObject extends Picture {
   offset: [number, number, number];
   /** 模型微调③：模型先转多少度再摆放 [绕左右轴, 绕竖直轴, 绕前后轴]（模型躺倒、背对你时改这里） */
   rotation: [number, number, number];
+  /**
+   * 模型微调④（可选）：给模型里带颜色贴图的材质（比如木纹）乘一个颜色，越深越暗。
+   * 不写 = 不调整。银色把手、纯色材质这类没有颜色贴图的不受影响。
+   */
+  tint?: string;
   wall: WallId;
   /** 能不能点 */
   clickable: boolean;
@@ -229,6 +234,8 @@ export const OBJECTS: SceneObject[] = [
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    // 模型里的木纹贴图偏浅，在网页的亮光下像浅橡木；乘这个颜色压成 Blender 里看到的深胡桃木
+    tint: '#5E3A2A',
     wall: 'front',
     clickable: false,
     shape: 'box', // 桌面
@@ -365,27 +372,6 @@ export const OBJECTS: SceneObject[] = [
     out: 0.28,
     size: { w: 0.012, h: 0.15, d: 0.012 },
     rot: [90, 0, 20],
-  },
-  {
-    id: 'desk-lamp',
-    name: '台灯',
-    model: 'assets/models/desk-lamp.glb',
-    scale: 1,
-    offset: [0, 0, 0],
-    rotation: [0, 0, 0],
-    wall: 'front',
-    clickable: false,
-    shape: 'cylinder', // 底座
-    mat: 'silver',
-    x: 0.48,
-    y: DESK_TOP,
-    out: 0.08,
-    size: { w: 0.13, h: 0.02, d: 0.13 },
-    parts: [
-      { shape: 'cylinder', x: 0, y: 0.02, out: 0.055, size: { w: 0.018, h: 0.34, d: 0.018 }, rot: [0, 0, 12], mat: 'silver' }, // 灯杆
-      { shape: 'cylinder', x: -0.1, y: 0.3, out: 0.02, size: { w: 0.13, h: 0.11, d: 0.13 }, rot: [0, 0, 55], mat: 'silver' }, // 灯罩
-      { shape: 'cylinder', x: -0.13, y: 0.29, out: 0.045, size: { w: 0.06, h: 0.03, d: 0.06 }, rot: [0, 0, 55], mat: 'lamp' }, // 灯泡
-    ],
   },
   {
     // 装饰：桌上一叠歪歪的杂志，不能点（鼠标移上去不发光、不显示名字）。
