@@ -1,5 +1,6 @@
 import type { Album } from './albums';
 import type { DeckState, RecordDeck } from './deck';
+import type { Frog } from './frog';
 import type { RecordShop3D } from './scene3d';
 
 /**
@@ -29,12 +30,21 @@ abstract class ShopView {
     parent: HTMLElement,
     protected readonly deck: RecordDeck,
     protected readonly scene: RecordShop3D,
+    private readonly frog: Frog | null,
   ) {
     this.toastEl.setAttribute('role', 'status');
     this.toastEl.setAttribute('aria-live', 'polite');
     this.root.append(this.toastEl, this.hint);
     parent.appendChild(this.root);
-    this.stage?.addEventListener('click', (e) => this.onStageClick(e), { signal: this.abort.signal });
+    this.stage?.addEventListener(
+      'click',
+      (e) => {
+        // 推近的画面里也能点旁边的小蛙：它原地说话
+        if (this.frog?.hit(e.clientX, e.clientY)) this.frog.tap();
+        else this.onStageClick(e);
+      },
+      { signal: this.abort.signal },
+    );
     this.unsubscribe = deck.onChange((s) => this.render(s));
   }
 
@@ -87,8 +97,9 @@ export class ShelfView extends ShopView {
     private readonly albums: Album[],
     deck: RecordDeck,
     scene: RecordShop3D,
+    frog: Frog | null,
   ) {
-    super(parent, deck, scene);
+    super(parent, deck, scene, frog);
     this.label.hidden = true;
     parent.appendChild(this.label);
     // 手指在画面上拖专辑时，浏览器不要把它当成滚动 / 缩放
@@ -294,8 +305,8 @@ export class ShelfView extends ShopView {
 // ------------------------------------------------------------ 唱片机推近
 
 export class PlayerView extends ShopView {
-  constructor(parent: HTMLElement, deck: RecordDeck, scene: RecordShop3D) {
-    super(parent, deck, scene);
+  constructor(parent: HTMLElement, deck: RecordDeck, scene: RecordShop3D, frog: Frog | null) {
+    super(parent, deck, scene, frog);
     this.stage?.addEventListener(
       'pointermove',
       (e) => this.setCursor(this.scene.isOverPlayer(e.clientX, e.clientY) ? 'pointer' : ''),

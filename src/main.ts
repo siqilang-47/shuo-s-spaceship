@@ -9,6 +9,7 @@ import { IntroView, preloadLoadingArt } from './intro/introView';
 import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
 import { attachRecordshop } from './modules/recordshop';
+import { OBJECT_MODULES } from './modules/registry';
 import { FocusController } from './scene/focus';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
@@ -172,6 +173,11 @@ stageEl.addEventListener('click', (e) => {
   if (!canInteract()) return;
   const obj = picker!.pick(e.clientX, e.clientY, views.current.id);
   if (!obj) return;
+  // 标了 noFocus 的物件（小蛙店长、以后的黑猫）：镜头不动，直接让模块原地反应
+  if (obj.def.noFocus) {
+    OBJECT_MODULES[obj.def.id]?.tap?.(obj.def.id);
+    return;
+  }
   picker!.setHover(null);
   focus.enter(obj);
 });

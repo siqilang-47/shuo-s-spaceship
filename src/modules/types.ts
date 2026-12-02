@@ -26,4 +26,9 @@ export interface FocusModule {
   open(ctx: ModuleContext): void | Promise<void>;
   /** 返回时调用：停掉声音、动画、计时器等。界面 DOM 框架会清掉 */
   close(): void | Promise<void>;
+  /**
+   * 可选：objects.ts 里标了 noFocus 的物件被点时调用（镜头不动、不打开界面），
+   * 模块在原地做反应，比如小蛙说话、黑猫被摸。objectId 是被点的物件 id
+   */
+  tap?(objectId: string): void;
 }

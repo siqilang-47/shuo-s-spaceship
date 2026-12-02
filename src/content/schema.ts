@@ -92,8 +92,14 @@ export const CONTENT_FILES = {
     },
   },
   frog: {
-    label: '小蛙店长语音',
-    rule: { fields: { voices: { list: 'asset', min: 1 } } },
+    label: '小蛙店长（语音、立牌、气泡文字）',
+    rule: {
+      fields: {
+        voices: { list: 'asset', min: 1 }, // 按顺序：第 1 次点放第 1 条，第 2 次点放第 2 条……
+        'standee?': 'asset', // 小蛙立牌（透明底 png / webp），不写就用绿色几何体拼一只
+        'doneText?': 'text', // 语音都放完以后再点，气泡里显示的话
+      },
+    },
   },
   photos: {
     label: '照片墙',

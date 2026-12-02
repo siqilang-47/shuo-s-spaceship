@@ -1,7 +1,8 @@
 {
   "voices": [
     "assets/audio/frog-1.mp3",
-    "assets/audio/frog-2.mp3",
-    "assets/audio/frog-3.mp3"
-  ]
+    "assets/audio/frog-2.mp3"
+  ],
+  "standee": "assets/textures/frog-standee.webp",
+  "doneText": "欢迎光临音乐买手店"
 }

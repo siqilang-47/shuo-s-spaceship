@@ -134,6 +134,11 @@ export interface SceneObject extends Picture {
    *   'window' 穿过窗户，让窗外星空铺满屏幕（驾驶舱窗用）
    */
   focus?: 'front' | 'top' | 'window';
+  /**
+   * 点击不推镜头：true 时点它镜头不动、不出现「返回飞船」，直接交给模块的 tap() 原地做反应
+   * （小蛙店长原地说话；以后黑猫「摸一下」也用它）。
+   */
+  noFocus?: boolean;
 }
 
 // 唱盘中心在唱片机机身里的位置（沿墙 x、离机身背面 z），下面的 TURNTABLE 和物件清单共用
@@ -157,6 +162,18 @@ export const TURNTABLE = {
   armLength: 0.25,
   /** 机身的大小（拖专辑时判断“放到唱片机上了没有”用） */
   body: { w: 0.5, h: 0.1, d: 0.38 },
+};
+
+/**
+ * 小蛙住的音响（recordshop 模块按它把小蛙放进去），坐标是“小蛙物件自己”的，单位米：
+ *   w 宽、h 高、d 深；panel 板子厚度；standee 小蛙立牌的高度
+ */
+export const FROG_SPEAKER = {
+  w: 0.24,
+  h: 0.34,
+  d: 0.24,
+  panel: 0.018,
+  standee: 0.2,
 };
 
 /**
@@ -504,15 +521,15 @@ export const OBJECTS: SceneObject[] = [
     clickable: false,
     shape: 'box',
     mat: 'walnut',
-    x: -0.4,
+    x: -0.35, // 柜子比唱片机宽：右边放小蛙住的音响
     y: 0,
     out: 0,
-    size: { w: 0.9, h: 0.6, d: 0.45 },
+    size: { w: 1.0, h: 0.6, d: 0.45 },
     parts: [
-      { shape: 'box', x: 0, y: 0.6, out: 0, size: { w: 0.92, h: 0.02, d: 0.47 }, mat: 'walnut' }, // 柜面
-      { shape: 'box', x: -0.2, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' }, // 柜门把手
-      { shape: 'box', x: 0.2, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' },
-      { shape: 'box', x: 0, y: 0.58, out: 0.45, size: { w: 0.9, h: 0.008, d: 0.004 }, mat: 'silver' }, // 柜面银边
+      { shape: 'box', x: 0, y: 0.6, out: 0, size: { w: 1.02, h: 0.02, d: 0.47 }, mat: 'walnut' }, // 柜面
+      { shape: 'box', x: -0.22, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' }, // 柜门把手
+      { shape: 'box', x: 0.22, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' },
+      { shape: 'box', x: 0, y: 0.58, out: 0.45, size: { w: 1.0, h: 0.008, d: 0.004 }, mat: 'silver' }, // 柜面银边
     ],
   },
   {
@@ -551,6 +568,11 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
+    // 小蛙店长：唱片机右边一个白色小音响，里面是深蓝丝绒，前面两根银色栏杆，
+    // 小蛙像被关在里面往外看（PRD 4.8 的剧情设定）。音响写在这里；小蛙本身由 recordshop 模块放进去：
+    // frog.json 里有 standee（透明底的小蛙立牌图）就用立牌，没有就用绿色几何体拼一只。
+    // 点击范围是小蛙和音响一起。点了不推镜头（noFocus），小蛙原地探出来说话。
+    // 换正式模型时：模型只做音响外壳，小蛙还是立牌。
     id: 'frog',
     name: '小蛙店长',
     model: 'assets/models/frog.glb',
@@ -560,18 +582,48 @@ export const OBJECTS: SceneObject[] = [
     wall: 'left',
     clickable: true,
     module: 'recordshop',
-    shape: 'cylinder', // 身体，坐在小凳上
-    mat: 'plant',
-    x: 0.65,
-    y: 0.5,
-    out: 0.12,
-    size: { w: 0.24, h: 0.2, d: 0.24 },
+    noFocus: true,
+    shape: 'box', // 音响底板，放在矮柜上
+    mat: 'white',
+    x: 0.02,
+    y: 0.62,
+    out: 0.06,
+    size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.panel, d: FROG_SPEAKER.d },
     parts: [
-      { shape: 'box', x: 0, y: 0.2, out: 0.02, size: { w: 0.22, h: 0.12, d: 0.18 }, mat: 'plant' }, // 头
-      { shape: 'cylinder', x: -0.07, y: 0.32, out: 0.08, size: { w: 0.06, h: 0.04, d: 0.06 }, mat: 'white' }, // 眼睛
-      { shape: 'cylinder', x: 0.07, y: 0.32, out: 0.08, size: { w: 0.06, h: 0.04, d: 0.06 }, mat: 'white' },
-      { shape: 'cylinder', x: 0, y: -0.5, out: -0.06, size: { w: 0.36, h: 0.5, d: 0.36 }, mat: 'navy' }, // 丝绒小凳
+      { shape: 'box', x: 0, y: 0, out: 0, size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.h, d: FROG_SPEAKER.panel }, mat: 'navy' }, // 背板（里面深蓝丝绒）
+      { shape: 'box', x: -(FROG_SPEAKER.w - FROG_SPEAKER.panel) / 2, y: 0, out: 0, size: { w: FROG_SPEAKER.panel, h: FROG_SPEAKER.h, d: FROG_SPEAKER.d }, mat: 'white' }, // 左侧板
+      { shape: 'box', x: (FROG_SPEAKER.w - FROG_SPEAKER.panel) / 2, y: 0, out: 0, size: { w: FROG_SPEAKER.panel, h: FROG_SPEAKER.h, d: FROG_SPEAKER.d }, mat: 'white' }, // 右侧板
+      { shape: 'box', x: 0, y: FROG_SPEAKER.h - FROG_SPEAKER.panel, out: 0, size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.panel, d: FROG_SPEAKER.d }, mat: 'white' }, // 顶板
+      { shape: 'box', x: 0, y: FROG_SPEAKER.h - 0.035, out: FROG_SPEAKER.d, size: { w: FROG_SPEAKER.w, h: 0.035, d: 0.008 }, mat: 'white' }, // 前面上沿
+      { shape: 'box', x: 0, y: 0, out: FROG_SPEAKER.d, size: { w: FROG_SPEAKER.w, h: 0.045, d: 0.008 }, mat: 'white' }, // 前面下沿
+      { shape: 'cylinder', x: 0.075, y: 0.012, out: FROG_SPEAKER.d + 0.008, size: { w: 0.022, h: 0.02, d: 0.022 }, rot: [90, 0, 0], mat: 'silver' }, // 小旋钮
+      // 两根银色栏杆：小蛙从中间往外看
+      ...[-0.06, 0.06].map((x) => ({
+        shape: 'cylinder' as const,
+        x,
+        y: 0.045,
+        out: FROG_SPEAKER.d - 0.006,
+        size: { w: 0.008, h: FROG_SPEAKER.h - 0.08, d: 0.008 },
+        mat: 'silver' as const,
+      })),
     ],
+  },
+  {
+    // 装饰：落地灯旁边的深蓝丝绒小凳
+    id: 'velvet-stool',
+    name: '丝绒小凳',
+    model: 'assets/models/velvet-stool.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    wall: 'left',
+    clickable: false,
+    shape: 'cylinder',
+    mat: 'navy',
+    x: 0.65,
+    y: 0,
+    out: 0.06,
+    size: { w: 0.36, h: 0.45, d: 0.36 },
   },
   {
     id: 'mailbox',
@@ -581,11 +633,12 @@ export const OBJECTS: SceneObject[] = [
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
     wall: 'left',
-    clickable: false,
-    shape: 'box', // 挂在墙上的信箱
+    clickable: false, // 只陈列：不发光、不显示名字、点了没反应（和杂志一样）
+    // 挂在墙上的信箱，在唱片机右上方。以后有「信箱-远看」图，就换成按图片比例贴墙的薄片
+    shape: 'box',
     mat: 'white',
-    x: 1.75,
-    y: 0.95,
+    x: 0.42,
+    y: 1.0,
     out: 0,
     size: { w: 0.32, h: 0.42, d: 0.16 },
     parts: [

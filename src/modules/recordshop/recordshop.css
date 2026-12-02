@@ -249,3 +249,81 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------- 小蛙店长头顶的气泡 */
+
+.frog-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 15;
+  margin-top: -14px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #f4f5f7;
+  color: #12204a;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% -100%;
+  box-shadow: 0 6px 16px rgba(5, 6, 11, 0.35);
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.2s ease,
+    scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.frog-bubble.on {
+  opacity: 1;
+  scale: 1;
+}
+
+.frog-bubble[hidden] {
+  display: none;
+}
+
+/* 下面的小尾巴 */
+.frog-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+/* 说话中：音符一上一下 */
+.frog-bubble.is-notes {
+  padding: 6px 12px;
+}
+
+.frog-bubble svg {
+  display: block;
+  width: 44px;
+  height: 22px;
+  fill: #12204a;
+  stroke: #12204a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: frog-notes 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes frog-notes {
+  to {
+    transform: translateY(-3px) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frog-bubble svg {
+    animation: none;
+  }
+}

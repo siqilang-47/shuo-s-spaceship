@@ -4,7 +4,7 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（0 / 19 已换成正式模型）
+## 一、3D 模型（0 / 20 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
@@ -26,6 +26,7 @@
 | 矮柜 | `record-cabinet` | `public/assets/models/record-cabinet.glb` | 装饰 | 占位（文件还没放） |
 | 黑胶唱片机 | `record-player` | `public/assets/models/record-player.glb` | 能 | 占位（文件还没放） |
 | 小蛙店长 | `frog` | `public/assets/models/frog.glb` | 能 | 占位（文件还没放） |
+| 丝绒小凳 | `velvet-stool` | `public/assets/models/velvet-stool.glb` | 装饰 | 占位（文件还没放） |
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 占位（文件还没放） |
 | 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
 | 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 占位（文件还没放） |
@@ -98,13 +99,13 @@
 | 专辑封面「小人间」 | `public/assets/albums/12-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
 | 专辑音频「小人间」 | `public/assets/albums/12.mp3` | mp3，128kbps | 正式 |
 
-### 小蛙店长语音（`public/content/frog.json`）
+### 小蛙店长（语音、立牌、气泡文字）（`public/content/frog.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 小蛙店长语音 1 | `public/assets/audio/frog-1.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
-| 小蛙店长语音 2 | `public/assets/audio/frog-2.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
-| 小蛙店长语音 3 | `public/assets/audio/frog-3.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
+| 小蛙店长语音 1（第 1 次点小蛙时放） | `public/assets/audio/frog-1.mp3` | mp3，128kbps，几秒钟 | 正式 |
+| 小蛙店长语音 2（第 2 次点小蛙时放） | `public/assets/audio/frog-2.mp3` | mp3，128kbps，几秒钟 | 正式 |
+| 小蛙店长立牌（站在音响里） | `public/assets/textures/frog-standee.webp` | png / webp 透明底，高 512 左右 | 正式 |
 
 ### 照片墙（`public/content/photos.json`）
 
