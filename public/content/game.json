@@ -1,0 +1,93 @@
+{
+  "title": "Shuo's adventure",
+  "ui": {
+    "selectTitle": "选择一段旅程",
+    "collectionTitle": "收藏",
+    "selectHint": "← → 选择关卡 · 空格进入",
+    "walkHint": "← → 走路 · 空格 / ↑ 操作",
+    "exitHint": "往右走，回到关卡选择 →",
+    "reward": "获得 {reward}",
+    "fail": "失败了……",
+    "retry": "再来一次",
+    "quit": "退出",
+    "placeholderNote": "（这一关的玩法还在做，先用占位：按操作键算成功，按 F 算失败）",
+    "success": "成功",
+    "failButton": "失败",
+    "debugAll": "调试：已拿到全部收藏"
+  },
+  "levels": [
+    {
+      "id": "1900",
+      "character": "1900",
+      "npc": "弹钢琴",
+      "dialog": [
+        { "text": "坐到我身边来", "yes": "好啊", "no": "不用了，我还是回房间吧" },
+        { "text": "不要错过，这次冒险", "yes": "好啊", "no": "还是算了吧" }
+      ],
+      "minigame": {
+        "type": "balance",
+        "name": "平衡木",
+        "rule": "在暴风雨中保持平衡 10 秒",
+        "howTo": "暴风雨会把你随机往左右吹，用 ← → 纠正",
+        "win": "倾斜角没有超过界限，坚持满 10 秒"
+      },
+      "reward": { "item": "hat", "label": "帽子", "name": "1900 的帽子" }
+    },
+    {
+      "id": "weilan",
+      "character": "微岚",
+      "npc": "写信",
+      "dialog": [{ "text": "能帮我给先生送信吗", "yes": "好啊", "no": "还是算了吧" }],
+      "minigame": {
+        "type": "jump",
+        "name": "送信",
+        "rule": "跳过 8–10 个障碍，把信送到邮局",
+        "howTo": "按 空格 / ↑ 跳跃",
+        "win": "到达邮局；碰到障碍就失败"
+      },
+      "reward": { "item": "pen", "label": "钢笔", "name": "微岚的钢笔" }
+    },
+    {
+      "id": "xiaoliu",
+      "character": "小六",
+      "npc": "弹吉他",
+      "dialog": [{ "text": "要加入撞南墙乐队吗", "yes": "好啊", "no": "还是算了吧" }],
+      "minigame": {
+        "type": "rhythm",
+        "name": "10 秒音游",
+        "rule": "音符从右往左滑到判定线时按键",
+        "howTo": "音符碰到判定线的一瞬间按 空格 / ↑",
+        "win": "全部音符都在 ±150 毫秒内命中"
+      },
+      "reward": { "item": "guitar", "label": "吉他", "name": "小六的吉他" }
+    },
+    {
+      "id": "chengbo",
+      "character": "程勃",
+      "npc": "射箭",
+      "dialog": [{ "text": "要和我一起射箭吗", "yes": "好啊", "no": "还是算了吧" }],
+      "minigame": {
+        "type": "archery",
+        "name": "射箭",
+        "rule": "5 个靶子依次移动经过，按键射箭",
+        "howTo": "靶子经过准星时按 空格 / ↑",
+        "win": "5 个里射中 3 个；累计 3 次没射中就失败"
+      },
+      "reward": { "item": "bow", "label": "弓箭", "name": "程勃的弓箭" }
+    },
+    {
+      "id": "mate",
+      "character": "马特",
+      "npc": "搭积木",
+      "dialog": [{ "text": "要和我一起搭积木吗", "yes": "好啊", "no": "还是算了吧" }],
+      "minigame": {
+        "type": "blocks",
+        "name": "搭积木",
+        "rule": "20 秒内把打乱的积木拖回目标轮廓",
+        "howTo": "用鼠标或手指把 6–9 块积木拖回原位",
+        "win": "所有积木都放回轮廓里"
+      },
+      "reward": { "item": "blocks", "label": "积木", "name": "马特的积木" }
+    }
+  ]
+}

@@ -1,11 +1,51 @@
-import { createPlaceholderModule } from '../placeholder';
 import type { FocusModule } from '../types';
+import { readGameContent } from './content';
+import { ShuoGame, type GameOptions } from './game';
+import { getProgress, hasAll, onProgress } from './save';
 
 /**
- * game 模块：Shuo's adventure 像素小游戏（从电脑里打开）。
- * 现在是占位实现；做真模块时只需要换掉这个文件夹里的内容，
- * 保证默认导出一个有 open() / close() 的对象就行（接口见 ../types.ts）。
+ * game 模块：像素小游戏 Shuo's adventure（PRD 4.3.2，S4a）。从电脑桌面的图标打开，在电脑桌面上开一个游戏窗口。
+ *
+ * 文件分工：
+ *   game.ts        游戏主体：关卡选择、收藏栏、横版关卡、对话、小游戏的进出、奖励
+ *   minigames/     五关的小游戏，一关一个文件（balance / jump / rhythm / archery / blocks），可以单独换成真玩法
+ *   content.ts     读 public/content/game.json（台词、规则、奖励都在那里改）
+ *   save.ts        进度存档（通关了哪几关、拿到哪些收藏；?reset=1 清空）
+ *   input.ts       键盘 + 手机按钮
+ *   sprites.ts     像素小图（主角、NPC、收藏品，现在是色块）
+ *
+ * 调试：网址加 ?debug=1，游戏里按 U 一键拿到全部收藏。
  */
-const module: FocusModule = createPlaceholderModule();
+
+/** 在 parent 里开始游戏（电脑桌面的游戏窗口调用） */
+export function startGame(parent: HTMLElement, opt: GameOptions): { destroy(): void } {
+  return new ShuoGame(parent, opt);
+}
+
+/** 5 个收藏是不是都拿到了（电脑桌面用它决定「信」图标出不出现） */
+export function isCollectionComplete(): boolean {
+  return hasAll(readGameContent().levels.map((l) => l.reward.item));
+}
+
+/** 收藏变化时通知（拿齐了的那一刻，电脑桌面让「信」图标出现） */
+export function onCollectionChange(fn: (complete: boolean) => void): () => void {
+  return onProgress(() => fn(isCollectionComplete()));
+}
+
+export { getProgress };
+
+/**
+ * 飞船里没有直接对应小游戏的物件（它从电脑里打开），这里保留模块接口，万一以后有物件要直接打开游戏也能用。
+ */
+let running: { destroy(): void } | null = null;
+const module: FocusModule = {
+  open(ctx) {
+    running = startGame(ctx.container, { onEscape: () => ctx.close() });
+  },
+  close() {
+    running?.destroy();
+    running = null;
+  },
+};
 
 export default module;

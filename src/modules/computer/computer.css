@@ -510,3 +510,56 @@
     font-size: 2.8cqw;
   }
 }
+
+/* ---------------------------------------------- 游戏窗口、信（和影视播放器同样的窗口样式） */
+
+.pc-window-game {
+  width: 88cqw;
+  top: 50%;
+}
+
+.pc-window-body {
+  position: relative;
+}
+
+.pc-window-letter {
+  width: 62cqw;
+  top: 50%;
+}
+
+.pc-letter {
+  max-height: 56cqw;
+  overflow-y: auto;
+  padding: 3.4cqw 4.4cqw 3.8cqw;
+  background: #f4f5f7;
+  color: #12204a;
+  font-size: 2.3cqw;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pc-letter-title {
+  margin: 0 0 2cqw;
+  font-size: 3.2cqw;
+  letter-spacing: 0.08em;
+}
+
+.pc-letter p {
+  margin: 0 0 1.4cqw;
+  text-indent: 2em;
+}
+
+.pc-letter .pc-letter-sign {
+  margin-top: 2.6cqw;
+  text-align: right;
+  text-indent: 0;
+}
+
+@media (max-width: 700px) {
+  .pc-window-game,
+  .pc-window-letter {
+    width: 96cqw;
+  }
+}

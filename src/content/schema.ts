@@ -45,6 +45,49 @@ export const CONTENT_FILES = {
       },
     },
   },
+  game: {
+    label: "像素小游戏 Shuo's adventure（五关的台词、玩法说明、奖励）",
+    rule: {
+      fields: {
+        title: 'text',
+        // 界面上的固定文字（按钮、提示）；{reward} 会换成奖励的名字
+        ui: {
+          fields: {
+            selectTitle: 'text',
+            collectionTitle: 'text',
+            selectHint: 'text',
+            walkHint: 'text',
+            exitHint: 'text',
+            reward: 'text',
+            fail: 'text',
+            retry: 'text',
+            quit: 'text',
+            placeholderNote: 'text',
+            success: 'text',
+            failButton: 'text',
+            debugAll: 'text',
+          },
+        },
+        levels: {
+          list: {
+            fields: {
+              id: 'text', // 关卡的英文名（存档用，别改）
+              character: 'text', // 角色名（关卡卡片、对话框上显示）
+              npc: 'text', // NPC 在做什么
+              // 对话：先问第 1 句；选 no 时如果还有下一句就接着问，没有就结束对话；选 yes 进入小游戏
+              dialog: { list: { fields: { text: 'text', yes: 'text', no: 'text' } }, min: 1 },
+              // type：小游戏种类（balance 平衡木 / jump 跳跃 / rhythm 音游 / archery 射箭 / blocks 积木），
+              // 对应 src/modules/game/minigames/ 里同名的文件
+              minigame: { fields: { type: 'text', name: 'text', rule: 'text', howTo: 'text', win: 'text' } },
+              // item：收藏品英文名（hat / pen / guitar / bow / blocks）；label 收藏栏上的名字；name 获得时显示的全名
+              reward: { fields: { item: 'text', label: 'text', name: 'text' } },
+            },
+          },
+          min: 1,
+        },
+      },
+    },
+  },
   letter: {
     label: '结局信件',
     rule: {

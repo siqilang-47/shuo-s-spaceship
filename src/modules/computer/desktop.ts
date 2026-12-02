@@ -1,10 +1,13 @@
+import { getContent } from '../../content/loadContent';
+import { isCollectionComplete, onCollectionChange, startGame } from '../game';
 import { VideoPlayer } from './player';
 
 /**
  * 点开电脑后的「电脑桌面」（HTML 做的，不是 3D 贴图）：
  *   白色显示器边框（和飞船里那台 CRT 一样） → 里面是壁纸
  *   顶部菜单栏：左边「Shuo's Spaceship」，右边当前日期和时间
- *   底部毛玻璃图标栏：影视（播放器）、Shuo's adventure（即将开放）、信（先隐藏）
+ *   底部毛玻璃图标栏：影视（播放器）、Shuo's adventure（像素小游戏窗口）、
+ *                     信（小游戏 5 个收藏全亮后才出现；点开显示 letter.json 的文字，撕信封动画以后再做）
  */
 export interface DesktopOptions {
   wallpaper?: string;
@@ -19,10 +22,11 @@ const TAG = '[电脑]';
 // ------------------------------------------------------------ 「信」图标的开关
 
 /**
- * 「信」图标：PRD 里小游戏 5 个收藏全亮后才出现。以后小游戏模块调用 setLetterVisible(true) 即可。
- * 调试时想先看看它，有两种办法：
+ * 「信」图标：小游戏 5 个收藏全亮后出现（读小游戏的存档，拿齐的那一刻自动出现）。
+ * 调试时想先看看它，有三种办法：
  *   1. 网址后面加 ?letter=1（比如 http://localhost:5173/?letter=1）
  *   2. 打开浏览器控制台，输入 shuoDebug.showLetter()（再输入 shuoDebug.showLetter(false) 隐藏）
+ *   3. 网址加 ?debug=1，在小游戏里按 U 一键拿到全部收藏
  */
 let letterVisible = new URLSearchParams(location.search).get('letter') === '1';
 const letterListeners = new Set<(v: boolean) => void>();
@@ -78,6 +82,9 @@ export class Desktop {
   private readonly toast: HTMLElement;
   private readonly letterIcon: HTMLElement;
   private player: VideoPlayer | null = null;
+  private gameWin: AppWindow | null = null;
+  private letterWin: AppWindow | null = null;
+  private offCollection: () => void = () => {};
   private clockTimer = 0;
   private toastTimer = 0;
   private readonly onLetter = (v: boolean) => (this.letterIcon.hidden = !v);
@@ -106,10 +113,14 @@ export class Desktop {
     // 底部图标栏
     const dock = div('pc-dock');
     const video = this.app('video', opt.labels.video, () => this.openVideo());
-    const game = this.app('game', opt.labels.game, () => this.showToast(opt.comingSoon));
-    this.letterIcon = this.app('letter', opt.labels.letter, () => this.showToast(opt.comingSoon));
-    this.letterIcon.hidden = !letterVisible;
+    const game = this.app('game', opt.labels.game, () => this.openGame());
+    this.letterIcon = this.app('letter', opt.labels.letter, () => this.openLetter());
+    this.letterIcon.hidden = !(letterVisible || isCollectionComplete());
     letterListeners.add(this.onLetter);
+    // 小游戏里拿齐 5 个收藏的那一刻，「信」图标出现
+    this.offCollection = onCollectionChange((complete) => {
+      if (complete) setLetterVisible(true);
+    });
     dock.append(video, game, this.letterIcon);
 
     this.toast = div('pc-toast');
@@ -132,6 +143,9 @@ export class Desktop {
   destroy(): void {
     this.player?.close();
     this.player = null;
+    this.gameWin?.close();
+    this.letterWin?.close();
+    this.offCollection();
     window.clearInterval(this.clockTimer);
     window.clearTimeout(this.toastTimer);
     letterListeners.delete(this.onLetter);
@@ -164,6 +178,59 @@ export class Desktop {
     });
   }
 
+  /** Shuo's adventure：在桌面上开一个游戏窗口（和影视播放器同样的窗口样式）。Esc 先关这个窗口 */
+  private openGame(): void {
+    if (this.gameWin) return;
+    this.player?.close(); // 一次只开一个大窗口
+    this.letterWin?.close();
+    const win = new AppWindow(this.screen, this.opt.labels.game, 'pc-window-game', () => {
+      game?.destroy();
+      this.gameWin = null;
+    });
+    let game: { destroy(): void } | null = null;
+    try {
+      game = startGame(win.body, { onEscape: () => win.close() });
+    } catch (err) {
+      console.error(`${TAG} 小游戏打不开：`, err);
+      win.close();
+      this.showToast('小游戏暂时打不开');
+      return;
+    }
+    this.gameWin = win;
+  }
+
+  /** 信：先直接显示 letter.json 里的文字（撕开信封的动画以后再做）。Esc 先关这个窗口 */
+  private openLetter(): void {
+    if (this.letterWin) return;
+    this.gameWin?.close();
+    let letter: { title?: unknown; paragraphs?: unknown; signature?: unknown } = {};
+    try {
+      letter = (getContent().letter as typeof letter | null) ?? {};
+    } catch {
+      // 内容没读好
+    }
+    const win = new AppWindow(this.screen, this.opt.labels.letter, 'pc-window-letter', () => (this.letterWin = null), true);
+    const paper = div('pc-letter');
+    const h = document.createElement('h3');
+    h.className = 'pc-letter-title';
+    h.textContent = typeof letter.title === 'string' ? letter.title : '';
+    paper.appendChild(h);
+    const paras = Array.isArray(letter.paragraphs) ? letter.paragraphs : [];
+    if (!paras.length) console.warn(`${TAG} letter.json 里没有 paragraphs（信的正文）`);
+    for (const t of paras) {
+      if (typeof t !== 'string') continue;
+      const p = document.createElement('p');
+      p.textContent = t;
+      paper.appendChild(p);
+    }
+    const sign = document.createElement('p');
+    sign.className = 'pc-letter-sign';
+    sign.textContent = typeof letter.signature === 'string' ? letter.signature : '';
+    paper.appendChild(sign);
+    win.body.appendChild(paper);
+    this.letterWin = win;
+  }
+
   private tick(): void {
     const now = new Date();
     const week = '日一二三四五六'[now.getDay()];
@@ -180,6 +247,58 @@ export class Desktop {
     this.toast.classList.add('is-in');
     window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => (this.toast.hidden = true), 2000);
+  }
+}
+
+// ------------------------------------------------------------ 桌面上的小窗口（和影视播放器同样的样式）
+
+/** 一个带标题栏（红黄绿三个圆点，红点关闭）的窗口。escToClose：按 Esc 先关掉它（游戏窗口自己处理 Esc） */
+class AppWindow {
+  readonly el: HTMLElement;
+  readonly body: HTMLElement;
+  private closed = false;
+  private readonly abort = new AbortController();
+
+  constructor(parent: HTMLElement, title: string, extraClass: string, private readonly onClose: () => void, escToClose = false) {
+    this.el = div(`pc-window ${extraClass}`);
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-label', title);
+    const bar = div('pc-titlebar');
+    const dots = div('pc-dots');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'pc-dot pc-dot-red';
+    close.setAttribute('aria-label', '关闭窗口');
+    dots.append(close, div('pc-dot pc-dot-yellow'), div('pc-dot pc-dot-green'));
+    const name = div('pc-title');
+    name.textContent = title;
+    bar.append(dots, name);
+    this.body = div('pc-window-body');
+    this.el.append(bar, this.body);
+    parent.appendChild(this.el);
+    close.addEventListener('click', () => this.close(), { signal: this.abort.signal });
+    if (escToClose) {
+      // 在键盘消息最先到达的地方拦下 Esc：先关窗口，不直接退出电脑
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key !== 'Escape') return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.close();
+        },
+        { capture: true, signal: this.abort.signal },
+      );
+    }
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.abort.abort();
+    this.el.classList.add('is-closing');
+    window.setTimeout(() => this.el.remove(), 180);
+    this.onClose();
   }
 }
 

@@ -1,0 +1,249 @@
+/* Shuo's adventure：像素风界面。颜色按 docs/STYLE.md 色板；边框是硬边、不圆角，像像素画 */
+
+.gm {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0b1430;
+  container-type: inline-size;
+  font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.gm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.gm-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gm-overlay > * {
+  pointer-events: auto;
+}
+
+/* 像素风边框：两层硬边阴影 */
+.gm-dialog,
+.gm-mini,
+.gm-popup {
+  position: absolute;
+  background: #12204a;
+  color: #f4f5f7;
+  box-shadow:
+    0 0 0 0.6cqw #f4f5f7,
+    0 0 0 1.2cqw #0b1430,
+    0.8cqw 0.8cqw 0 1.2cqw rgba(5, 6, 11, 0.5);
+  animation: gm-pop 0.16s steps(3) both;
+}
+
+@keyframes gm-pop {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* 对话框：画面上半部分（不挡住下面地上的主角和 NPC） */
+.gm-dialog {
+  left: 6cqw;
+  right: 6cqw;
+  top: 9cqw;
+  padding: 2cqw 2.6cqw 2.2cqw;
+}
+
+.gm-dialog-name {
+  margin: 0 0 0.8cqw;
+  color: #ffe6b8;
+  font-size: 2.3cqw;
+  font-weight: 700;
+}
+
+.gm-dialog-text {
+  margin: 0 0 1.8cqw;
+  font-size: 3cqw;
+  letter-spacing: 0.05em;
+}
+
+.gm-dialog-options,
+.gm-mini-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6cqw;
+}
+
+.gm-btn {
+  padding: 1cqw 2.2cqw;
+  border: 0;
+  border-radius: 0;
+  background: #0b1430;
+  color: #d9dce2;
+  font: inherit;
+  font-size: 2.4cqw;
+  cursor: pointer;
+  box-shadow: 0 0 0 0.4cqw #5b6584;
+}
+
+.gm-btn:hover,
+.gm-btn.is-focus {
+  background: #ffe6b8;
+  color: #12204a;
+  box-shadow: 0 0 0 0.4cqw #f4f5f7;
+}
+
+.gm-btn.is-focus::before {
+  content: '▶ ';
+}
+
+.gm-btn-yes {
+  color: #f4f5f7;
+}
+
+/* 小游戏窗口：画面正中 */
+.gm-mini {
+  left: 50%;
+  top: 46%;
+  width: 70cqw;
+  translate: -50% -50%;
+  padding: 2.6cqw 3cqw;
+}
+
+.gm-mini-root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqw;
+}
+
+.gm-mini-title {
+  margin: 0;
+  color: #ffe6b8;
+  font-size: 3.2cqw;
+}
+
+.gm-mini-rule {
+  margin: 0;
+  font-size: 3cqw;
+  font-weight: 700;
+}
+
+.gm-mini-how,
+.gm-mini-win {
+  margin: 0;
+  color: #d9dce2;
+  font-size: 2.2cqw;
+}
+
+.gm-mini-note {
+  margin: 0.6cqw 0 0.8cqw;
+  color: #7c86a3;
+  font-size: 1.9cqw;
+}
+
+/* 奖励 / 失败弹窗 */
+.gm-popup {
+  left: 50%;
+  top: 44%;
+  translate: -50% -50%;
+  min-width: 40cqw;
+  padding: 2.6cqw 3.4cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqw;
+  text-align: center;
+}
+
+.gm-popup-icon {
+  width: 9cqw;
+  height: 9cqw;
+  image-rendering: pixelated;
+}
+
+.gm-popup-text {
+  margin: 0;
+  font-size: 3.2cqw;
+  font-weight: 700;
+  color: #ffe6b8;
+}
+
+.gm-toast {
+  position: absolute;
+  left: 50%;
+  top: 3cqw;
+  translate: -50% 0;
+  padding: 1cqw 2cqw;
+  background: #ffe6b8;
+  color: #12204a;
+  font-size: 2.3cqw;
+  box-shadow: 0 0 0 0.4cqw #12204a;
+}
+
+.gm-toast[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------- 手机上的按钮 */
+
+.gm-touch {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 3cqw 3cqw;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.gm-touch-dpad {
+  display: flex;
+  gap: 2cqw;
+}
+
+.gm-touch-btn {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 11cqw;
+  height: 11cqw;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(18, 32, 74, 0.72);
+  color: #f4f5f7;
+  box-shadow: 0 0 0 0.5cqw #b8bec8;
+  touch-action: none;
+}
+
+.gm-touch-action {
+  width: 15cqw;
+  height: 15cqw;
+  background: rgba(255, 230, 184, 0.85);
+  color: #12204a;
+}
+
+.gm-touch-btn.is-down {
+  transform: translateY(0.5cqw);
+  background: #ffe6b8;
+  color: #12204a;
+}
+
+.gm-touch-btn svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: square;
+}
+
+.gm-touch-action svg {
+  fill: currentColor;
+}

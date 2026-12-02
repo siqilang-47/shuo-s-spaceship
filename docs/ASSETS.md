@@ -59,6 +59,10 @@
 | 视频还没播放时的封面 | `public/assets/video/clip-poster.jpg` | jpg，1280×720 | 正式 |
 | 电脑桌面壁纸（飞船里的屏幕也贴它） | `public/assets/textures/desktop-wallpaper.png` | png / webp，1024×768 | 正式 |
 
+### 像素小游戏 Shuo's adventure（五关的台词、玩法说明、奖励）（`public/content/game.json`）
+
+（没有素材文件）
+
 ### 结局信件（`public/content/letter.json`）
 
 （没有素材文件）
