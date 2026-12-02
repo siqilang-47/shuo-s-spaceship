@@ -17,6 +17,8 @@ export interface MiniGameHost {
   level: Level;
   /** 界面固定文字 */
   ui: GameUi;
+  /** 主角像素图的路径（game.json 的 player；空 = 色块小人），用 paint.ts 的 drawPlayer 画 */
+  player: string;
   /** 按键：input.held.left / right 是不是按着；input.on(key => …) 有按键按下时通知 */
   input: GameInput;
   /** 小游戏结束：true 成功，false 失败（只算第一次调用） */

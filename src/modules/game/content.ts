@@ -17,6 +17,8 @@ export interface MiniGameInfo {
   rule: string;
   howTo: string;
   win: string;
+  /** 这一关的难度数字（每关不一样，见 game.json 里的说明）；没写的用小游戏文件里的默认值 */
+  settings: Record<string, unknown>;
 }
 
 export interface Level {
@@ -25,7 +27,12 @@ export interface Level {
   npc: string;
   dialog: DialogStep[];
   minigame: MiniGameInfo;
-  reward: { item: string; label: string; name: string };
+  /** 收藏品：icon 是像素小图标（public/ 下的路径，空 = 用代码画的色块） */
+  reward: { item: string; label: string; name: string; icon: string };
+  /** NPC 的像素图（含道具，32 像素高）；空 = 用色块小人 */
+  npcImage: string;
+  /** 这一关的场景背景（180 像素高）；空 = 星空 + 舱壁 */
+  background: string;
 }
 
 export interface GameUi {
@@ -42,10 +49,17 @@ export interface GameUi {
   success: string;
   failButton: string;
   debugAll: string;
+  /** 3-2-1 倒计时之后显示的字 */
+  go: string;
+  perfect: string;
+  good: string;
+  miss: string;
 }
 
 export interface GameContent {
   title: string;
+  /** 主角的像素图（32 像素高、面朝右）；空 = 用代码画的色块小人 */
+  player: string;
   ui: GameUi;
   levels: Level[];
 }
@@ -66,9 +80,16 @@ const DEFAULT_UI: GameUi = {
   success: '成功',
   failButton: '失败',
   debugAll: '调试：已拿到全部收藏',
+  go: '开始！',
+  perfect: 'Perfect',
+  good: 'Good',
+  miss: 'Miss',
 };
 
 const text = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v : fallback);
+/** 素材路径：可以是空字符串（= 还没有，用色块） */
+const path = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 export function readGameContent(): GameContent {
   let raw: Record<string, unknown> = {};
@@ -107,10 +128,18 @@ export function readGameContent(): GameContent {
         rule: text(mg.rule, ''),
         howTo: text(mg.howTo, ''),
         win: text(mg.win, ''),
+        settings: obj(mg.settings),
       },
-      reward: { item: text(rw.item, `item-${i + 1}`), label: text(rw.label, '收藏'), name: text(rw.name, `${character}的礼物`) },
+      reward: {
+        item: text(rw.item, `item-${i + 1}`),
+        label: text(rw.label, '收藏'),
+        name: text(rw.name, `${character}的礼物`),
+        icon: path(rw.icon),
+      },
+      npcImage: path(l.npcImage),
+      background: path(l.background),
     });
   });
   if (!levels.length) console.warn(`${TAG} game.json 读不到或里面没有关卡，小游戏是空的。`);
-  return { title: text(raw.title, "Shuo's adventure"), ui, levels };
+  return { title: text(raw.title, "Shuo's adventure"), player: path(raw.player), ui, levels };
 }

@@ -2,7 +2,8 @@ import { TAG, readGameContent, type GameContent, type Level } from './content';
 import { GameInput, type GameKey } from './input';
 import { miniGameFor, type MiniGame } from './minigames';
 import { completeAll, completeLevel, getProgress, onProgress, type Progress } from './save';
-import { ITEM_SPRITES, PALETTE as C, PLAYER_SPRITE, npcSprite, type Sprite } from './sprites';
+import { H, Painter, W, drawPlayer, drawStanding, gameImage, grayOutline, preloadImages } from './paint';
+import { ITEM_SPRITES, PALETTE as C, npcSprite, type Sprite } from './sprites';
 import './game.css';
 
 /**
@@ -17,9 +18,6 @@ import './game.css';
  * 文字、台词都在 public/content/game.json。进度存在浏览器里（save.ts）。
  */
 
-/** 画面的“像素格”大小 */
-const W = 320;
-const H = 180;
 /** 关卡场景：整关有多长、地面高度、NPC 在哪、走多快、离 NPC 多近会弹对话 */
 const WORLD = 640;
 const GROUND = 146;
@@ -60,7 +58,7 @@ export interface GameOptions {
 export class ShuoGame {
   readonly el = div('gm');
   private readonly canvas = document.createElement('canvas');
-  private readonly ctx: CanvasRenderingContext2D;
+  private readonly p: Painter;
   private readonly overlay = div('gm-overlay');
   private readonly toastEl = div('gm-toast');
   private readonly input = new GameInput();
@@ -70,7 +68,6 @@ export class ShuoGame {
   private selected = 0;
   private level: LevelState | null = null;
   private panel: Panel | null = null;
-  private scale = 1;
   private frame = 0;
   private last = performance.now();
   private time = 0;
@@ -85,7 +82,9 @@ export class ShuoGame {
     this.content = readGameContent();
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('浏览器不支持 Canvas 2D');
-    this.ctx = ctx;
+    this.p = new Painter(ctx);
+    // 像素图先开始下载（不进加载进度条），走到那里时已经好了
+    preloadImages([this.content.player, ...this.content.levels.flatMap((l) => [l.npcImage, l.background, l.reward.icon])]);
     this.canvas.className = 'gm-canvas';
     this.canvas.setAttribute('aria-label', this.content.title);
     this.toastEl.hidden = true;
@@ -230,6 +229,7 @@ export class ShuoGame {
         root,
         level,
         ui: this.content.ui,
+        player: this.content.player,
         input: this.input,
         finish: (success) => {
           if (done) return;
@@ -248,13 +248,25 @@ export class ShuoGame {
     completeLevel(level.id, level.reward.item);
     if (this.level) this.level.npc = 'done';
     const box = div('gm-popup');
+    box.classList.add('gm-popup-win');
     const icon = document.createElement('canvas');
     icon.className = 'gm-popup-icon';
-    drawSpriteTo(icon, ITEM_SPRITES[level.reward.item]);
+    const art = gameImage(level.reward.icon);
+    if (art) drawImageTo(icon, art);
+    else drawSpriteTo(icon, ITEM_SPRITES[level.reward.item]);
+    // 获得动画：图标从小弹出来、转一下，四周一圈小星星闪一下（game.css 里的 gm-popup-win）
+    const burst = div('gm-burst');
+    for (let i = 0; i < 8; i++) {
+      const star = div('gm-burst-star');
+      star.style.setProperty('--a', `${i * 45}deg`);
+      burst.appendChild(star);
+    }
+    const iconWrap = div('gm-popup-iconwrap');
+    iconWrap.append(burst, icon);
     const text = el('p', 'gm-popup-text', this.content.ui.reward.replace('{reward}', level.reward.name));
     const ok = btn('gm-btn gm-btn-yes', 'OK');
     ok.addEventListener('click', () => this.closePanel());
-    box.append(icon, text, ok);
+    box.append(iconWrap, text, ok);
     this.showPanel({ el: box, buttons: [ok], focus: 0 });
   }
 
@@ -320,19 +332,11 @@ export class ShuoGame {
   }
 
   private resize(): void {
-    const r = this.el.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.max(1, Math.round(r.width * dpr));
-    this.canvas.height = Math.max(1, Math.round(r.height * dpr));
-    this.scale = this.canvas.width / W;
+    this.p.fit(this.canvas, this.el);
   }
 
   private draw(): void {
-    const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = C.night;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.p.clear(C.night);
     if (this.mode === 'select') this.drawSelect();
     else this.drawLevel();
   }
@@ -357,10 +361,10 @@ export class ShuoGame {
       const y = 32 - (sel ? 2 : 0);
       this.cardRects.push({ x, y, w: cw, h: ch });
       this.pixelBox(x, y, cw, ch, sel ? C.warm : C.silver, C.navy);
-      this.text(`第 ${i + 1} 关`, x + cw / 2, y + 11, 6, C.gray, 'center');
-      this.sprite(npcSprite(i), x + cw / 2 - 5, y + 18, 1);
-      this.text(lv.character, x + cw / 2, y + 50, 8, C.white, 'center', 700);
-      this.text(lv.npc, x + cw / 2, y + 59, 5, C.gray, 'center');
+      this.text(`第 ${i + 1} 关`, x + cw / 2, y + 9, 6, C.gray, 'center');
+      if (!drawStanding(this.p, lv.npcImage, x + cw / 2, y + 47, 32)) this.sprite(npcSprite(i), x + cw / 2 - 5, y + 28, 1);
+      this.text(lv.character, x + cw / 2, y + 53, 7, C.white, 'center', 700);
+      this.text(lv.npc, x + cw / 2, y + 61, 5, C.gray, 'center');
       // 通关：右上角绿色小方块打勾
       if (this.progress.cleared.includes(lv.id)) {
         this.rect(x + cw - 12, y + 2, 10, 10, C.green);
@@ -379,8 +383,18 @@ export class ShuoGame {
       const x = sx0 + i * (sw + sgap);
       const y = 118;
       this.pixelBox(x, y, sw, sw, got ? C.warm : C.dim, got ? C.navy : C.night);
-      const spr = ITEM_SPRITES[it.item];
-      if (spr) this.sprite(spr, x + 7, y + 7, 2, got ? undefined : C.dim);
+      const art = gameImage(it.icon);
+      if (art) {
+        // 拿到了：原图；没拿到：代码生成的灰色轮廓
+        const pic = got ? art : grayOutline(art);
+        const k = 22 / Math.max(art.naturalWidth, art.naturalHeight);
+        const iw = Math.round(art.naturalWidth * k);
+        const ih = Math.round(art.naturalHeight * k);
+        this.p.image(pic, x + Math.round((sw - iw) / 2), y + Math.round((sw - ih) / 2), iw, ih);
+      } else {
+        const spr = ITEM_SPRITES[it.item];
+        if (spr) this.sprite(spr, x + 7, y + 7, 2, got ? undefined : C.dim);
+      }
       this.text(it.label, x + sw / 2, y + sw + 8, 6, got ? C.white : C.dimText, 'center');
     });
 
@@ -394,24 +408,36 @@ export class ShuoGame {
     if (!lv) return;
     const level = this.content.levels[lv.index];
     const cam = Math.round(Math.min(Math.max(lv.x - 120, 0), WORLD - W));
-    this.drawStars(cam * 0.3);
-    // 远处的舱壁窗户（视差）
-    for (let wx = 20; wx < WORLD; wx += 90) {
-      const x = Math.round(wx - cam * 0.6);
-      if (x < -30 || x > W) continue;
-      this.pixelBox(x, 40, 26, 30, C.silver, C.night);
+    const bg = gameImage(level.background);
+    if (bg) {
+      // 场景图 180 格高，比画面宽一些：跟着镜头慢慢移，走到最右边刚好露出图的最右边
+      const bw = Math.round((bg.naturalWidth / bg.naturalHeight) * H);
+      const bx = -Math.round((cam / (WORLD - W)) * Math.max(0, bw - W));
+      this.p.image(bg, bx, 0, bw, H);
+      this.rect(0, GROUND, W, 1, C.night, 0.35);
+    } else {
+      this.drawStars(cam * 0.3);
+      // 远处的舱壁窗户（视差）
+      for (let wx = 20; wx < WORLD; wx += 90) {
+        const x = Math.round(wx - cam * 0.6);
+        if (x < -30 || x > W) continue;
+        this.pixelBox(x, 40, 26, 30, C.silver, C.night);
+      }
+      // 地面：浅灰白地板 + 一条胡桃木边
+      this.rect(0, GROUND, W, H - GROUND, C.gray);
+      this.rect(0, GROUND, W, 3, C.walnut);
+      for (let gx = -(cam % 16); gx < W; gx += 16) this.rect(gx, GROUND + 9, 8, 1, C.silver);
     }
-    // 地面：浅灰白地板 + 一条胡桃木边
-    this.rect(0, GROUND, W, H - GROUND, C.gray);
-    this.rect(0, GROUND, W, 3, C.walnut);
-    for (let gx = -(cam % 16); gx < W; gx += 16) this.rect(gx, GROUND + 9, 8, 1, C.silver);
 
-    // NPC 和它在做的事（先用简单的像素道具）
+    // NPC 和它在做的事：有像素图就画图（图里已经带着钢琴、书桌这些道具），没有就画色块
     const nx = NPC_X - cam;
-    this.drawProp(level.minigame.type, nx + 14, GROUND);
-    this.sprite(npcSprite(lv.index), nx - 5, GROUND - 16, 1, undefined, true);
-    this.text(level.character, nx, GROUND - 22, 6, C.white, 'center', 700);
-    if (lv.npc === 'done') this.text('♥', nx, GROUND - 30 - Math.abs(Math.sin(this.time * 3)) * 3, 8, C.warm, 'center');
+    const npcTop = drawStanding(this.p, level.npcImage, nx, GROUND, 32) ? GROUND - 32 : GROUND - 16;
+    if (npcTop === GROUND - 16) {
+      this.drawProp(level.minigame.type, nx + 14, GROUND);
+      this.sprite(npcSprite(lv.index), nx - 5, GROUND - 16, 1, undefined, true);
+    }
+    this.text(level.character, nx, npcTop - 6, 6, C.white, 'center', 700);
+    if (lv.npc === 'done') this.text('♥', nx, npcTop - 14 - Math.abs(Math.sin(this.time * 3)) * 3, 8, C.warm, 'center');
 
     // 最右边的出口牌子
     const ex = WORLD - 20 - cam;
@@ -419,10 +445,8 @@ export class ShuoGame {
     this.pixelBox(ex - 10, GROUND - 34, 22, 10, C.warm, C.navy);
     this.text('→', ex + 1, GROUND - 26.5, 7, C.warm, 'center', 700);
 
-    // 主角
-    const px = Math.round(lv.x - cam - 5);
-    const bob = lv.step ? Math.round(Math.abs(Math.sin(lv.step)) * 1) : 0;
-    this.sprite(PLAYER_SPRITE, px, GROUND - 16 - bob, 1, undefined, lv.facing < 0);
+    // 主角：走路时一上一下小弹跳，往左走时左右翻转
+    drawPlayer(this.p, this.content.player, Math.round(lv.x - cam), GROUND, lv.facing, lv.step);
 
     // 顶上：第几关 · 角色；操作提示
     this.text(`第 ${lv.index + 1} 关 · ${level.character}`, 8, 12, 7, C.white, 'left', 700);
@@ -475,39 +499,20 @@ export class ShuoGame {
 
   // ---------------------------------------------------------------- 画画的小工具（按像素格）
 
-  private rect(x: number, y: number, w: number, h: number, color: string): void {
-    const s = this.scale;
-    this.ctx.fillStyle = color;
-    this.ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.ceil(w * s), Math.ceil(h * s));
+  private rect(x: number, y: number, w: number, h: number, color: string, alpha = 1): void {
+    this.p.rect(x, y, w, h, color, alpha);
   }
 
-  /** 像素风的方框：2 格粗的边 + 里面的底色，四个角缺一格（看起来更像像素画） */
   private pixelBox(x: number, y: number, w: number, h: number, border: string, fill: string): void {
-    this.rect(x + 1, y, w - 2, h, border);
-    this.rect(x, y + 1, w, h - 2, border);
-    this.rect(x + 2, y + 2, w - 4, h - 4, fill);
+    this.p.pixelBox(x, y, w, h, border, fill);
   }
 
   private sprite(spr: Sprite | undefined, x: number, y: number, size: number, tint?: string, flip = false): void {
-    if (!spr) return;
-    spr.rows.forEach((row, j) => {
-      [...row].forEach((ch, i) => {
-        const color = spr.colors[ch];
-        if (!color) return;
-        const col = flip ? row.length - 1 - i : i;
-        this.rect(x + col * size, y + j * size, size, size, tint ?? color);
-      });
-    });
+    this.p.sprite(spr, x, y, size, tint, flip);
   }
 
   private text(str: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', weight = 400): void {
-    const s = this.scale;
-    const ctx = this.ctx;
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
-    ctx.font = `${weight} ${size * s}px -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;
-    ctx.fillText(str, Math.round(x * s), Math.round(y * s));
+    this.p.text(str, x, y, size, color, align, weight);
   }
 }
 
@@ -516,6 +521,17 @@ const CHECK: Sprite = {
   colors: { X: C.white },
   rows: ['........', '.......X', '......X.', 'X....X..', '.X..X...', '..XX....', '........'],
 };
+
+/** 把一张像素图片原样（最近邻放大）画到小 canvas 上（奖励弹窗里用） */
+function drawImageTo(canvas: HTMLCanvasElement, img: HTMLImageElement): void {
+  const k = Math.max(1, Math.floor(48 / Math.max(img.naturalWidth, img.naturalHeight)));
+  canvas.width = img.naturalWidth * k;
+  canvas.height = img.naturalHeight * k;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
+}
 
 /** 把一个像素小图画到一张小 canvas 上（奖励弹窗里用） */
 function drawSpriteTo(canvas: HTMLCanvasElement, spr: Sprite | undefined): void {

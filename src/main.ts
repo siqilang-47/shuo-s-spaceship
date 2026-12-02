@@ -1,3 +1,4 @@
+import './state'; // 必须第一个：每次打开先清掉上次的存档，再让各模块读存档
 import '@fontsource/gochi-hand/400.css';
 import './style.css';
 import './intro/intro.css';

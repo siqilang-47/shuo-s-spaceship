@@ -1,5 +1,6 @@
 {
   "title": "Shuo's adventure",
+  "player": "assets/game/player.png",
   "ui": {
     "selectTitle": "选择一段旅程",
     "collectionTitle": "收藏",
@@ -13,59 +14,190 @@
     "placeholderNote": "（这一关的玩法还在做，先用占位：按操作键算成功，按 F 算失败）",
     "success": "成功",
     "failButton": "失败",
-    "debugAll": "调试：已拿到全部收藏"
+    "debugAll": "调试：已拿到全部收藏",
+    "go": "开始！",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss"
   },
   "levels": [
     {
       "id": "1900",
       "character": "1900",
       "npc": "弹钢琴",
+      "npcImage": "assets/game/npc-1900.png",
+      "background": "assets/game/bg-1900.png",
       "dialog": [
-        { "text": "坐到我身边来", "yes": "好啊", "no": "不用了，我还是回房间吧" },
-        { "text": "不要错过，这次冒险", "yes": "好啊", "no": "还是算了吧" }
+        {
+          "text": "坐到我身边来",
+          "yes": "好啊",
+          "no": "不用了，我还是回房间吧"
+        },
+        {
+          "text": "不要错过，这次冒险",
+          "yes": "好啊",
+          "no": "还是算了吧"
+        }
       ],
       "minigame": {
         "type": "balance",
         "name": "平衡木",
         "rule": "在暴风雨中保持平衡 10 秒",
         "howTo": "暴风雨会把你随机往左右吹，用 ← → 纠正",
-        "win": "倾斜角没有超过界限，坚持满 10 秒"
+        "win": "倾斜角没有超过界限，坚持满 10 秒",
+        "settings": {
+          "说明": "数字越大越难的：windMin / windMax（风力）、fall（越歪越容易倒）；越大越容易的：tiltLimit（歪多少度才掉下去）、push（按键拉回来的力气）、damping（晃得越慢越稳）。",
+          "seconds": 10,
+          "tiltLimit": 30,
+          "windMin": 12,
+          "windMax": 30,
+          "windChangeMin": 1.0,
+          "windChangeMax": 2.2,
+          "fall": 2.0,
+          "push": 70,
+          "damping": 1.6
+        }
       },
-      "reward": { "item": "hat", "label": "帽子", "name": "1900 的帽子" }
+      "reward": {
+        "item": "hat",
+        "label": "帽子",
+        "name": "1900 的帽子",
+        "icon": "assets/game/item-hat.png"
+      }
     },
     {
       "id": "weilan",
       "character": "微岚",
       "npc": "写信",
-      "dialog": [{ "text": "能帮我给先生送信吗", "yes": "好啊", "no": "还是算了吧" }],
+      "npcImage": "assets/game/npc-weilan.png",
+      "background": "assets/game/bg-weilan.png",
+      "dialog": [
+        {
+          "text": "能帮我给先生送信吗",
+          "yes": "好啊",
+          "no": "还是算了吧"
+        }
+      ],
       "minigame": {
         "type": "jump",
         "name": "送信",
-        "rule": "跳过 8–10 个障碍，把信送到邮局",
+        "rule": "跳过 8 个障碍，把信送到邮局",
         "howTo": "按 空格 / ↑ 跳跃",
-        "win": "到达邮局；碰到障碍就失败"
+        "win": "到达邮局；碰到障碍就失败",
+        "settings": {
+          "说明": "obstacles 是障碍的顺序：type 可以是 puddle 水坑 / step 台阶 / box 箱子 / letter 飘过来的信纸，gap 是离上一个障碍多远（像素格，主角每秒跑 speed 格）。全程秒数 ≈（所有 gap + postOfficeGap）÷ speed。gap 越小越难；jumpVelocity 越大跳得越高；hitboxMargin 越大碰撞越宽松。",
+          "speed": 96,
+          "jumpVelocity": 270,
+          "gravity": 760,
+          "letterSpeed": 40,
+          "hitboxMargin": 2,
+          "postOfficeGap": 220,
+          "obstacles": [
+            {
+              "type": "puddle",
+              "gap": 280
+            },
+            {
+              "type": "box",
+              "gap": 270
+            },
+            {
+              "type": "step",
+              "gap": 250
+            },
+            {
+              "type": "letter",
+              "gap": 300
+            },
+            {
+              "type": "box",
+              "gap": 260
+            },
+            {
+              "type": "puddle",
+              "gap": 290
+            },
+            {
+              "type": "step",
+              "gap": 250
+            },
+            {
+              "type": "letter",
+              "gap": 300
+            }
+          ]
+        }
       },
-      "reward": { "item": "pen", "label": "钢笔", "name": "微岚的钢笔" }
+      "reward": {
+        "item": "pen",
+        "label": "钢笔",
+        "name": "微岚的钢笔",
+        "icon": "assets/game/item-pen.png"
+      }
     },
     {
       "id": "xiaoliu",
       "character": "小六",
       "npc": "弹吉他",
-      "dialog": [{ "text": "要加入撞南墙乐队吗", "yes": "好啊", "no": "还是算了吧" }],
+      "npcImage": "assets/game/npc-xiaoliu.png",
+      "background": "assets/game/bg-xiaoliu.png",
+      "dialog": [
+        {
+          "text": "要加入撞南墙乐队吗",
+          "yes": "好啊",
+          "no": "还是算了吧"
+        }
+      ],
       "minigame": {
         "type": "rhythm",
         "name": "10 秒音游",
         "rule": "音符从右往左滑到判定线时按键",
         "howTo": "音符碰到判定线的一瞬间按 空格 / ↑",
-        "win": "全部音符都在 ±150 毫秒内命中"
+        "win": "Miss 不超过 2 个",
+        "settings": {
+          "说明": "audio 留空 = 用代码合成的摇滚鼓点；换成真歌时写路径（比如 assets/audio/xiaoliu.mp3），再把 notes 改成每个音符在歌里的第几秒。window 是命中范围（秒，0.15 = ±150 毫秒），perfectWindow 以内算 Perfect；maxMiss 是最多允许错过几个；travelTime 是音符从右边滑到判定线要几秒（越小越快越难）。",
+          "audio": "",
+          "bpm": 120,
+          "notes": [
+            2.0,
+            2.5,
+            3.0,
+            4.0,
+            4.5,
+            5.0,
+            6.0,
+            6.5,
+            7.0,
+            8.0,
+            8.5,
+            9.0
+          ],
+          "window": 0.15,
+          "perfectWindow": 0.06,
+          "maxMiss": 2,
+          "travelTime": 1.6
+        }
       },
-      "reward": { "item": "guitar", "label": "吉他", "name": "小六的吉他" }
+      "reward": {
+        "item": "guitar",
+        "label": "吉他",
+        "name": "小六的吉他",
+        "icon": "assets/game/item-guitar.png"
+      }
     },
     {
       "id": "chengbo",
       "character": "程勃",
       "npc": "射箭",
-      "dialog": [{ "text": "要和我一起射箭吗", "yes": "好啊", "no": "还是算了吧" }],
+      "npcImage": "assets/game/npc-chengbo.png",
+      "background": "assets/game/bg-chengbo.png",
+      "dialog": [
+        {
+          "text": "要和我一起射箭吗",
+          "yes": "好啊",
+          "no": "还是算了吧"
+        }
+      ],
       "minigame": {
         "type": "archery",
         "name": "射箭",
@@ -73,13 +205,26 @@
         "howTo": "靶子经过准星时按 空格 / ↑",
         "win": "5 个里射中 3 个；累计 3 次没射中就失败"
       },
-      "reward": { "item": "bow", "label": "弓箭", "name": "程勃的弓箭" }
+      "reward": {
+        "item": "bow",
+        "label": "弓箭",
+        "name": "程勃的弓箭",
+        "icon": "assets/game/item-bow.png"
+      }
     },
     {
       "id": "mate",
       "character": "马特",
       "npc": "搭积木",
-      "dialog": [{ "text": "要和我一起搭积木吗", "yes": "好啊", "no": "还是算了吧" }],
+      "npcImage": "assets/game/npc-mate.png",
+      "background": "assets/game/bg-mate.png",
+      "dialog": [
+        {
+          "text": "要和我一起搭积木吗",
+          "yes": "好啊",
+          "no": "还是算了吧"
+        }
+      ],
       "minigame": {
         "type": "blocks",
         "name": "搭积木",
@@ -87,7 +232,12 @@
         "howTo": "用鼠标或手指把 6–9 块积木拖回原位",
         "win": "所有积木都放回轮廓里"
       },
-      "reward": { "item": "blocks", "label": "积木", "name": "马特的积木" }
+      "reward": {
+        "item": "blocks",
+        "label": "积木",
+        "name": "马特的积木",
+        "icon": "assets/game/item-blocks.png"
+      }
     }
   ]
 }

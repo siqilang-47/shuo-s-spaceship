@@ -64,6 +64,11 @@ export function hasAll(items: string[]): boolean {
   return items.length > 0 && items.every((i) => progress.items.includes(i));
 }
 
+/** 这些关是不是都通关了（levelIds = 全部关卡的英文 id） */
+export function hasCleared(levelIds: string[]): boolean {
+  return levelIds.length > 0 && levelIds.every((id) => progress.cleared.includes(id));
+}
+
 export function onProgress(fn: (p: Progress) => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);

@@ -163,6 +163,110 @@
 .gm-popup-icon {
   width: 9cqw;
   height: 9cqw;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* 获得收藏品：图标弹出来转一下，四周一圈小星星往外飞 */
+.gm-popup-iconwrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.gm-popup-win .gm-popup-icon {
+  animation: gm-get 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.gm-popup-win .gm-popup-text,
+.gm-popup-win .gm-btn {
+  animation: gm-fade 0.4s 0.45s both;
+}
+
+.gm-burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+
+.gm-burst-star {
+  position: absolute;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  margin: -0.45cqw;
+  background: #ffe6b8;
+  animation: gm-star 0.9s 0.25s ease-out both;
+}
+
+@keyframes gm-get {
+  0% {
+    scale: 0;
+    rotate: -30deg;
+  }
+  70% {
+    scale: 1.25;
+    rotate: 8deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes gm-star {
+  0% {
+    transform: rotate(var(--a)) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(-8cqw);
+    opacity: 0;
+  }
+}
+
+@keyframes gm-fade {
+  from {
+    opacity: 0;
+    translate: 0 1cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-popup-win .gm-popup-icon,
+  .gm-popup-win .gm-popup-text,
+  .gm-popup-win .gm-btn,
+  .gm-burst-star {
+    animation: none;
+  }
+  .gm-burst {
+    display: none;
+  }
+}
+
+/* 只用操作键的小游戏（跳跃、音游）：手机上藏起左右按钮 */
+.gm-action-only .gm-touch-dpad {
+  visibility: hidden;
+}
+
+/* 真玩法的小游戏：铺满整个游戏画面，自己用 canvas 画 */
+.gm-mini:has(> .gm-play) {
+  inset: 0;
+  width: auto;
+  translate: none;
+  padding: 0;
+  box-shadow: none;
+  background: #0b1430;
+}
+
+.gm-mini-root.gm-play {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gm-play-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 

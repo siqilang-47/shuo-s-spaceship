@@ -1,7 +1,7 @@
 import type { FocusModule } from '../types';
 import { readGameContent } from './content';
 import { ShuoGame, type GameOptions } from './game';
-import { getProgress, hasAll, onProgress } from './save';
+import { getProgress, hasAll, hasCleared, onProgress } from './save';
 
 /**
  * game 模块：像素小游戏 Shuo's adventure（PRD 4.3.2，S4a）。从电脑桌面的图标打开，在电脑桌面上开一个游戏窗口。
@@ -12,9 +12,10 @@ import { getProgress, hasAll, onProgress } from './save';
  *   content.ts     读 public/content/game.json（台词、规则、奖励都在那里改）
  *   save.ts        进度存档（通关了哪几关、拿到哪些收藏；?reset=1 清空）
  *   input.ts       键盘 + 手机按钮
- *   sprites.ts     像素小图（主角、NPC、收藏品，现在是色块）
+ *   sprites.ts     色块小图（像素图还没有时的代替品）和色板
+ *   paint.ts       按像素格画画、读像素图（game.json 里的路径）、灰色轮廓、画主角
  *
- * 调试：网址加 ?debug=1，游戏里按 U 一键拿到全部收藏。
+ * 调试：网址加 ?debug=1，游戏里按 U 一键拿到全部收藏；小游戏里按 S 直接算成功。
  */
 
 /** 在 parent 里开始游戏（电脑桌面的游戏窗口调用） */
@@ -30,6 +31,20 @@ export function isCollectionComplete(): boolean {
 /** 收藏变化时通知（拿齐了的那一刻，电脑桌面让「信」图标出现） */
 export function onCollectionChange(fn: (complete: boolean) => void): () => void {
   return onProgress(() => fn(isCollectionComplete()));
+}
+
+/**
+ * 小游戏是不是已经全部通关（game.json 里的每一关都赢过一次）。
+ * 以后小蛙黑化的剧情（PRD 4.8）用它判断：
+ *   import { isGameCleared, onGameClearedChange } from '../game';
+ */
+export function isGameCleared(): boolean {
+  return hasCleared(readGameContent().levels.map((l) => l.id));
+}
+
+/** 通关情况变化时通知（参数 = 现在是不是全部通关了） */
+export function onGameClearedChange(fn: (cleared: boolean) => void): () => void {
+  return onProgress(() => fn(isGameCleared()));
 }
 
 export { getProgress };

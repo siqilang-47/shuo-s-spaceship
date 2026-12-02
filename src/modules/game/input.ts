@@ -1,11 +1,12 @@
 /**
  * 小游戏的操作：
  *   电脑  ← → 走路 / 选择；空格或 ↑ 是操作键（确认、小游戏里用）；F 在占位小游戏里算失败；Esc 关掉游戏窗口
+ *         （?debug=1 时：U 拿到全部收藏，S 在小游戏里直接算成功）
  *   手机  左下角「左 / 右」按钮，右下角一个大操作键
  * 游戏开着的时候，这些按键只给游戏用：不会让飞船转身，Esc 也只关游戏窗口（再按一次才退出电脑）。
  * 做法是在键盘消息最先到达的地方（捕获阶段）拦下来，不再往下传。
  */
-export type GameKey = 'left' | 'right' | 'action' | 'escape' | 'f' | 'u';
+export type GameKey = 'left' | 'right' | 'action' | 'escape' | 'f' | 'u' | 's';
 
 type Listener = (key: GameKey) => void;
 
@@ -114,6 +115,9 @@ function toGameKey(k: string): GameKey | null {
     case 'u':
     case 'U':
       return 'u';
+    case 's':
+    case 'S':
+      return 's';
     default:
       return null;
   }
