@@ -1,22 +1,115 @@
 {
   "photos": [
     {
-      "image": "assets/photos/01.jpg",
-      "show": "剧名占位 1",
-      "date": "2026-01-01",
+      "image": "assets/photos/251221.webp",
+      "show": "南京粉来",
+      "date": "2025-12-21",
       "lit": false
     },
     {
-      "image": "assets/photos/02.jpg",
-      "show": "剧名占位 2",
-      "date": "2026-02-01",
+      "image": "assets/photos/260109.webp",
+      "show": "上海面试",
+      "date": "2026-01-09",
       "lit": false
     },
     {
-      "image": "assets/photos/03.jpg",
-      "show": "剧名占位 3",
-      "date": "2026-03-01",
+      "image": "assets/photos/260110.webp",
+      "show": "上海面试",
+      "date": "2026-01-10",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260125.webp",
+      "show": "上海黑猫",
+      "date": "2026-01-25",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260217.webp",
+      "show": "福建春晚",
+      "date": "2026-02-17",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260316.webp",
+      "show": "广州黑猫",
+      "date": "2026-03-16",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260412.webp",
+      "show": "上海海钢",
+      "date": "2026-04-12",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260517.webp",
+      "show": "有点东西大会",
+      "date": "2026-05-17",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260528.webp",
+      "show": "赵氏孤儿",
+      "date": "2026-05-28",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260620.webp",
+      "show": "厦门粉来",
+      "date": "2026-06-20",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260627.webp",
+      "show": "深圳粉来",
+      "date": "2026-06-27",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260711.webp",
+      "show": "北京黑猫",
+      "date": "2026-07-11",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260802.webp",
+      "show": "双城之战",
+      "date": "2026-08-02",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260912.webp",
+      "show": "上海南墙",
+      "date": "2026-09-12",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260913.webp",
+      "show": "上海南墙",
+      "date": "2026-09-13",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260919.webp",
+      "show": "重庆南墙",
+      "date": "2026-09-19",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/260920.webp",
+      "show": "重庆南墙",
+      "date": "2026-09-20",
+      "lit": false
+    },
+    {
+      "image": "assets/photos/261126.webp",
+      "show": "戏剧大赏",
+      "date": "2026-11-26",
       "lit": false
     }
-  ]
+  ],
+  "sounds": {
+    "switch": ""
+  }
 }

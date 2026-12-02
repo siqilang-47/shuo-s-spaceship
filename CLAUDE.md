@@ -52,6 +52,7 @@ docs/style/          概念图（参考用）
    - `数字-专辑名.jpg/png` + `数字-专辑名.mp3` → 专辑封面（512×512 webp）和音频（128kbps mp3），写进 `albums.json`
    - `背景音乐.mp3` → `assets/audio/bgm.mp3`（128kbps），写进 `audio.json`
    - `模型-物件名.glb` → 按 `objects.ts` 里的中文 `name` 找到 id，压缩（meshopt + webp 贴图）后放到 `assets/models/<id>.glb`
+   - `六位日期+演出名.jpg/heic`（可以在一层子文件夹里，比如 `桃乐丝/260912上海南墙.JPG`）→ 照片墙照片（长边 1200 的 webp，`assets/photos/260912.webp`），日期和演出名写进 `photos.json`，按日期排序
 2. 脚本最后列出的“没有自动规则”的文件，按文件名判断用途手动处理（转格式、压缩、改对应 JSON），已经处理过的跳过。
 3. **每次整理完都要更新 `docs/ASSETS.md`**（可替换素材清单）：`npm run inbox` 会自动更新；手动处理过文件或改过 JSON 后，再运行一次 `npm run assets:doc`。这个文件是生成的，不要手改；要改表的内容就改 `scripts/assets-doc.mjs`。
 4. 告诉用户每个文件转换前后的大小，以及 ASSETS.md 里状态有变化的条目。

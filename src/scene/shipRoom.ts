@@ -604,10 +604,7 @@ const WALL_STARS: Array<[WallId, number, number, number]> = [
   ['right', -1.42, 1.62, 0.1],
   ['right', 1.62, 1.98, 0.13],
   ['right', 1.42, 1.62, 0.1],
-  ['back', 0.55, 1.95, 0.12],
-  ['back', 1.0, 1.6, 0.09],
-  ['back', 1.45, 2.02, 0.11],
-  ['back', 1.85, 1.62, 0.08],
+  // 后墙上半部分整面都是照片墙，不放星星
 ];
 
 function buildWallStars(scene: THREE.Scene): void {

@@ -1,3 +1,6 @@
+import type * as THREE from 'three';
+import type { PlacedObject } from '../scene/shipRoom';
+
 /**
  * 所有交互模块共用的“接口”（约定）。
  *
@@ -21,7 +24,20 @@ export interface ModuleContext {
   close(): void;
 }
 
+/** 飞船建好以后交给模块的东西（模块要往场景里加会动的部分时用） */
+export interface ShipContext {
+  /** 飞船里所有物件（objects.ts 的清单 + 场景里对应的那一组模型） */
+  objects: PlacedObject[];
+  /** 镜头（算屏幕位置、点到了哪里用） */
+  camera: THREE.Camera;
+}
+
 export interface FocusModule {
+  /**
+   * 可选：飞船场景建好以后调用一次（进飞船那一刻）。模块在这里往场景里加自己的东西、读存档，
+   * 比如照片墙生成相框。出错只影响这个模块，不会白屏。
+   */
+  attach?(ship: ShipContext): void;
   /** 镜头推近完成后调用。可以是异步的（比如要先加载素材） */
   open(ctx: ModuleContext): void | Promise<void>;
   /** 返回时调用：停掉声音、动画、计时器等。界面 DOM 框架会清掉 */

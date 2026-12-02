@@ -1,0 +1,202 @@
+/* 照片墙：底部提示、右下角计数、照片大图。颜色按 docs/STYLE.md（深海军蓝 + 冷白 + 暖白灯光） */
+
+.pw-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  translate: -50% 0;
+  margin: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(18, 32, 74, 0.72);
+  color: #f4f5f7;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: pw-in 0.4s 0.15s ease-out both;
+}
+
+.pw-hint[hidden] {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .pw-hint {
+    bottom: max(64px, calc(env(safe-area-inset-bottom) + 54px));
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+}
+
+/* 右下角：已点亮几场 */
+.pw-counter {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px));
+  margin: 0;
+  padding: 6px 13px 6px 11px;
+  border: 1px solid rgba(255, 230, 184, 0.35);
+  border-radius: 999px;
+  background: rgba(18, 32, 74, 0.72);
+  color: #ffe6b8;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: pw-in 0.4s 0.2s ease-out both;
+}
+
+.pw-counter::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #ffe6b8;
+  box-shadow: 0 0 8px #ffe6b8;
+  vertical-align: 1px;
+}
+
+@keyframes pw-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------------------------------------------- 照片大图 */
+
+.pw-viewer {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: max(64px, env(safe-area-inset-top)) 64px max(24px, env(safe-area-inset-bottom));
+  background: rgba(5, 6, 11, 0.72);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.pw-viewer.on {
+  opacity: 1;
+}
+
+.pw-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-height: 100%;
+  pointer-events: none;
+}
+
+.pw-figure img {
+  max-width: min(86vw, 1000px);
+  max-height: calc(100vh - 170px);
+  max-height: calc(100dvh - 170px);
+  border: 8px solid #f4f5f7;
+  border-radius: 4px;
+  box-shadow: 0 20px 50px rgba(5, 6, 11, 0.6);
+  object-fit: contain;
+  pointer-events: auto;
+}
+
+.pw-figure img.pw-in {
+  animation: pw-photo 0.3s ease-out;
+}
+
+@keyframes pw-photo {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.pw-caption {
+  margin: 0;
+  color: #f4f5f7;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.pw-count {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  color: rgba(244, 245, 247, 0.7);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+
+.pw-nav,
+.pw-close {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(244, 245, 247, 0.35);
+  border-radius: 50%;
+  background: rgba(18, 32, 74, 0.7);
+  color: #f4f5f7;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.pw-nav:hover,
+.pw-close:hover {
+  background: rgba(18, 32, 74, 0.95);
+}
+
+.pw-nav:focus-visible,
+.pw-close:focus-visible {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 3px;
+}
+
+.pw-nav svg,
+.pw-close svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pw-prev {
+  left: max(10px, env(safe-area-inset-left));
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.pw-next {
+  right: max(10px, env(safe-area-inset-right));
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.pw-close {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(70px, calc(env(safe-area-inset-right) + 60px));
+  width: 40px;
+  height: 40px;
+}
+
+@media (pointer: coarse) {
+  .pw-nav {
+    display: none;
+  }
+}

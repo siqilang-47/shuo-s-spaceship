@@ -27,7 +27,8 @@ const CONTENT_INFO = {
   'albums.albums[].audio': ['专辑音频「{title}」', 'mp3，128kbps'],
   'frog.voices[]': ['小蛙店长语音 {n}（第 {n} 次点小蛙时放）', 'mp3，128kbps，几秒钟'],
   'frog.standee': ['小蛙店长立牌（站在音响里）', 'png / webp 透明底，高 512 左右'],
-  'photos.photos[].image': ['照片墙「{show}」', 'jpg / webp，长边 1200 左右'],
+  'photos.photos[].image': ['照片墙「{show}」{date}', 'jpg / heic → 自动转 webp，长边 1200'],
+  'photos.sounds.switch': ['照片墙点亮 / 熄灭的开关声（留空 = 代码生成）', 'mp3，很短'],
   'desk.calendar.desk': ['台历远看图（桌上那本）', 'png 透明底，宽 600 左右'],
   'desk.calendar.image': ['台历大图（点开后涂鸦）', 'webp / png，长边 1600 左右'],
   'desk.manuscript.pages[]': ['双城之战手稿 第 {n} 张', 'webp / jpg，长边 1600 左右'],
@@ -48,6 +49,7 @@ const CONTENT_INFO = {
 
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */
 const INBOX_HINT = {
+  photos: '收件箱文件名：`六位日期+演出名.jpg`（比如 `260912上海南墙.jpg`，放在子文件夹里也行），会自动压缩、按日期排进 photos.json。',
   albums: '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
 };

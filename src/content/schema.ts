@@ -106,8 +106,11 @@ export const CONTENT_FILES = {
     rule: {
       fields: {
         photos: {
+          // image 照片；show 演出名；date 日期（2026-09-12）；lit 一开始是不是点亮的（彩色）
           list: { fields: { image: 'asset', show: 'text', date: 'text', lit: 'boolean' } },
         },
+        // 点亮 / 熄灭照片的开关声：留空 "" 就用代码合成的「咔哒」；以后有录音，填上路径就换成录音
+        'sounds?': { fields: { 'switch?': 'optionalAsset' } },
       },
     },
   },

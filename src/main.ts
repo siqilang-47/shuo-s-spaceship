@@ -10,7 +10,7 @@ import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
 import { attachCat } from './modules/cat';
 import { attachRecordshop } from './modules/recordshop';
-import { OBJECT_MODULES } from './modules/registry';
+import { MODULES, OBJECT_MODULES } from './modules/registry';
 import { FocusController } from './scene/focus';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
@@ -114,6 +114,14 @@ function enterShip(): void {
   views.place();
   attachRecordshop(ship.objects, stage.camera); // 唱片架摆专辑、唱片机装唱片和唱臂（歌在任何视角都能继续放）
   attachCat(ship.objects, stage.camera); // 拼出黑猫、给保险柜装上柜门
+  // 其他模块（照片墙，以后的烟花、吧台……）在 attach() 里自己往场景里加东西，main.ts 不用再改
+  for (const [name, mod] of Object.entries(MODULES)) {
+    try {
+      mod.attach?.({ objects: ship.objects, camera: stage.camera });
+    } catch (err) {
+      console.error(`[模块] ${name} 准备场景时出错了，这个模块可能用不了：`, err);
+    }
+  }
   labels.build(ship.objects);
   picker = new Picker(stage.camera, ship.objects);
   ui.initViewIndicator(VIEWS.length);

@@ -110,11 +110,29 @@
 
 ### 照片墙（`public/content/photos.json`）
 
+收件箱文件名：`六位日期+演出名.jpg`（比如 `260912上海南墙.jpg`，放在子文件夹里也行），会自动压缩、按日期排进 photos.json。
+
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 照片墙「剧名占位 1」 | `public/assets/photos/01.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
-| 照片墙「剧名占位 2」 | `public/assets/photos/02.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
-| 照片墙「剧名占位 3」 | `public/assets/photos/03.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
+| 照片墙「南京粉来」2025-12-21 | `public/assets/photos/251221.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海面试」2026-01-09 | `public/assets/photos/260109.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海面试」2026-01-10 | `public/assets/photos/260110.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海黑猫」2026-01-25 | `public/assets/photos/260125.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「福建春晚」2026-02-17 | `public/assets/photos/260217.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「广州黑猫」2026-03-16 | `public/assets/photos/260316.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海海钢」2026-04-12 | `public/assets/photos/260412.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「有点东西大会」2026-05-17 | `public/assets/photos/260517.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「赵氏孤儿」2026-05-28 | `public/assets/photos/260528.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「厦门粉来」2026-06-20 | `public/assets/photos/260620.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「深圳粉来」2026-06-27 | `public/assets/photos/260627.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「北京黑猫」2026-07-11 | `public/assets/photos/260711.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「双城之战」2026-08-02 | `public/assets/photos/260802.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海南墙」2026-09-12 | `public/assets/photos/260912.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「上海南墙」2026-09-13 | `public/assets/photos/260913.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「重庆南墙」2026-09-19 | `public/assets/photos/260919.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「重庆南墙」2026-09-20 | `public/assets/photos/260920.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙「戏剧大赏」2026-11-26 | `public/assets/photos/261126.webp` | jpg / heic → 自动转 webp，长边 1200 | 正式 |
+| 照片墙点亮 / 熄灭的开关声（留空 = 代码生成） | （空） | mp3，很短 | 占位（还没填） |
 
 ### 书桌（台历、手稿、杂志封面）（`public/content/desk.json`）
 

@@ -9,6 +9,9 @@
  *        → public/content/albums.json 里同名专辑自动填上路径；没有这张专辑就加到最后
  *   2. 背景音乐：「背景音乐.mp3」（其他音频格式也行）
  *        → 转成 128kbps mp3，放到 public/assets/audio/bgm.mp3，写进 public/content/audio.json
+ *   4. 演出照片：「六位日期 + 演出名.jpg」（比如「260912上海南墙.JPG」，也可以放在子文件夹里，HEIC 也行）
+ *        → 长边压到 1200 像素的 webp，放进 public/assets/photos/（260912.webp），
+ *          日期和演出名写进 public/content/photos.json，整个列表按日期排好
  *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」）
  *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到 public/assets/models/<物件 id>.glb
  * 已经处理过、而且原文件没变的会跳过，所以反复运行没关系。
@@ -16,7 +19,9 @@
  * 最后自动重新生成 docs/ASSETS.md。
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import ffmpeg from 'ffmpeg-static';
 import sharp from 'sharp';
 import { writeAssetsDoc } from './assets-doc.mjs';
@@ -119,6 +124,69 @@ function toMp3(src, out) {
     }
   } else if (!existsSync(audioPath)) {
     writeJson(audioPath, data);
+  }
+}
+
+// ------------------------------------------------------------ 4. 演出照片
+{
+  const PHOTO = /^(\d{6})(.+)\.(jpe?g|png|webp|heic|heif)$/i;
+  // 收件箱本身和一层子文件夹里的照片（比如「桃乐丝/260912上海南墙.JPG」）
+  const found = [];
+  for (const f of files) {
+    const full = `${INBOX}/${f}`;
+    if (statSync(full).isDirectory()) {
+      let any = false;
+      for (const g of readdirSync(full).filter((x) => !x.startsWith('.'))) {
+        if (PHOTO.test(g)) {
+          found.push({ name: g, path: `${full}/${g}`, label: `${f}/${g}` });
+          any = true;
+        } else if (!statSync(`${full}/${g}`).isDirectory()) {
+          report.push(`⚠️ ${f}/${g}：文件名开头不是六位日期，不知道是哪天哪场，先跳过（改成「251221南京粉来.jpg」这样再整理一次）`);
+        }
+      }
+      if (any) handled.add(f);
+    } else if (PHOTO.test(f)) {
+      found.push({ name: f, path: full, label: f });
+      handled.add(f);
+    }
+  }
+  if (found.length) {
+    const OUT = 'public/assets/photos';
+    mkdirSync(OUT, { recursive: true });
+    const photosPath = 'public/content/photos.json';
+    const data = existsSync(photosPath) ? readJson(photosPath) : { photos: [] };
+    data.photos ??= [];
+    // 以前的占位照片（文件不存在的）去掉
+    data.photos = data.photos.filter((p) => typeof p.image === 'string' && existsSync(`public/${p.image}`));
+    const used = new Set();
+    let tmp = null;
+    for (const p of found.sort((a, b) => a.name.localeCompare(b.name, 'zh'))) {
+      const [, d, rawShow] = p.name.match(PHOTO);
+      const show = rawShow.trim();
+      const date = `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}`;
+      let base = d;
+      for (let n = 2; used.has(base); n++) base = `${d}-${n}`;
+      used.add(base);
+      const out = `${OUT}/${base}.webp`;
+      const rel = out.replace('public/', '');
+      if (!fresh(p.path, out)) {
+        let src = p.path;
+        if (/\.(heic|heif)$/i.test(p.name)) {
+          // HEIC 先用 macOS 自带的 sips 转成 jpg
+          tmp ??= mkdtempSync(join(tmpdir(), 'shuo-photos-'));
+          src = join(tmp, `${base}.jpg`);
+          execFileSync('sips', ['-s', 'format', 'jpeg', p.path, '--out', src], { stdio: 'ignore' });
+        }
+        await sharp(src).rotate().resize(1200, 1200, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(out);
+        report.push(`照片 ${p.label}  ${kb(size(p.path))} → ${rel}  ${kb(size(out))}`);
+      }
+      const old = data.photos.find((x) => x.image === rel);
+      if (old) Object.assign(old, { show, date });
+      else data.photos.push({ image: rel, show, date, lit: false });
+    }
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    data.photos.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.image).localeCompare(String(b.image)));
+    writeJson(photosPath, data);
   }
 }
 
