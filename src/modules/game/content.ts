@@ -56,8 +56,23 @@ export interface GameUi {
   miss: string;
 }
 
+/**
+ * 「放弃」：小游戏进行中右上角的按钮、失败弹窗里的按钮。
+ * 点了（needConfirm 时要 3 秒内再点一次）→ 画面暂停、出现沙漏倒数 seconds 秒 → 和赢了完全一样发收藏。
+ */
+export interface GiveUpConfig {
+  enabled: boolean;
+  seconds: number;
+  label: string;
+  confirmLabel: string;
+  needConfirm: boolean;
+  /** 沙漏图（public/ 下的路径）；文件不在就用代码画的像素沙漏 */
+  hourglass: string;
+}
+
 export interface GameContent {
   title: string;
+  giveUp: GiveUpConfig;
   /** 主角的像素图（32 像素高、面朝右）；空 = 用代码画的色块小人 */
   player: string;
   ui: GameUi;
@@ -141,5 +156,19 @@ export function readGameContent(): GameContent {
     });
   });
   if (!levels.length) console.warn(`${TAG} game.json 读不到或里面没有关卡，小游戏是空的。`);
-  return { title: text(raw.title, "Shuo's adventure"), player: path(raw.player), ui, levels };
+  return { title: text(raw.title, "Shuo's adventure"), player: path(raw.player), giveUp: readGiveUp(raw.giveUp), ui, levels };
+}
+
+function readGiveUp(v: unknown): GiveUpConfig {
+  const g = obj(v);
+  const bool = (x: unknown, fallback: boolean) => (typeof x === 'boolean' ? x : fallback);
+  const seconds = typeof g.seconds === 'number' && g.seconds >= 0 ? Math.round(g.seconds) : 5;
+  return {
+    enabled: bool(g.enabled, true),
+    seconds,
+    label: text(g.label, '放弃'),
+    confirmLabel: text(g.confirmLabel, '确定放弃？'),
+    needConfirm: bool(g.needConfirm, true),
+    hourglass: typeof g.hourglass === 'string' ? g.hourglass.trim() : 'assets/game/hourglass.png',
+  };
 }

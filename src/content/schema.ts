@@ -50,6 +50,18 @@ export const CONTENT_FILES = {
     rule: {
       fields: {
         title: 'text',
+        'player?': 'optionalAsset', // 主角像素图（32 像素高、面朝右）；留空 = 色块小人
+        // 「放弃」按钮：放弃后沙漏倒数 seconds 秒，然后和真赢了一样算通关
+        'giveUp?': {
+          fields: {
+            enabled: 'boolean',
+            seconds: 'number',
+            label: 'text',
+            confirmLabel: 'text',
+            needConfirm: 'boolean', // true = 要点两次（3 秒内）才生效
+            'hourglass?': 'text', // 沙漏图片路径；文件不在就用代码画的（所以不检查文件在不在）
+          },
+        },
         // 界面上的固定文字（按钮、提示）；{reward} 会换成奖励的名字
         ui: {
           fields: {

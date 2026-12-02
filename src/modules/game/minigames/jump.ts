@@ -171,8 +171,9 @@ const play: MiniGameFactory = (host) =>
           const left = Math.max(0, Math.round((mailboxAt - x) / 10));
           caption(p, host.level.minigame.rule, state === 'deliver' ? '✉' : `${left} m`);
           const prog = Math.min(1, x / mailboxAt);
-          p.rect(8, 18, W - 16, 2, C.night, 0.6);
-          p.rect(8, 18, Math.round((W - 16) * prog), 2, C.warm);
+          const barW = W - 16 - p.reserveRight; // 右边让开「放弃」按钮
+          p.rect(8, 18, barW, 2, C.night, 0.6);
+          p.rect(8, 18, Math.round(barW * prog), 2, C.warm);
         },
       };
     },

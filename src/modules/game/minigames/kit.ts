@@ -34,6 +34,8 @@ export interface Kit {
 }
 
 export interface Play {
+  /** 被「放弃」暂停时：停声音（画面和按键 kit 会自己停） */
+  pause?(): void;
   /** 倒计时结束、正式开始的那一刻 */
   start?(): void;
   /** 每一帧（只在正式开始后、结束前调用）；dt 是这一帧过了多少秒 */
@@ -76,6 +78,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   let count = 0; // 倒计时过了多久
   let played = 0; // 正式开始后过了多久
   let endTimer = 0;
+  let paused = false;
 
   const kit: Kit = {
     host,
@@ -108,6 +111,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   const play = make(kit);
 
   const offKey = host.input.on((k) => {
+    if (paused) return;
     if (k === 's' && DEBUG) {
       kit.end(true);
       return;
@@ -118,9 +122,15 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   let last = performance.now();
   let frame = 0;
   const loop = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (phase === 'countdown') {
+    // 右上角的「放弃」按钮占多宽（像素格）：顶上字幕右边的数字往左让开它
+    const btn = root.parentElement?.querySelector<HTMLElement>('.gm-giveup');
+    const rw = root.getBoundingClientRect().width;
+    p.reserveRight = btn && rw ? ((btn.getBoundingClientRect().width + 8) / rw) * W : 0;
+    if (paused) {
+      // 停在这一刻：不再更新，只把这一帧原样画出来
+    } else if (phase === 'countdown') {
       count += dt;
       if (count >= COUNTDOWN * STEP + 0.35) {
         phase = 'play';
@@ -137,6 +147,12 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   frame = requestAnimationFrame(loop);
 
   return {
+    pause() {
+      if (paused) return;
+      paused = true;
+      window.clearTimeout(endTimer);
+      play.pause?.();
+    },
     destroy() {
       cancelAnimationFrame(frame);
       window.clearTimeout(endTimer);
@@ -163,7 +179,7 @@ function drawCountdown(p: Painter, t: number, go: string): void {
 export function caption(p: Painter, text: string, right = ''): void {
   p.rect(0, 0, W, 16, C.night, 0.6);
   p.text(text, 8, 8.5, 7, C.white, 'left', 700);
-  if (right) p.text(right, W - 8, 8.5, 8, C.warm, 'right', 800);
+  if (right) p.text(right, W - 8 - p.reserveRight, 8.5, 8, C.warm, 'right', 800);
 }
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);

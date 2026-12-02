@@ -351,3 +351,90 @@
 .gm-touch-action svg {
   fill: currentColor;
 }
+
+/* ---------------------------------------------- 放弃 */
+
+/* 小游戏进行中右上角的「放弃」：像素风，手机上至少 44×44 像素（和右下角的操作键不重叠） */
+.gm-mini > .gm-giveup {
+  position: absolute;
+  top: 1.2cqw;
+  right: 1.2cqw;
+  z-index: 2;
+}
+
+.gm-giveup,
+.gm-btn-giveup {
+  min-width: max(44px, 8cqw);
+  min-height: max(44px, 5.6cqw);
+  padding: 0.6cqw 1.6cqw;
+  font-size: max(13px, 2.2cqw);
+  font-weight: 700;
+  background: #12204a;
+  color: #f4f5f7;
+  box-shadow:
+    0 0 0 0.4cqw #b8bec8,
+    0 0 0 0.8cqw #0b1430;
+  touch-action: manipulation;
+}
+
+/* 点了一次、等确认：变成暖白底，提醒再点一次 */
+.gm-giveup.is-armed,
+.gm-btn-giveup.is-armed {
+  background: #ffe6b8;
+  color: #12204a;
+}
+
+.gm-giveup.is-focus::before,
+.gm-btn-giveup.is-armed::before {
+  content: none;
+}
+
+.gm-mini > .gm-giveup[hidden] {
+  display: none;
+}
+
+/* 放弃生效：画面变暗，正中一个像素沙漏 + 倒计时；盖住手机按钮，什么都点不了 */
+.gm-giveup-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.6cqw;
+  background: rgba(5, 6, 11, 0.72);
+}
+
+.gm-hourglass-canvas {
+  width: 13cqw;
+  height: 21cqw;
+  image-rendering: pixelated;
+}
+
+.gm-giveup-count {
+  margin: 0;
+  color: #ffe6b8;
+  font-size: 6cqw;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* 按 D 的调试面板 */
+.gm-debug {
+  position: absolute;
+  left: 1cqw;
+  bottom: 1cqw;
+  z-index: 6;
+  padding: 1cqw 1.4cqw;
+  background: rgba(11, 20, 48, 0.92);
+  box-shadow: 0 0 0 0.3cqw #5b6584;
+  color: #f4f5f7;
+  font-size: max(11px, 1.8cqw);
+  line-height: 1.5;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.gm-debug[hidden] {
+  display: none;
+}

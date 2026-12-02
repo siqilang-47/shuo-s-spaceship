@@ -2,6 +2,7 @@ import { TAG, readGameContent, type GameContent, type Level } from './content';
 import { GameInput, type GameKey } from './input';
 import { miniGameFor, type MiniGame } from './minigames';
 import { completeAll, completeLevel, getProgress, onProgress, type Progress } from './save';
+import { Hourglass } from './hourglass';
 import { H, Painter, W, drawPlayer, drawStanding, gameImage, grayOutline, preloadImages } from './paint';
 import { ITEM_SPRITES, PALETTE as C, npcSprite, type Sprite } from './sprites';
 import './game.css';
@@ -73,6 +74,11 @@ export class ShuoGame {
   private time = 0;
   private toastTimer = 0;
   private cardRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+  /** 「放弃」生效后的沙漏倒计时（这期间所有操作都不响应） */
+  private givingUp: { veil: HTMLElement; frame: number } | null = null;
+  /** 按 D 打开的调试面板 */
+  private readonly debugEl = div('gm-debug');
+  private debugText = '';
   private readonly cleanups: Array<() => void> = [];
 
   constructor(
@@ -88,7 +94,8 @@ export class ShuoGame {
     this.canvas.className = 'gm-canvas';
     this.canvas.setAttribute('aria-label', this.content.title);
     this.toastEl.hidden = true;
-    this.el.append(this.canvas, this.overlay, this.toastEl);
+    this.debugEl.hidden = true;
+    this.el.append(this.canvas, this.overlay, this.toastEl, this.debugEl);
     if (matchMedia('(pointer: coarse)').matches) this.input.mountTouch(this.el);
     parent.appendChild(this.el);
 
@@ -113,6 +120,7 @@ export class ShuoGame {
 
   destroy(): void {
     cancelAnimationFrame(this.frame);
+    if (this.givingUp) cancelAnimationFrame(this.givingUp.frame);
     this.closePanel();
     this.input.destroy();
     window.clearTimeout(this.toastTimer);
@@ -123,6 +131,13 @@ export class ShuoGame {
   // ================================================================ 按键 / 点击
 
   private onKey(key: GameKey): void {
+    // 沙漏倒计时期间：所有操作都不响应（不能跳过、不能退出）
+    if (this.givingUp) return;
+    if (key === 'd') {
+      this.debugEl.hidden = !this.debugEl.hidden;
+      this.renderDebug();
+      return;
+    }
     if (key === 'escape') {
       this.opt.onEscape();
       return;
@@ -222,7 +237,28 @@ export class ShuoGame {
     box.appendChild(root);
     let done = false;
     let game: MiniGame | null = null;
-    const panel: Panel = { el: box, buttons: [], focus: 0, passthrough: true, destroy: () => game?.destroy() };
+    // 右上角的「放弃」：生效后小游戏停在这一刻，不再算输赢，转到沙漏倒计时
+    const giveUp = this.giveUpButton('gm-giveup', () => {
+      if (done) return;
+      done = true;
+      try {
+        game?.pause?.();
+      } catch (err) {
+        console.warn(`${TAG} 暂停小游戏时出错：`, err);
+      }
+      this.startGiveUp(level);
+    });
+    if (giveUp) box.appendChild(giveUp.el);
+    const panel: Panel = {
+      el: box,
+      buttons: [],
+      focus: 0,
+      passthrough: true,
+      destroy: () => {
+        giveUp?.dispose();
+        game?.destroy();
+      },
+    };
     this.showPanel(panel);
     try {
       game = miniGameFor(level.minigame.type)({
@@ -234,6 +270,7 @@ export class ShuoGame {
         finish: (success) => {
           if (done) return;
           done = true;
+          if (giveUp) giveUp.el.hidden = true; // 已经分出输赢了，不能再放弃
           // 等这一下按键处理完再换画面，免得同一下按键又点到下一个窗口
           window.setTimeout(() => (success ? this.win(level) : this.lose()), 0);
         },
@@ -244,8 +281,9 @@ export class ShuoGame {
     }
   }
 
-  private win(level: Level): void {
-    completeLevel(level.id, level.reward.item);
+  /** 赢了，或者放弃以后沙漏走完（gaveUp = true）：两种情况发的东西完全一样 */
+  private win(level: Level, gaveUp = false): void {
+    completeLevel(level.id, level.reward.item, gaveUp);
     if (this.level) this.level.npc = 'done';
     const box = div('gm-popup');
     box.classList.add('gm-popup-win');
@@ -280,8 +318,111 @@ export class ShuoGame {
     retry.addEventListener('click', () => this.startMiniGame());
     quit.addEventListener('click', () => this.endTalk());
     row.append(retry, quit);
+    const buttons = [retry, quit];
+    // 「放弃」：和右上角那个一样，确认后沙漏倒计时，然后算通关
+    const lv = this.level;
+    const level = lv ? this.content.levels[lv.index] : null;
+    const giveUp = level
+      ? this.giveUpButton('gm-btn-giveup', () => {
+          this.closePanel();
+          this.startGiveUp(level);
+        })
+      : null;
+    if (giveUp) {
+      row.appendChild(giveUp.el);
+      buttons.push(giveUp.el);
+    }
     box.append(text, row);
-    this.showPanel({ el: box, buttons: [retry, quit], focus: 0 });
+    this.showPanel({ el: box, buttons, focus: 0, destroy: () => giveUp?.dispose() });
+  }
+
+  // ================================================================ 放弃
+
+  /**
+   * 做一个「放弃」按钮（game.json 的 giveUp 关掉时返回 null）。
+   * needConfirm 时：第一次点变成「确定放弃？」，3 秒内再点一次才生效，否则变回原样。
+   */
+  private giveUpButton(className: string, onConfirm: () => void): { el: HTMLButtonElement; dispose(): void } | null {
+    const cfg = this.content.giveUp;
+    if (!cfg.enabled) return null;
+    const b = btn(`gm-btn ${className}`, cfg.label);
+    let armed = false;
+    let timer = 0;
+    const reset = () => {
+      armed = false;
+      window.clearTimeout(timer);
+      b.textContent = cfg.label;
+      b.classList.remove('is-armed');
+    };
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cfg.needConfirm && !armed) {
+        armed = true;
+        b.textContent = cfg.confirmLabel;
+        b.classList.add('is-armed');
+        timer = window.setTimeout(reset, 3000);
+        return;
+      }
+      reset();
+      onConfirm();
+    });
+    // 手机上手指按下时别让游戏把它当成点画面
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    return { el: b, dispose: reset };
+  }
+
+  /** 放弃生效：画面变暗、正中一个像素沙漏，倒数 seconds 秒（不能跳过），然后和赢了一样发收藏 */
+  private startGiveUp(level: Level): void {
+    if (this.givingUp) return;
+    const cfg = this.content.giveUp;
+    const veil = div('gm-giveup-veil');
+    const glass = new Hourglass(cfg.hourglass);
+    const count = el('p', 'gm-giveup-count', '');
+    veil.append(glass.canvas, count);
+    this.el.appendChild(veil);
+    // 手机上按着的方向键松开，免得结束后主角自己往前走
+    this.input.held.left = this.input.held.right = this.input.held.action = false;
+    const start = performance.now();
+    const state = { veil, frame: 0 };
+    this.givingUp = state;
+    const tick = (now: number) => {
+      const t = (now - start) / 1000;
+      if (t >= cfg.seconds) {
+        veil.remove();
+        this.givingUp = null;
+        this.win(level, true);
+        return;
+      }
+      count.textContent = String(Math.ceil(cfg.seconds - t));
+      glass.draw(t);
+      state.frame = requestAnimationFrame(tick);
+    };
+    state.frame = requestAnimationFrame(tick);
+  }
+
+  /** 按 D 的调试面板：本关有没有放弃过，以及每一关的情况 */
+  private renderDebug(): void {
+    if (this.debugEl.hidden) return;
+    const { levels } = this.content;
+    const pr = this.progress;
+    const cur = this.level ? levels[this.level.index] : null;
+    const lines = ['调试面板（D 关掉）'];
+    if (cur) {
+      lines.push(`本关：第 ${this.level!.index + 1} 关 ${cur.character}`);
+      lines.push(`本关是否放弃：${pr.gaveUp.includes(cur.id) ? '是' : '否'}`);
+    } else {
+      lines.push('本关：在关卡选择（没进关）');
+    }
+    lines.push('');
+    levels.forEach((l, i) => {
+      const how = !pr.cleared.includes(l.id) ? '未通关' : pr.gaveUp.includes(l.id) ? '通关（放弃）' : '通关';
+      lines.push(`第 ${i + 1} 关 ${l.character}：${how}`);
+    });
+    const textOut = lines.join('\n');
+    if (textOut !== this.debugText) {
+      this.debugText = textOut;
+      this.debugEl.textContent = textOut;
+    }
   }
 
   private showPanel(p: Panel): void {
@@ -314,8 +455,9 @@ export class ShuoGame {
 
   private update(dt: number): void {
     this.time += dt;
+    this.renderDebug();
     const lv = this.level;
-    if (this.mode !== 'level' || !lv || this.panel) return;
+    if (this.mode !== 'level' || !lv || this.panel || this.givingUp) return;
     const dir = (this.input.held.right ? 1 : 0) - (this.input.held.left ? 1 : 0);
     if (dir) {
       lv.facing = dir as 1 | -1;

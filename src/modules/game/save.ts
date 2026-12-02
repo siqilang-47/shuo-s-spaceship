@@ -10,6 +10,8 @@ export interface Progress {
   cleared: string[];
   /** 拿到的收藏品（game.json 里 reward.item） */
   items: string[];
+  /** 靠「放弃」过的关卡 id（只给调试面板看；通关、收藏和正常赢的完全一样） */
+  gaveUp: string[];
 }
 
 if (new URLSearchParams(location.search).get('reset') === '1') {
@@ -27,9 +29,10 @@ let progress: Progress = load();
 function load(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Progress>;
-    return { cleared: Array.isArray(p.cleared) ? p.cleared : [], items: Array.isArray(p.items) ? p.items : [] };
+    const list = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
+    return { cleared: list(p.cleared), items: list(p.items), gaveUp: list(p.gaveUp) };
   } catch {
-    return { cleared: [], items: [] };
+    return { cleared: [], items: [], gaveUp: [] };
   }
 }
 
@@ -43,19 +46,27 @@ function save(): void {
 }
 
 export function getProgress(): Progress {
-  return { cleared: [...progress.cleared], items: [...progress.items] };
+  return { cleared: [...progress.cleared], items: [...progress.items], gaveUp: [...progress.gaveUp] };
 }
 
 /** 通关一关、拿到它的收藏 */
-export function completeLevel(levelId: string, item: string): void {
+/**
+ * 通关一关、拿到它的收藏。gaveUp = 是靠「放弃」过的。
+ * 放弃过的和真赢的走同一条路：关卡打勾、收藏点亮、算进「5 个收藏全亮」和「全部通关」，
+ * 只在 gaveUp 列表里记一笔给调试面板看（之后真的赢了就把这一笔划掉）。
+ */
+export function completeLevel(levelId: string, item: string, gaveUp = false): void {
   if (!progress.cleared.includes(levelId)) progress.cleared.push(levelId);
   if (!progress.items.includes(item)) progress.items.push(item);
+  const was = progress.gaveUp.includes(levelId);
+  if (gaveUp && !was) progress.gaveUp.push(levelId);
+  if (!gaveUp && was) progress.gaveUp = progress.gaveUp.filter((id) => id !== levelId);
   save();
 }
 
 /** 调试用：一次拿到全部（?debug=1 时游戏里按 U） */
 export function completeAll(levels: Array<{ id: string; reward: { item: string } }>): void {
-  progress = { cleared: levels.map((l) => l.id), items: levels.map((l) => l.reward.item) };
+  progress = { cleared: levels.map((l) => l.id), items: levels.map((l) => l.reward.item), gaveUp: [] };
   save();
 }
 

@@ -28,6 +28,11 @@ export interface MiniGameHost {
 export interface MiniGame {
   /** 关掉小游戏时调用：停计时器、停动画、取消按键监听 */
   destroy(): void;
+  /**
+   * 玩家点了「放弃」：画面停在这一刻，不再动、不再响应按键、停掉声音（之后会被 destroy）。
+   * 用 kit.ts 的 runMiniGame 写的小游戏自动就有；自己从头写的小游戏可以不实现（主体会把按键全部拦住）。
+   */
+  pause?(): void;
 }
 
 /** 每个小游戏文件默认导出一个这样的函数 */

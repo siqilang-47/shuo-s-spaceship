@@ -1,6 +1,15 @@
 {
   "title": "Shuo's adventure",
   "player": "assets/game/player.png",
+  "giveUp": {
+    "说明": "「放弃」按钮。enabled：要不要这个按钮（true / false）；seconds：放弃后沙漏倒数几秒；label：按钮上的字；confirmLabel：点一次后变成的字（3 秒内再点才生效）；needConfirm：要不要点两次（false = 点一次就生效）；hourglass：沙漏图片，文件不在就用代码画的像素沙漏。放弃过的关卡和真赢的完全一样算通关。",
+    "enabled": true,
+    "seconds": 5,
+    "label": "放弃",
+    "confirmLabel": "确定放弃？",
+    "needConfirm": true,
+    "hourglass": "assets/game/hourglass.png"
+  },
   "ui": {
     "selectTitle": "选择一段旅程",
     "collectionTitle": "收藏",

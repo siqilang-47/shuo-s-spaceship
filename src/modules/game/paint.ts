@@ -11,6 +11,8 @@ export const H = 180;
 
 export class Painter {
   scale = 1;
+  /** 画面右上角被「放弃」按钮挡住多宽（像素格），顶部右边的字往左让开 */
+  reserveRight = 0;
   constructor(readonly ctx: CanvasRenderingContext2D) {}
 
   /** 跟着 canvas 的真实像素大小重新算放大倍数 */
@@ -119,7 +121,7 @@ const images = new Map<string, HTMLImageElement | null>();
  * 读一张像素图（game.json 里写的路径）。第一次调用时开始下载，下载好之前返回 null（先画色块），
  * 下载好以后返回图片。路径为空或文件不在，一直返回 null，控制台提示一次。
  */
-export function gameImage(path: string): HTMLImageElement | null {
+export function gameImage(path: string, quiet = false): HTMLImageElement | null {
   if (!path) return null;
   if (images.has(path)) {
     const img = images.get(path)!;
@@ -129,7 +131,7 @@ export function gameImage(path: string): HTMLImageElement | null {
   img.decoding = 'async';
   img.onerror = () => {
     images.set(path, null);
-    console.warn(`[小游戏] 像素图 public/${path} 读不到，先用色块代替。`);
+    if (!quiet) console.warn(`[小游戏] 像素图 public/${path} 读不到，先用色块代替。`);
   };
   img.src = assetUrl(path);
   images.set(path, img);

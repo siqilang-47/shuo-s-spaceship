@@ -189,7 +189,11 @@ const play: MiniGameFactory = (host) =>
           // 顶部：规则 + Miss 计数
           caption(p, host.level.minigame.rule, `${ui.miss} ${misses}/${maxMiss}`);
           const hit = notes.filter((n) => n.result === 'perfect' || n.result === 'good').length;
-          p.text(`${hit} / ${notes.length}`, W - 8, 24, 6, C.gray, 'right');
+          p.text(`${hit} / ${notes.length}`, 8, 23, 6, C.gray, 'left'); // 放左边，右上角是「放弃」按钮
+        },
+
+        pause() {
+          audio.pause(); // 放弃了：音乐停下（背景音乐会自己回来）
         },
 
         destroy() {

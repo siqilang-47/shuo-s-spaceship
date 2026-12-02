@@ -46,6 +46,14 @@ docs/style/          概念图（参考用）
 - **所有声音都走声音管家 `src/state/sound.ts`**（背景音乐、唱片/视频这类音乐、短音效、静音开关），不要自己 `new Audio()` 直接播。
 - **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
 
+## 像素小游戏的「放弃」功能（所有关卡都要有，包括以后做的第 4、5 关）
+- 小游戏进行中右上角有像素风「放弃」按钮（手机上至少 44×44 像素，不和右下角操作键重叠）；失败弹窗里「再来一次 / 退出」旁边也有。
+- 防误触：第一次点变成「确定放弃？」，3 秒内再点才生效，否则变回原样。
+- 生效后：小游戏暂停、所有操作（包括 Esc）失效；画面变暗，正中像素沙漏（沙子往下流、每秒翻一次）+ 倒计时，不能跳过。沙漏默认代码画（`src/modules/game/hourglass.ts`）；`public/assets/game/hourglass.png` 存在就用图。
+- 倒计时结束 = **和真的赢了完全一样**：发收藏、关卡打勾、算进「5 个收藏全亮」和 `isGameCleared()`（结局信、黑化剧情解法 1 都认它），收藏界面不区分。存档里只在 `gaveUp` 记一笔，按 D 的调试面板显示「本关是否放弃」。
+- 配置在 `public/content/game.json` 的 `giveUp`（enabled / seconds / label / confirmLabel / needConfirm / hourglass）。
+- 实现在游戏主体 `src/modules/game/game.ts`，新关卡**不用自己做按钮**；但小游戏要能“暂停”：用 `minigames/kit.ts` 的 `runMiniGame` 写就自动支持（有声音的在 `Play.pause` 里停掉）；不用 kit 的要自己实现 `MiniGame.pause()`。顶部字幕右边的数字用 `caption()` 会自动给按钮让位，自己画在右上角的东西要让开 `p.reserveRight`。
+
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
 1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：
