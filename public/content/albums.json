@@ -1,105 +1,64 @@
 {
   "albums": [
     {
+      "title": "黑猫",
+      "cover": "assets/albums/01-cover.webp",
+      "audio": "assets/albums/01.mp3"
+    },
+    {
+      "title": "倒悬之河",
+      "cover": "assets/albums/02-cover.webp",
+      "audio": "assets/albums/02.mp3"
+    },
+    {
       "title": "我的小船",
-      "cover": "assets/albums/01-cover.jpg",
-      "audio": "assets/albums/01.mp3",
-      "spineColor": "#6b5bd6"
+      "cover": "assets/albums/03-cover.webp",
+      "audio": "assets/albums/03.mp3"
     },
     {
-      "title": "我选择将风暴随身携带",
-      "cover": "assets/albums/02-cover.jpg",
-      "audio": "assets/albums/02.mp3",
-      "spineColor": "#3d6fb8"
+      "title": "窃蓝",
+      "cover": "assets/albums/04-cover.webp",
+      "audio": "assets/albums/04.mp3"
     },
     {
-      "title": "loop",
-      "subtitle": "1",
-      "cover": "assets/albums/03-cover.jpg",
-      "audio": "assets/albums/03.mp3",
-      "spineColor": "#b84d7a"
-    },
-    {
-      "title": "loop",
-      "subtitle": "2",
-      "cover": "assets/albums/04-cover.jpg",
-      "audio": "assets/albums/04.mp3",
-      "spineColor": "#c27a3a"
-    },
-    {
-      "title": "loop",
-      "subtitle": "3",
-      "cover": "assets/albums/05-cover.jpg",
-      "audio": "assets/albums/05.mp3",
-      "spineColor": "#4f9a8a"
-    },
-    {
-      "title": "loop",
-      "subtitle": "4",
-      "cover": "assets/albums/06-cover.jpg",
-      "audio": "assets/albums/06.mp3",
-      "spineColor": "#8a4fb8"
-    },
-    {
-      "title": "音乐买手店",
-      "subtitle": "1",
-      "cover": "assets/albums/07-cover.jpg",
-      "audio": "assets/albums/07.mp3",
-      "spineColor": "#d0a24a"
-    },
-    {
-      "title": "音乐买手店",
-      "subtitle": "2",
-      "cover": "assets/albums/08-cover.jpg",
-      "audio": "assets/albums/08.mp3",
-      "spineColor": "#5a7d4f"
-    },
-    {
-      "title": "音乐买手店",
-      "subtitle": "3",
-      "cover": "assets/albums/09-cover.jpg",
-      "audio": "assets/albums/09.mp3",
-      "spineColor": "#9a4f4f"
-    },
-    {
-      "title": "音乐买手店",
-      "subtitle": "4",
-      "cover": "assets/albums/10-cover.jpg",
-      "audio": "assets/albums/10.mp3",
-      "spineColor": "#4f5a9a"
-    },
-    {
-      "title": "无人知晓",
-      "subtitle": "粉来黑胶",
-      "cover": "assets/albums/11-cover.jpg",
-      "audio": "assets/albums/11.mp3",
-      "spineColor": "#2e2e3a"
-    },
-    {
-      "title": "我的世界",
-      "subtitle": "赵孤",
-      "cover": "assets/albums/12-cover.jpg",
-      "audio": "assets/albums/12.mp3",
-      "spineColor": "#a86b9a"
-    },
-    {
-      "title": "星宿",
-      "cover": "assets/albums/13-cover.jpg",
-      "audio": "assets/albums/13.mp3",
-      "spineColor": "#3a6b8a"
+      "title": "喜事多甜",
+      "cover": "assets/albums/05-cover.webp",
+      "audio": "assets/albums/05.mp3"
     },
     {
       "title": "枝夏",
-      "cover": "assets/albums/14-cover.jpg",
-      "audio": "assets/albums/14.mp3",
-      "spineColor": "#7a9a4f"
+      "cover": "assets/albums/06-cover.webp",
+      "audio": "assets/albums/06.mp3"
     },
     {
-      "title": "给青春的摇滚乐",
-      "subtitle": "南墙计划",
-      "cover": "assets/albums/15-cover.jpg",
-      "audio": "assets/albums/15.mp3",
-      "spineColor": "#b8583a"
+      "title": "你听",
+      "cover": "assets/albums/07-cover.webp",
+      "audio": "assets/albums/07.mp3"
+    },
+    {
+      "title": "无恙",
+      "cover": "assets/albums/08-cover.webp",
+      "audio": "assets/albums/08.mp3"
+    },
+    {
+      "title": "星宿",
+      "cover": "assets/albums/09-cover.webp",
+      "audio": "assets/albums/09.mp3"
+    },
+    {
+      "title": "愈合",
+      "cover": "assets/albums/10-cover.webp",
+      "audio": "assets/albums/10.mp3"
+    },
+    {
+      "title": "我与你的距离",
+      "cover": "assets/albums/11-cover.webp",
+      "audio": "assets/albums/11.mp3"
+    },
+    {
+      "title": "小人间",
+      "cover": "assets/albums/12-cover.webp",
+      "audio": "assets/albums/12.mp3"
     }
   ]
 }

@@ -1,10 +1,10 @@
-import { pauseOthers, registerPlayer } from '../../audio';
+import { attachMusic, pauseMusic } from '../../state/sound';
 
 /**
  * 影视播放器（PRD 4.3.1）：电脑桌面上弹出的小窗口。
  * - 标题栏左上角三个圆点（红点 = 关闭），中间是标题
  * - 打开就自动播放（有声音）；底部有 播放/暂停、重播、进度条
- * - 开始播放前先让其他会出声的东西（以后的唱片机、小蛙）暂停
+ * - 视频交给声音管家（src/state/sound.ts）：打开时如果唱片在放，先暂停唱片；小蛙说话时视频音量自动压低
  * - 关掉窗口（或关掉整个电脑）时视频停止
  */
 export interface PlayerOptions {
@@ -82,7 +82,7 @@ export class VideoPlayer {
     this.el.append(titlebar, body, controls);
     parent.appendChild(this.el);
 
-    this.unregister = registerPlayer(SOUND_ID, () => this.video.pause());
+    this.unregister = attachMusic(SOUND_ID, this.video);
 
     const signal = this.abort.signal;
     close.addEventListener('click', () => this.close(), { signal });
@@ -148,7 +148,7 @@ export class VideoPlayer {
   }
 
   private async play(): Promise<void> {
-    pauseOthers(SOUND_ID);
+    pauseMusic(SOUND_ID); // 唱片还在放的话先停下（视频真正开始播时管家也会再确认一次）
     try {
       await this.video.play();
     } catch (err) {

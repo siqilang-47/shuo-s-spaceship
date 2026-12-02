@@ -11,6 +11,7 @@ import {
   wallPoint,
 } from './cabin';
 import { OBJECTS, type MatId, type Part, type Picture, type SceneObject, type Shape, type Size, type WallId } from './objects';
+import { placeModel } from './models';
 import { objectPicture, roomTexture, type RoomTextureName } from './roomTextures';
 import type { ViewContent } from './viewController';
 import {
@@ -950,6 +951,10 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       glass.userData.objectId = def.id;
       group.add(glass);
       scene.add(group);
+      // 有正式模型的话（比如窗框装饰）摆在窗户前面；玻璃留着当点击范围
+      const frame = wallFrame(s, normal);
+      group.add(frame);
+      if (!placeModel(def, frame, [])) frame.removeFromParent();
       placed.push({ def, group, bounds: new THREE.Box3().setFromObject(group), anchor });
       continue;
     }
@@ -987,6 +992,11 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
         h.holder.add(obj);
       }
       for (const { holder, n } of holders.values()) pushOutOfWall(holder, n);
+      // 有正式模型：替换掉看得见的占位（照片墙那块看不见的点击范围留着）
+      const frame = wallFrame(s, normal);
+      group.add(frame);
+      const visible = [...holders.values()].map((h) => h.holder);
+      if (!placeModel(def, frame, visible)) frame.removeFromParent();
       placed.push({ def, group, bounds: new THREE.Box3(), anchor });
       continue;
     }
@@ -1008,6 +1018,8 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
     };
     add({ ...def, x: 0, y: 0, out: 0 });
     for (const p of def.parts ?? []) add(p);
+    // 有正式模型（public/assets/models/<id>.glb）就换掉占位几何体，大小、位置自动对齐
+    placeModel(def, group, [...group.children]);
 
     // 先跟着 follows 指定的物件挪同样的距离（比如椅子跟着书桌）
     if (def.follows) {
@@ -1027,6 +1039,14 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
   scene.updateMatrixWorld(true);
   for (const p of placed) p.bounds.setFromObject(p.group);
   return placed;
+}
+
+/** 某一段墙的“墙坐标系”：原点在墙脚，x 沿墙向右，y 向上，z 朝房间里 */
+function wallFrame(s: number, normal: THREE.Vector3): THREE.Group {
+  const frame = new THREE.Group();
+  frame.position.copy(wallPoint(s, 0));
+  frame.rotation.y = Math.atan2(normal.x, normal.z);
+  return frame;
 }
 
 /** 把物件沿墙的法线往房间里挪，直到所有角都在墙里面；返回挪了多少米 */
@@ -1169,7 +1189,8 @@ function addLights(scene: THREE.Scene, objects: PlacedObject[]): void {
   const lamp = objects.find((o) => o.def.id === 'desk-lamp');
   let bulb: THREE.Vector3 | null = null;
   lamp?.group.traverse((c) => {
-    if (c instanceof THREE.Mesh && (c.material as THREE.MeshStandardMaterial).emissiveIntensity > 1) {
+    // 占位的灯泡（自己发光），或者换成正式模型后留下的灯泡位置记号
+    if (c.userData.lightSpot || (c instanceof THREE.Mesh && (c.material as THREE.MeshStandardMaterial).emissiveIntensity > 1)) {
       bulb = c.getWorldPosition(new THREE.Vector3());
     }
   });

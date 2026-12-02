@@ -1,0 +1,161 @@
+/**
+ * 整理收件箱：把 _inbox/ 里的素材按规则处理好，放进 public/，并更新对应的 JSON 和 docs/ASSETS.md。
+ *
+ * 用法（在项目根目录）：  npm run inbox
+ *
+ * 自动处理的三种文件（原文件不会被改动或删除）：
+ *   1. 专辑：「数字-专辑名.jpg/png」是封面，「数字-专辑名.mp3」是音频
+ *        → 封面裁成 512×512 webp，音频转成 128kbps mp3，放进 public/assets/albums/（01-cover.webp、01.mp3）
+ *        → public/content/albums.json 里同名专辑自动填上路径；没有这张专辑就加到最后
+ *   2. 背景音乐：「背景音乐.mp3」（其他音频格式也行）
+ *        → 转成 128kbps mp3，放到 public/assets/audio/bgm.mp3，写进 public/content/audio.json
+ *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」）
+ *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到 public/assets/models/<物件 id>.glb
+ * 已经处理过、而且原文件没变的会跳过，所以反复运行没关系。
+ * 其他文件（视频、手稿图……）没有固定规则，脚本只列出来，交给 AI 助手手动处理。
+ * 最后自动重新生成 docs/ASSETS.md。
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import ffmpeg from 'ffmpeg-static';
+import sharp from 'sharp';
+import { writeAssetsDoc } from './assets-doc.mjs';
+import { closeTs, loadTs } from './lib/load-ts.mjs';
+
+const INBOX = '_inbox';
+const AUDIO_EXT = /\.(mp3|m4a|wav|aac|flac|ogg)$/i;
+const IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+const MODEL_EXT = /\.(glb|gltf)$/i;
+/** 模型超过这个大小（MB）会提醒（PRD：每个模型 ≤ 5 MB） */
+const MODEL_LIMIT_MB = 5;
+
+const kb = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+const size = (p) => statSync(p).size;
+/** 输出文件已经存在、而且比原文件新：跳过 */
+const fresh = (src, out) => existsSync(out) && statSync(out).mtimeMs >= statSync(src).mtimeMs;
+const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const writeJson = (p, data) => writeFileSync(p, JSON.stringify(data, null, 2) + '\n');
+
+if (!existsSync(INBOX)) {
+  console.log('没有 _inbox 文件夹，没什么要整理的。');
+  process.exit(0);
+}
+const files = readdirSync(INBOX).filter((f) => !f.startsWith('.'));
+const handled = new Set();
+const report = [];
+
+function toMp3(src, out) {
+  mkdirSync(out.replace(/\/[^/]+$/, ''), { recursive: true });
+  execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', src, '-map', '0:a', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '128k', '-ar', '44100', out]);
+}
+
+// ------------------------------------------------------------ 1. 专辑
+{
+  const OUT = 'public/assets/albums';
+  mkdirSync(OUT, { recursive: true });
+  const albumsPath = 'public/content/albums.json';
+  const data = existsSync(albumsPath) ? readJson(albumsPath) : { albums: [] };
+  data.albums ??= [];
+  let changed = false;
+  // 「数字-名字」，名字里要有中文（避免把「01-red.png」这类贴纸当成专辑封面）
+  const albumFile = /^(\d+)-(.*[一-鿿].*)\.(\w+)$/;
+  const groups = new Map();
+  for (const f of files) {
+    const m = f.match(albumFile);
+    if (!m || !(IMAGE_EXT.test(f) || AUDIO_EXT.test(f))) continue;
+    const key = `${Number(m[1])}-${m[2]}`;
+    const g = groups.get(key) ?? { n: String(Number(m[1])).padStart(2, '0'), title: m[2] };
+    if (IMAGE_EXT.test(f)) g.cover = f;
+    else g.audio = f;
+    groups.set(key, g);
+    handled.add(f);
+  }
+  for (const g of [...groups.values()].sort((a, b) => Number(a.n) - Number(b.n))) {
+    let album = data.albums.find((a) => a.title === g.title);
+    if (!album) {
+      album = { title: g.title };
+      data.albums.push(album);
+      changed = true;
+      report.push(`新专辑「${g.title}」已加到 albums.json 最后`);
+    }
+    if (g.cover) {
+      const out = `${OUT}/${g.n}-cover.webp`;
+      if (!fresh(`${INBOX}/${g.cover}`, out)) {
+        await sharp(`${INBOX}/${g.cover}`).resize(512, 512, { fit: 'cover' }).webp({ quality: 86 }).toFile(out);
+        report.push(`封面 ${g.cover}  ${kb(size(`${INBOX}/${g.cover}`))} → ${out.replace('public/', '')}  ${kb(size(out))}`);
+      }
+      const rel = out.replace('public/', '');
+      if (album.cover !== rel) ((album.cover = rel), (changed = true));
+    }
+    if (g.audio) {
+      const out = `${OUT}/${g.n}.mp3`;
+      if (!fresh(`${INBOX}/${g.audio}`, out)) {
+        toMp3(`${INBOX}/${g.audio}`, out);
+        report.push(`音频 ${g.audio}  ${kb(size(`${INBOX}/${g.audio}`))} → ${out.replace('public/', '')}  ${kb(size(out))}`);
+      }
+      const rel = out.replace('public/', '');
+      if (album.audio !== rel) ((album.audio = rel), (changed = true));
+    }
+  }
+  if (changed) writeJson(albumsPath, data);
+}
+
+// ------------------------------------------------------------ 2. 背景音乐
+{
+  const src = files.find((f) => /^背景音乐\./.test(f) && AUDIO_EXT.test(f));
+  const audioPath = 'public/content/audio.json';
+  const data = existsSync(audioPath) ? readJson(audioPath) : { bgm: { src: '', volume: 0.35 } };
+  data.bgm ??= { src: '', volume: 0.35 };
+  if (src) {
+    handled.add(src);
+    const out = 'public/assets/audio/bgm.mp3';
+    if (!fresh(`${INBOX}/${src}`, out)) {
+      toMp3(`${INBOX}/${src}`, out);
+      report.push(`背景音乐 ${src}  ${kb(size(`${INBOX}/${src}`))} → assets/audio/bgm.mp3  ${kb(size(out))}`);
+    }
+    if (data.bgm.src !== 'assets/audio/bgm.mp3') {
+      data.bgm.src = 'assets/audio/bgm.mp3';
+      writeJson(audioPath, data);
+    }
+  } else if (!existsSync(audioPath)) {
+    writeJson(audioPath, data);
+  }
+}
+
+// ------------------------------------------------------------ 3. 模型
+{
+  const models = files.filter((f) => /^模型-/.test(f) && MODEL_EXT.test(f));
+  if (models.length) {
+    const { OBJECTS } = await loadTs('/src/scene/objects.ts');
+    const byName = new Map(OBJECTS.flatMap((o) => [[o.name, o], [o.id, o]]));
+    const { compressModel } = await import('./lib/compress-model.mjs');
+    mkdirSync('public/assets/models', { recursive: true });
+    for (const f of models) {
+      handled.add(f);
+      const name = f.replace(/^模型-/, '').replace(MODEL_EXT, '');
+      const obj = byName.get(name);
+      if (!obj) {
+        report.push(`⚠️ ${f}：objects.ts 里没有叫「${name}」的物件，跳过。可选的名字：${OBJECTS.map((o) => o.name).join('、')}`);
+        continue;
+      }
+      const out = `public/assets/models/${obj.id}.glb`;
+      if (fresh(`${INBOX}/${f}`, out)) continue;
+      try {
+        await compressModel(`${INBOX}/${f}`, out);
+        const big = size(out) > MODEL_LIMIT_MB * 1024 * 1024 ? `  ⚠️ 超过 ${MODEL_LIMIT_MB} MB，网页加载会慢` : '';
+        report.push(`模型 ${f}  ${kb(size(`${INBOX}/${f}`))} → assets/models/${obj.id}.glb  ${kb(size(out))}${big}`);
+      } catch (err) {
+        report.push(`⚠️ ${f} 压缩失败：${err.message}`);
+      }
+    }
+  }
+}
+
+await closeTs();
+
+// ------------------------------------------------------------ 汇报 + 更新 ASSETS.md
+const rest = files.filter((f) => !handled.has(f));
+console.log(report.length ? `处理了：\n  ${report.join('\n  ')}` : '没有新的或改动过的素材（已处理过的会跳过）。');
+if (rest.length) console.log(`\n这些文件没有自动规则（可能已经手动处理过），请 AI 助手看一下：\n  ${rest.join('\n  ')}`);
+await writeAssetsDoc();
+console.log('\n已更新 docs/ASSETS.md');

@@ -334,3 +334,48 @@ body {
 .hover-name[hidden] {
   display: none;
 }
+
+/* ---------- 右上角的小喇叭（静音开关） ---------- */
+.sound-toggle {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(236, 232, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(10, 8, 30, 0.45);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.4s ease, background 0.2s, border-color 0.2s;
+}
+.sound-toggle.on {
+  opacity: 1;
+}
+.sound-toggle:hover {
+  background: rgba(18, 32, 74, 0.7);
+  border-color: rgba(236, 232, 255, 0.6);
+}
+.sound-toggle:focus-visible {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 3px;
+}
+.sound-toggle.is-muted {
+  color: var(--ink-dim);
+}
+.sound-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

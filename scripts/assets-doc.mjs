@@ -1,0 +1,190 @@
+/**
+ * 生成 docs/ASSETS.md：一张表列出网站里所有可以替换的东西。
+ *
+ * 用法（在项目根目录）：  npm run assets:doc
+ * （npm run inbox 整理完收件箱也会自动运行它）
+ *
+ * 表里的“状态”是按文件在不在 public/ 里判断的：在 = 正式，不在 = 占位（网站用代替品显示）。
+ * 有些文件虽然在，但其实是临时代替品，把它的路径写进下面的 STAND_INS，状态就会显示「占位（临时文件）」。
+ */
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { closeTs, loadTs } from './lib/load-ts.mjs';
+
+/** 虽然文件存在、但只是临时代替品的素材（路径写法和 JSON 里一样） */
+const STAND_INS = [];
+
+/**
+ * JSON 里每种素材叫什么、建议用什么格式。键是“文件名.字段”，列表写 []。
+ * 名字里的 {title} {name} {show} 会换成那一项自己的字段，{n} 是第几个。
+ */
+const CONTENT_INFO = {
+  'computer.video.src': ['电脑「影视」视频', 'mp4（H.264），720p，10–20 秒'],
+  'computer.video.poster': ['视频还没播放时的封面', 'jpg，1280×720'],
+  'computer.desktop.wallpaper': ['电脑桌面壁纸（飞船里的屏幕也贴它）', 'png / webp，1024×768'],
+  'fireworks.shapes[].image': ['烟花形状「{name}」', 'png，黑底白形或透明底，512×512'],
+  'albums.albums[].cover': ['专辑封面「{title}」', 'jpg / png → 自动转 webp，正方形 512×512'],
+  'albums.albums[].audio': ['专辑音频「{title}」', 'mp3，128kbps'],
+  'frog.voices[]': ['小蛙店长语音 {n}', 'mp3，128kbps，几秒钟'],
+  'photos.photos[].image': ['照片墙「{show}」', 'jpg / webp，长边 1200 左右'],
+  'desk.calendar.desk': ['台历远看图（桌上那本）', 'png 透明底，宽 600 左右'],
+  'desk.calendar.image': ['台历大图（点开后涂鸦）', 'webp / png，长边 1600 左右'],
+  'desk.manuscript.pages[]': ['双城之战手稿 第 {n} 张', 'webp / jpg，长边 1600 左右'],
+  'desk.stickers[]': ['台历涂鸦贴纸 {n}', 'png 透明底，256×256 左右'],
+  'desk.magazineCover': ['少年新知杂志封面', 'webp / jpg，600×600 左右'],
+  'safe.certificate': ['保险柜里的捐赠证书', 'jpg / webp，长边 1600 左右'],
+  'drinks.recipes[].image': ['酒「{name}」的图', 'png 透明底，512×512'],
+  'room.textures.floor.image': ['飞船贴图：地板', 'webp，可平铺，2048 以内'],
+  'room.textures.wallUpper.image': ['飞船贴图：上半墙（深蓝丝绒）', 'webp，可平铺，2048 以内'],
+  'room.textures.wallLower.image': ['飞船贴图：下半墙（白色护墙板）', 'webp，可平铺，2048 以内'],
+  'room.textures.ceiling.image': ['飞船贴图：天花板', 'webp，可平铺，2048 以内'],
+  'room.textures.walnut.image': ['飞船贴图：胡桃木（家具）', 'webp，可平铺，2048 以内'],
+  'room.textures.metal.image': ['飞船贴图：拉丝银（金属）', 'webp，可平铺，2048 以内'],
+  'audio.bgm.src': ['背景音乐（登船后循环播放）', 'mp3，128kbps，能首尾相接循环'],
+};
+
+/** 有自动整理规则的素材：收件箱里该叫什么名字 */
+const INBOX_HINT = {
+  albums: '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。',
+  audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
+};
+
+/** 素材在不在 */
+function status(path) {
+  if (!path) return '占位（还没填）';
+  const file = `public/${path}`;
+  if (!existsSync(file) || !statSync(file).isFile()) return '占位（文件还没放）';
+  if (STAND_INS.includes(path)) return '占位（临时文件）';
+  return '正式';
+}
+
+const cell = (s) => String(s).replace(/\|/g, '\\|');
+const row = (cols) => `| ${cols.map(cell).join(' | ')} |`;
+
+/** 把 JSON 里所有“素材路径”找出来（按 schema 里标成 asset 的字段） */
+function walk(value, rule, key, ctx, out) {
+  if (rule === 'asset' || rule === 'optionalAsset') {
+    if (typeof value === 'string') out.push({ key, path: value, ctx });
+    return;
+  }
+  if (typeof rule !== 'object' || rule === null) return;
+  if ('list' in rule) {
+    if (Array.isArray(value)) value.forEach((v, i) => walk(v, rule.list, `${key}[]`, { item: v, n: i + 1 }, out));
+    return;
+  }
+  if ('fields' in rule) {
+    if (typeof value !== 'object' || value === null) return;
+    for (const [rawKey, sub] of Object.entries(rule.fields)) {
+      const k = rawKey.replace(/\?$/, '');
+      if (k in value) walk(value[k], sub, `${key}.${k}`, ctx, out);
+    }
+  }
+}
+
+function fill(template, ctx) {
+  return template.replace(/\{(\w+)\}/g, (_, k) => {
+    if (k === 'n') return ctx?.n ?? '';
+    const v = ctx?.item?.[k];
+    return typeof v === 'string' ? v : '';
+  });
+}
+
+export async function writeAssetsDoc() {
+  const { OBJECTS } = await loadTs('/src/scene/objects.ts');
+  const { CONTENT_FILES } = await loadTs('/src/content/schema.ts');
+  await closeTs();
+
+  const lines = [];
+  lines.push('# 可替换素材清单');
+  lines.push('');
+  lines.push('> 这个文件由 `npm run assets:doc` 自动生成（`npm run inbox` 整理收件箱后也会自动更新），**不要手动改**。');
+  lines.push('> 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。');
+  lines.push('> 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。');
+  lines.push('');
+
+  // ---------------------------------------------------------- 模型
+  const models = OBJECTS.map((o) => ({ o, path: o.model }));
+  const done = models.filter((m) => status(m.path) === '正式').length;
+  lines.push(`## 一、3D 模型（${done} / ${models.length} 已换成正式模型）`);
+  lines.push('');
+  lines.push('收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。');
+  lines.push('格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。');
+  lines.push('大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。');
+  lines.push('');
+  lines.push(row(['物件', 'id', '文件路径', '能点吗', '状态']));
+  lines.push(row(['---', '---', '---', '---', '---']));
+  for (const { o, path } of models) {
+    lines.push(row([o.name, `\`${o.id}\``, `\`public/${path}\``, o.clickable ? '能' : '装饰', status(path)]));
+  }
+  lines.push('');
+
+  // ---------------------------------------------------------- 内容 JSON 里的素材
+  const content = {};
+  for (const name of Object.keys(CONTENT_FILES)) {
+    const file = `public/content/${name}.json`;
+    try {
+      content[name] = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      content[name] = null;
+    }
+  }
+
+  // 远看图：objects.ts 里 picture 指向的素材
+  const pictures = [];
+  for (const o of OBJECTS) {
+    for (const piece of [o, ...(o.parts ?? [])]) {
+      if (!piece.picture) continue;
+      const [file, ...keys] = piece.picture.split('.');
+      let v = content[file];
+      for (const k of keys) v = v?.[k];
+      pictures.push({ o, ref: piece.picture, path: typeof v === 'string' ? v : '' });
+    }
+  }
+  lines.push('## 二、物件表面贴的远看图');
+  lines.push('');
+  lines.push('这些图直接贴在飞船里的物件上。路径写在右边那个 JSON 字段里，换图改 JSON 或者同名覆盖文件。');
+  lines.push('');
+  lines.push(row(['物件', '贴的图（JSON 字段）', '文件路径', '状态']));
+  lines.push(row(['---', '---', '---', '---']));
+  for (const p of pictures) lines.push(row([p.o.name, `\`${p.ref}\``, p.path ? `\`public/${p.path}\`` : '—', status(p.path)]));
+  lines.push('');
+
+  lines.push('## 三、各个 JSON 里的图片、音频、视频');
+  lines.push('');
+  for (const [name, { label, rule }] of Object.entries(CONTENT_FILES)) {
+    const found = [];
+    if (content[name]) walk(content[name], rule, name, null, found);
+    lines.push(`### ${label}（\`public/content/${name}.json\`）`);
+    lines.push('');
+    if (INBOX_HINT[name]) {
+      lines.push(INBOX_HINT[name]);
+      lines.push('');
+    }
+    if (content[name] === null) {
+      lines.push('⚠️ 这个文件读不到或格式写坏了。');
+      lines.push('');
+      continue;
+    }
+    if (!found.length) {
+      lines.push('（没有素材文件）');
+      lines.push('');
+      continue;
+    }
+    lines.push(row(['叫什么', '文件路径', '格式和建议尺寸', '状态']));
+    lines.push(row(['---', '---', '---', '---']));
+    for (const f of found) {
+      const info = CONTENT_INFO[f.key];
+      const title = info ? fill(info[0], f.ctx) : f.key;
+      lines.push(row([title, f.path ? `\`public/${f.path}\`` : '（空）', info?.[1] ?? '—', status(f.path)]));
+    }
+    lines.push('');
+  }
+
+  writeFileSync('docs/ASSETS.md', lines.join('\n'));
+}
+
+// 直接运行这个文件时：生成一次
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await writeAssetsDoc();
+  console.log('已更新 docs/ASSETS.md');
+}

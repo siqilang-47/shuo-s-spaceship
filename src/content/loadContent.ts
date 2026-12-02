@@ -98,6 +98,7 @@ function describe(rule: Rule): string {
       number: '数字（不带引号）',
       boolean: 'true 或 false（不带引号）',
       asset: '素材路径，比如 "assets/photos/01.jpg"',
+      optionalAsset: '素材路径，比如 "assets/audio/bgm.mp3"，还没有就写 ""',
       color: '颜色，比如 "#ffcc00"',
       match: '"any"、一个选项名，或 {"not": [...]}',
     }[rule];
@@ -143,6 +144,10 @@ function check(
       case 'asset':
         if (typeof value !== 'string' || value.trim() === '') wrong();
         else onAsset(value, at);
+        return;
+      case 'optionalAsset':
+        if (typeof value !== 'string') wrong();
+        else if (value.trim() !== '') onAsset(value, at);
         return;
       case 'match': {
         const ok =

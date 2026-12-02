@@ -1,0 +1,182 @@
+# 可替换素材清单
+
+> 这个文件由 `npm run assets:doc` 自动生成（`npm run inbox` 整理收件箱后也会自动更新），**不要手动改**。
+> 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
+> 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
+
+## 一、3D 模型（0 / 19 已换成正式模型）
+
+收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
+格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
+大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。
+
+| 物件 | id | 文件路径 | 能点吗 | 状态 |
+| --- | --- | --- | --- | --- |
+| 书桌 | `desk` | `public/assets/models/desk.glb` | 装饰 | 占位（文件还没放） |
+| 台历 | `calendar` | `public/assets/models/calendar.glb` | 能 | 占位（文件还没放） |
+| 电脑 | `computer` | `public/assets/models/computer.glb` | 能 | 占位（文件还没放） |
+| 双城之战手稿 | `manuscript` | `public/assets/models/manuscript.glb` | 能 | 占位（文件还没放） |
+| 笔 | `pen` | `public/assets/models/pen.glb` | 装饰 | 占位（文件还没放） |
+| 台灯 | `desk-lamp` | `public/assets/models/desk-lamp.glb` | 装饰 | 占位（文件还没放） |
+| 少年新知杂志 | `magazine` | `public/assets/models/magazine.glb` | 装饰 | 占位（文件还没放） |
+| 黑猫水杯 | `mug` | `public/assets/models/mug.glb` | 装饰 | 占位（文件还没放） |
+| 椅子 | `chair` | `public/assets/models/chair.glb` | 装饰 | 占位（文件还没放） |
+| 驾驶舱窗 | `cockpit-window` | `public/assets/models/cockpit-window.glb` | 能 | 占位（文件还没放） |
+| 专辑架 | `album-shelf` | `public/assets/models/album-shelf.glb` | 能 | 占位（文件还没放） |
+| 矮柜 | `record-cabinet` | `public/assets/models/record-cabinet.glb` | 装饰 | 占位（文件还没放） |
+| 黑胶唱片机 | `record-player` | `public/assets/models/record-player.glb` | 能 | 占位（文件还没放） |
+| 小蛙店长 | `frog` | `public/assets/models/frog.glb` | 能 | 占位（文件还没放） |
+| 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 占位（文件还没放） |
+| 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
+| 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 占位（文件还没放） |
+| 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 占位（文件还没放） |
+| 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 占位（文件还没放） |
+
+## 二、物件表面贴的远看图
+
+这些图直接贴在飞船里的物件上。路径写在右边那个 JSON 字段里，换图改 JSON 或者同名覆盖文件。
+
+| 物件 | 贴的图（JSON 字段） | 文件路径 | 状态 |
+| --- | --- | --- | --- |
+| 台历 | `desk.calendar.desk` | `public/assets/textures/calendar-desk.webp` | 正式 |
+| 电脑 | `computer.desktop.wallpaper` | `public/assets/textures/desktop-wallpaper.png` | 正式 |
+| 双城之战手稿 | `desk.manuscript.pages.0` | `public/assets/textures/manuscript-1.webp` | 正式 |
+| 双城之战手稿 | `desk.manuscript.pages.1` | `public/assets/textures/manuscript-2.webp` | 正式 |
+| 双城之战手稿 | `desk.manuscript.pages.2` | `public/assets/textures/manuscript-3.webp` | 正式 |
+| 少年新知杂志 | `desk.magazineCover` | `public/assets/textures/magazine-cover.webp` | 正式 |
+
+## 三、各个 JSON 里的图片、音频、视频
+
+### 电脑（视频、桌面壁纸）（`public/content/computer.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 电脑「影视」视频 | `public/assets/video/clip.mp4` | mp4（H.264），720p，10–20 秒 | 正式 |
+| 视频还没播放时的封面 | `public/assets/video/clip-poster.jpg` | jpg，1280×720 | 正式 |
+| 电脑桌面壁纸（飞船里的屏幕也贴它） | `public/assets/textures/desktop-wallpaper.png` | png / webp，1024×768 | 正式 |
+
+### 结局信件（`public/content/letter.json`）
+
+（没有素材文件）
+
+### 手势烟花（`public/content/fireworks.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 烟花形状「修树六感」 | `public/assets/fireworks/xiushu.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
+| 烟花形状「黑猫」 | `public/assets/fireworks/cat.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
+| 烟花形状「生日蛋糕」 | `public/assets/fireworks/cake.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
+
+### 黑胶买手店专辑（`public/content/albums.json`）
+
+收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 专辑封面「黑猫」 | `public/assets/albums/01-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「黑猫」 | `public/assets/albums/01.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「倒悬之河」 | `public/assets/albums/02-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「倒悬之河」 | `public/assets/albums/02.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「我的小船」 | `public/assets/albums/03-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「我的小船」 | `public/assets/albums/03.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「窃蓝」 | `public/assets/albums/04-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「窃蓝」 | `public/assets/albums/04.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「喜事多甜」 | `public/assets/albums/05-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「喜事多甜」 | `public/assets/albums/05.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「枝夏」 | `public/assets/albums/06-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「枝夏」 | `public/assets/albums/06.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「你听」 | `public/assets/albums/07-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「你听」 | `public/assets/albums/07.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「无恙」 | `public/assets/albums/08-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「无恙」 | `public/assets/albums/08.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「星宿」 | `public/assets/albums/09-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「星宿」 | `public/assets/albums/09.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「愈合」 | `public/assets/albums/10-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「愈合」 | `public/assets/albums/10.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「我与你的距离」 | `public/assets/albums/11-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「我与你的距离」 | `public/assets/albums/11.mp3` | mp3，128kbps | 正式 |
+| 专辑封面「小人间」 | `public/assets/albums/12-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
+| 专辑音频「小人间」 | `public/assets/albums/12.mp3` | mp3，128kbps | 正式 |
+
+### 小蛙店长语音（`public/content/frog.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 小蛙店长语音 1 | `public/assets/audio/frog-1.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
+| 小蛙店长语音 2 | `public/assets/audio/frog-2.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
+| 小蛙店长语音 3 | `public/assets/audio/frog-3.mp3` | mp3，128kbps，几秒钟 | 占位（文件还没放） |
+
+### 照片墙（`public/content/photos.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 照片墙「剧名占位 1」 | `public/assets/photos/01.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
+| 照片墙「剧名占位 2」 | `public/assets/photos/02.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
+| 照片墙「剧名占位 3」 | `public/assets/photos/03.jpg` | jpg / webp，长边 1200 左右 | 占位（文件还没放） |
+
+### 书桌（台历、手稿、杂志封面）（`public/content/desk.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 台历远看图（桌上那本） | `public/assets/textures/calendar-desk.webp` | png 透明底，宽 600 左右 | 正式 |
+| 台历大图（点开后涂鸦） | `public/assets/textures/calendar.webp` | webp / png，长边 1600 左右 | 正式 |
+| 双城之战手稿 第 1 张 | `public/assets/textures/manuscript-1.webp` | webp / jpg，长边 1600 左右 | 正式 |
+| 双城之战手稿 第 2 张 | `public/assets/textures/manuscript-2.webp` | webp / jpg，长边 1600 左右 | 正式 |
+| 双城之战手稿 第 3 张 | `public/assets/textures/manuscript-3.webp` | webp / jpg，长边 1600 左右 | 正式 |
+| 台历涂鸦贴纸 1 | `public/assets/textures/sticker-01-red.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 2 | `public/assets/textures/sticker-02-blue.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 3 | `public/assets/textures/sticker-03-orange.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 4 | `public/assets/textures/sticker-04-green.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 5 | `public/assets/textures/sticker-05-pink.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 6 | `public/assets/textures/sticker-06-cyan.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 7 | `public/assets/textures/sticker-07-purple.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 8 | `public/assets/textures/sticker-1.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 9 | `public/assets/textures/sticker-2.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 10 | `public/assets/textures/sticker-3.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 11 | `public/assets/textures/sticker-4.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 12 | `public/assets/textures/sticker-5.png` | png 透明底，256×256 左右 | 正式 |
+| 台历涂鸦贴纸 13 | `public/assets/textures/sticker-6.png` | png 透明底，256×256 左右 | 正式 |
+| 少年新知杂志封面 | `public/assets/textures/magazine-cover.webp` | webp / jpg，600×600 左右 | 正式 |
+
+### 保险柜（`public/content/safe.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 保险柜里的捐赠证书 | `public/assets/textures/certificate.jpg` | jpg / webp，长边 1600 左右 | 占位（文件还没放） |
+
+### 调酒配方（`public/content/drinks.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 酒「奶娃朔」的图 | `public/assets/textures/drink-01.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「陈明亮」的图 | `public/assets/textures/drink-02.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「1900」的图 | `public/assets/textures/drink-03.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「安」的图 | `public/assets/textures/drink-04.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「范范」的图 | `public/assets/textures/drink-05.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「微岚」的图 | `public/assets/textures/drink-06.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「金发朔」的图 | `public/assets/textures/drink-07.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「马特」的图 | `public/assets/textures/drink-08.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「程勃」的图 | `public/assets/textures/drink-09.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「小六」的图 | `public/assets/textures/drink-10.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「noname」的图 | `public/assets/textures/drink-11.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「黑猫朔」的图 | `public/assets/textures/drink-12.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「吉米」的图 | `public/assets/textures/drink-13.png` | png 透明底，512×512 | 占位（文件还没放） |
+
+### 背景音乐（`public/content/audio.json`）
+
+收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 背景音乐（登船后循环播放） | `public/assets/audio/bgm.mp3` | mp3，128kbps，能首尾相接循环 | 正式 |
+
+### 飞船舱贴图（地板、墙面、天花板、木头、金属）（`public/content/room.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 飞船贴图：地板 | `public/assets/textures/room-floor.webp` | webp，可平铺，2048 以内 | 正式 |
+| 飞船贴图：上半墙（深蓝丝绒） | `public/assets/textures/room-wall-upper.webp` | webp，可平铺，2048 以内 | 正式 |
+| 飞船贴图：下半墙（白色护墙板） | `public/assets/textures/room-wall-lower.webp` | webp，可平铺，2048 以内 | 正式 |
+| 飞船贴图：天花板 | `public/assets/textures/room-ceiling.webp` | webp，可平铺，2048 以内 | 正式 |
+| 飞船贴图：胡桃木（家具） | `public/assets/textures/wood-walnut.webp` | webp，可平铺，2048 以内 | 正式 |
+| 飞船贴图：拉丝银（金属） | `public/assets/textures/metal-brushed.webp` | webp，可平铺，2048 以内 | 正式 |

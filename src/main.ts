@@ -2,24 +2,28 @@ import '@fontsource/gochi-hand/400.css';
 import './style.css';
 import './intro/intro.css';
 import { unlockAudio } from './audio';
-import { loadAllContent } from './content/loadContent';
+import { assetUrl, getContent, loadAllContent } from './content/loadContent';
 import { prefersReducedMotion } from './intro/cover';
 import { maybeSimulateSlowLoad } from './intro/debug';
 import { IntroView, preloadLoadingArt } from './intro/introView';
 import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
+import { attachRecordshop } from './modules/recordshop';
 import { FocusController } from './scene/focus';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
 import { Picker } from './scene/picking';
+import { loadObjectModels } from './scene/models';
 import { loadRoomTextures } from './scene/roomTextures';
 import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
 import { VIEWS } from './scene/views';
+import { startBgm } from './state/sound';
 import { FocusUi } from './ui/focusUi';
 import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
+import { mountSoundToggle } from './ui/soundToggle';
 
 /**
  * 网站入口。整个网站只有三个状态：
@@ -52,12 +56,14 @@ let loadsDone = false;
 const contentReady = loadAllContent();
 // 飞船贴图的路径写在 content/room.json 里，内容读完马上开始下载（同样算进进度条）
 const texturesReady = loadRoomTextures(contentReady);
+// 物件的正式模型（public/assets/models/<id>.glb，没有的就用占位几何体），也算进进度条
+const modelsReady = loadObjectModels();
 void contentReady
   .catch((err) => {
     // 正常情况下不会走到这里；万一走到，也只提示、不白屏
     console.error('[内容配置] 读取内容时出现意外错误：', err);
   })
-  .then(() => texturesReady)
+  .then(() => Promise.all([texturesReady, modelsReady]))
   .finally(() => (contentDone = true));
 
 const intro = new IntroView();
@@ -104,11 +110,29 @@ function enterShip(): void {
   stage.scene = ship.scene;
   views.setContent(ship.viewContent);
   views.place();
+  attachRecordshop(ship.objects, stage.camera); // 唱片架摆专辑、唱片机装唱片和唱臂（歌在任何视角都能继续放）
   labels.build(ship.objects);
   picker = new Picker(stage.camera, ship.objects);
   ui.initViewIndicator(VIEWS.length);
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
+  mountSoundToggle(); // 右上角小喇叭：静音 / 恢复
+  startBackgroundMusic();
+}
+
+/** 登船后放背景音乐（public/content/audio.json 的 bgm；没填就不放），2 秒淡入、循环 */
+function startBackgroundMusic(): void {
+  let bgm: { src?: unknown; volume?: unknown } | undefined;
+  try {
+    bgm = (getContent().audio as { bgm?: typeof bgm } | null)?.bgm;
+  } catch {
+    bgm = undefined;
+  }
+  if (typeof bgm?.src !== 'string' || !bgm.src.trim()) {
+    console.info('[声音] audio.json 里还没有背景音乐（bgm.src 是空的），先不放。');
+    return;
+  }
+  startBgm(assetUrl(bgm.src), typeof bgm.volume === 'number' ? bgm.volume : 0.35);
 }
 
 // 切换视角：屏幕两侧的箭头按钮，或键盘 ← →

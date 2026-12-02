@@ -7,6 +7,7 @@
  *   'number'  数字
  *   'boolean' true / false
  *   'asset'   素材路径（文字），还会检查这个文件是否真的存在
+ *   'optionalAsset'  素材路径，但可以留空 ""（还没有这个素材时），留空时程序跳过它
  *   'color'   颜色，如 "#ffcc00"
  *   'match'   调酒用："any"（任意）、某个选项名、或 {"not": [...]}（排除）
  *   { list: 规则, min? }   列表
@@ -18,6 +19,7 @@ export type Rule =
   | 'number'
   | 'boolean'
   | 'asset'
+  | 'optionalAsset'
   | 'color'
   | 'match'
   | { list: Rule; min?: number }
@@ -78,11 +80,11 @@ export const CONTENT_FILES = {
         albums: {
           list: {
             fields: {
-              title: 'text',
-              'subtitle?': 'text',
-              cover: 'asset',
-              audio: 'asset',
-              spineColor: 'color',
+              title: 'text', // 专辑名（鼠标移到封面上时显示）
+              'subtitle?': 'text', // 副标题，显示在专辑名后面（可以不写）
+              cover: 'asset', // 封面（正方形，建议 512×512）
+              'audio?': 'asset', // 音频 mp3；还没有就不写，放上唱片机会提示「这张还在路上」
+              'spineColor?': 'color', // 唱片架上侧脊的颜色；不写就从封面里自动取一个
             },
           },
         },
@@ -147,6 +149,15 @@ export const CONTENT_FILES = {
           },
           min: 1,
         },
+      },
+    },
+  },
+  audio: {
+    label: '背景音乐',
+    rule: {
+      fields: {
+        // src：背景音乐 mp3（登船后循环播放），还没有就留空 ""；volume：音量 0~1，默认 0.35
+        bgm: { fields: { src: 'optionalAsset', 'volume?': 'number' } },
       },
     },
   },

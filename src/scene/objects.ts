@@ -17,6 +17,8 @@ import { COCKPIT_WINDOW } from './views';
  * rot  可选，旋转角度（度）[绕左右轴, 绕竖直轴, 绕前后轴]，比如躺倒的笔
  * mat  材质（颜色），见下面的 MatId；不写就是白色烤漆
  *
+ * model / scale / offset / rotation：换成正式 3D 模型用的，见 SceneObject 里的说明。
+ *
  * parts 是附加的小零件（椅子腿、酒瓶之类），坐标是“相对于这个物件自己”的：
  *   x、y、out 都从物件自己的位置算起。零件和物件属于同一个东西，点哪里都算点到它。
  */
@@ -87,8 +89,21 @@ export interface Part extends Picture {
 export interface SceneObject extends Picture {
   /** 英文 id，以后点击、存档都用它 */
   id: string;
-  /** 中文名（头顶的小标签显示它） */
+  /** 中文名（头顶的小标签显示它）。收件箱里的模型按「模型-中文名.glb」对应到这个物件 */
   name: string;
+  /**
+   * 正式 3D 模型：public/ 下的 glb 文件，统一是 assets/models/<id>.glb。
+   * 启动时文件在就用模型，不在就用下面写的占位几何体（不会报错）。
+   * 模型会自动缩放到和占位几何体差不多大、底部对齐地面或桌面；点击、发光、推近都和占位时一样。
+   * 只替换看得见的部分：驾驶舱窗的玻璃、照片墙那块看不见的点击范围会保留。
+   */
+  model: string;
+  /** 模型微调①：在自动大小的基础上再放大/缩小几倍（1 = 不调整，1.2 = 大 20%） */
+  scale: number;
+  /** 模型微调②：在自动摆好的位置上再挪多少米 [沿墙左右, 上下, 离墙前后]（[0, 0, 0] = 不调整） */
+  offset: [number, number, number];
+  /** 模型微调③：模型先转多少度再摆放 [绕左右轴, 绕竖直轴, 绕前后轴]（模型躺倒、背对你时改这里） */
+  rotation: [number, number, number];
   wall: WallId;
   /** 能不能点 */
   clickable: boolean;
@@ -121,6 +136,46 @@ export interface SceneObject extends Picture {
   focus?: 'front' | 'top' | 'window';
 }
 
+// 唱盘中心在唱片机机身里的位置（沿墙 x、离机身背面 z），下面的 TURNTABLE 和物件清单共用
+const TURNTABLE_X = -0.06;
+const TURNTABLE_Z = 0.19;
+
+/**
+ * 黑胶唱片机上会动的部分放在哪（recordshop 模块用）。坐标是“唱片机物件自己”的：
+ *   x 沿墙左右，y 从机身底面往上，z 从机身背面往房间里，单位米。
+ */
+export const TURNTABLE = {
+  /** 唱盘中心和唱盘顶面高度；黑胶唱片放在这上面 */
+  platter: { x: TURNTABLE_X, z: TURNTABLE_Z, top: 0.112 },
+  /** 黑胶唱片半径；中间封面标签的半径 */
+  discRadius: 0.148,
+  labelRadius: 0.052,
+  /** 唱针落在离唱片中心多远的地方 */
+  grooveRadius: 0.12,
+  /** 唱臂转轴位置、高度和长度 */
+  pivot: { x: 0.18, z: 0.08, top: 0.13 },
+  armLength: 0.25,
+  /** 机身的大小（拖专辑时判断“放到唱片机上了没有”用） */
+  body: { w: 0.5, h: 0.1, d: 0.38 },
+};
+
+/**
+ * 专辑架上放专辑的那一层（recordshop 模块用），坐标是“专辑架物件自己”的：
+ *   floor 这一层的底面高度；height 专辑高度；innerWidth 两块侧板之间的宽度；
+ *   back 专辑背面离架子背面多远；depth 专辑的“深度”（从侧脊到最里面）。
+ *   height 和 depth 要一样大：专辑转过来展示封面时，封面是正方形；
+ *   maxThickness 每张专辑侧脊最厚多少（专辑多了会自动变薄，都排得下）；gap 专辑之间的缝。
+ */
+export const ALBUM_SHELF = {
+  floor: 0.88,
+  height: 0.31,
+  innerWidth: 0.82,
+  back: 0.02,
+  depth: 0.31,
+  maxThickness: 0.05,
+  gap: 0.004,
+};
+
 // 书桌桌面高度，桌上的东西都放在这个高度
 const DESK_TOP = 0.75;
 
@@ -129,6 +184,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'desk',
     name: '书桌',
+    model: 'assets/models/desk.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'box', // 桌面
@@ -148,6 +207,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'calendar',
     name: '台历',
+    model: 'assets/models/calendar.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: true,
     module: 'desk',
@@ -164,6 +227,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'computer',
     name: '电脑',
+    model: 'assets/models/computer.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: true,
     module: 'computer',
@@ -196,6 +263,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'manuscript',
     name: '双城之战手稿',
+    model: 'assets/models/manuscript.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: true,
     module: 'desk',
@@ -239,6 +310,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'pen',
     name: '笔',
+    model: 'assets/models/pen.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'cylinder', // 躺着的笔
@@ -252,6 +327,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'desk-lamp',
     name: '台灯',
+    model: 'assets/models/desk-lamp.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'cylinder', // 底座
@@ -272,6 +351,10 @@ export const OBJECTS: SceneObject[] = [
     // 从上到下黄、粉、蓝、绿。封面接近正方形，所以每本都是 0.21 × 0.207 米（封面那本按图片比例自动算）
     id: 'magazine',
     name: '少年新知杂志',
+    model: 'assets/models/magazine.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'box', // 最下面一本（绿）
@@ -303,6 +386,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'mug',
     name: '黑猫水杯',
+    model: 'assets/models/mug.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'cylinder',
@@ -315,6 +402,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'chair',
     name: '椅子',
+    model: 'assets/models/chair.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: false,
     shape: 'box', // 坐垫，一半塞在桌子下面；靠背在桌沿外面一点，不会插进桌面
@@ -335,6 +426,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'cockpit-window',
     name: '驾驶舱窗',
+    model: 'assets/models/cockpit-window.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'front',
     clickable: true,
     module: 'fireworks',
@@ -348,60 +443,120 @@ export const OBJECTS: SceneObject[] = [
 
   // ================================================================ 左墙
   {
+    // 专辑架：三层开放式胡桃木架子（换正式模型时，最上面一层要空着，专辑由程序摆上去）。专辑本身（竖着一排、侧脊朝外）不写在这里，
+    // 由 recordshop 模块按 albums.json 的顺序摆到最上面一层（尺寸见文件前面的 ALBUM_SHELF）。
+    // 点它：镜头把专辑架和旁边的唱片机一起框进画面。
     id: 'album-shelf',
     name: '专辑架',
+    model: 'assets/models/album-shelf.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'left',
     clickable: true,
     module: 'recordshop',
-    shape: 'box',
+    shape: 'box', // 最下面的底座
     mat: 'walnut',
-    x: -1.75,
+    x: -1.55,
     y: 0,
     out: 0,
-    size: { w: 1.0, h: 1.7, d: 0.35 },
+    size: { w: 0.9, h: 0.06, d: 0.34 },
     parts: [
-      ...[0.42, 0.84, 1.26].map((y) => ({
+      { shape: 'box', x: -0.4325, y: 0, out: 0, size: { w: 0.035, h: 1.3, d: 0.34 }, mat: 'walnut' }, // 左侧板
+      { shape: 'box', x: 0.4325, y: 0, out: 0, size: { w: 0.035, h: 1.3, d: 0.34 }, mat: 'walnut' }, // 右侧板
+      { shape: 'box', x: 0, y: 0.06, out: 0, size: { w: 0.83, h: 1.24, d: 0.015 }, mat: 'walnut' }, // 背板
+      { shape: 'box', x: 0, y: 0.44, out: 0, size: { w: 0.83, h: 0.03, d: 0.33 }, mat: 'walnut' }, // 中间隔板
+      { shape: 'box', x: 0, y: 0.85, out: 0, size: { w: 0.83, h: 0.03, d: 0.33 }, mat: 'walnut' }, // 上层隔板（专辑放在这上面）
+      { shape: 'box', x: 0, y: 1.27, out: 0, size: { w: 0.9, h: 0.03, d: 0.34 }, mat: 'walnut' }, // 顶板
+      // 中层：一叠平放的唱片（装饰）+ 白色小花盆
+      ...(['navy', 'white', 'navy', 'silver'] as const).map((mat, i) => ({
         shape: 'box' as const,
-        x: 0,
-        y,
-        out: 0.35,
-        size: { w: 0.96, h: 0.03, d: 0.02 },
-        mat: 'silver' as const,
+        x: -0.2 + (i % 2) * 0.008,
+        y: 0.47 + i * 0.022,
+        out: 0.02,
+        size: { w: 0.32, h: 0.02, d: 0.3 },
+        mat,
+        rot: [0, i % 2 ? 3 : -2, 0] as [number, number, number],
       })),
-      // 一排排专辑的侧面（深蓝 / 白交替）
-      ...[0.04, 0.46, 0.88].flatMap((y) =>
-        [-0.3, -0.1, 0.1, 0.3].map((x, i) => ({
-          shape: 'box' as const,
-          x,
-          y,
-          out: 0.36,
-          size: { w: 0.17, h: 0.34, d: 0.012 },
-          mat: (i % 2 ? 'white' : 'navy') as MatId,
-        })),
-      ),
+      { shape: 'cylinder', x: 0.24, y: 0.47, out: 0.1, size: { w: 0.12, h: 0.12, d: 0.12 }, mat: 'white' }, // 花盆
+      { shape: 'cylinder', x: 0.24, y: 0.59, out: 0.09, size: { w: 0.14, h: 0.12, d: 0.14 }, mat: 'plant' }, // 绿植
+      // 下层：另一叠平放的唱片（装饰）
+      ...(['white', 'navy', 'white'] as const).map((mat, i) => ({
+        shape: 'box' as const,
+        x: 0.15 - (i % 2) * 0.01,
+        y: 0.06 + i * 0.022,
+        out: 0.02,
+        size: { w: 0.32, h: 0.02, d: 0.3 },
+        mat,
+        rot: [0, i % 2 ? -4 : 2, 0] as [number, number, number],
+      })),
     ],
   },
   {
+    // 唱片机下面的胡桃木矮柜（只是家具，不能点；和唱片机分开，点唱片机时镜头只推近唱片机）
+    id: 'record-cabinet',
+    name: '矮柜',
+    model: 'assets/models/record-cabinet.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    wall: 'left',
+    clickable: false,
+    shape: 'box',
+    mat: 'walnut',
+    x: -0.4,
+    y: 0,
+    out: 0,
+    size: { w: 0.9, h: 0.6, d: 0.45 },
+    parts: [
+      { shape: 'box', x: 0, y: 0.6, out: 0, size: { w: 0.92, h: 0.02, d: 0.47 }, mat: 'walnut' }, // 柜面
+      { shape: 'box', x: -0.2, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' }, // 柜门把手
+      { shape: 'box', x: 0.2, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' },
+      { shape: 'box', x: 0, y: 0.58, out: 0.45, size: { w: 0.9, h: 0.008, d: 0.004 }, mat: 'silver' }, // 柜面银边
+    ],
+  },
+  {
+    // 黑胶唱片机：白色机身，放在上面的矮柜上。
+    // 会动的部分（黑胶唱片、中间贴封面的标签、唱臂）由 recordshop 模块按文件前面 TURNTABLE 的位置加上去。
+    // 所以换正式模型时，模型里只要机身，不要带唱片和唱臂。
     id: 'record-player',
     name: '黑胶唱片机',
+    model: 'assets/models/record-player.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'left',
     clickable: true,
     module: 'recordshop',
-    shape: 'box', // 唱片机机身，放在矮柜上
+    shape: 'box', // 唱片机机身
     mat: 'white',
     x: -0.4,
     y: 0.62,
     out: 0.04,
-    size: { w: 0.46, h: 0.12, d: 0.36 },
+    size: { w: 0.5, h: 0.1, d: 0.38 },
     parts: [
-      { shape: 'box', x: 0, y: -0.62, out: -0.04, size: { w: 0.7, h: 0.62, d: 0.45 }, mat: 'walnut' }, // 矮柜
-      { shape: 'cylinder', x: -0.04, y: 0.12, out: 0.04, size: { w: 0.3, h: 0.015, d: 0.3 }, mat: 'black' }, // 唱盘
-      { shape: 'box', x: 0.17, y: 0.12, out: 0.06, size: { w: 0.02, h: 0.03, d: 0.2 }, mat: 'silver' }, // 唱臂
+      // 唱盘底座（银色）：黑胶唱片放在它上面
+      {
+        shape: 'cylinder',
+        x: TURNTABLE_X,
+        y: 0.1,
+        out: TURNTABLE_Z - 0.16,
+        size: { w: 0.32, h: 0.012, d: 0.32 },
+        mat: 'silver',
+      },
+      // 唱臂底座
+      { shape: 'cylinder', x: 0.18, y: 0.1, out: 0.08 - 0.025, size: { w: 0.05, h: 0.03, d: 0.05 }, mat: 'silver' },
+      // 转速旋钮
+      { shape: 'cylinder', x: 0.19, y: 0.1, out: 0.3, size: { w: 0.045, h: 0.014, d: 0.045 }, mat: 'silver' },
     ],
   },
   {
     id: 'frog',
     name: '小蛙店长',
+    model: 'assets/models/frog.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'left',
     clickable: true,
     module: 'recordshop',
@@ -421,6 +576,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'mailbox',
     name: '信件和信箱',
+    model: 'assets/models/mailbox.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'left',
     clickable: false,
     shape: 'box', // 挂在墙上的信箱
@@ -439,6 +598,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'photo-wall',
     name: '照片墙',
+    model: 'assets/models/photo-wall.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'back',
     clickable: true,
     module: 'photowall',
@@ -477,6 +640,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'cat',
     name: '黑猫和猫粮盆',
+    model: 'assets/models/cat.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'back',
     clickable: true,
     module: 'cat',
@@ -496,6 +663,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'safe',
     name: '保险柜',
+    model: 'assets/models/safe.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'back',
     clickable: true,
     module: 'cat',
@@ -515,6 +686,10 @@ export const OBJECTS: SceneObject[] = [
   {
     id: 'bar',
     name: '吧台',
+    model: 'assets/models/bar.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
     wall: 'right',
     clickable: true,
     module: 'bar',

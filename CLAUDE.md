@@ -22,7 +22,7 @@ src/
   scene/             three.js：舞台、星空、视差、加载管理器、飞船场景
   modules/           8 个交互模块，每个一个文件夹：
                      desk computer game fireworks recordshop cat photowall bar
-  state/             localStorage 存档
+  state/             localStorage 存档、声音管家 sound.ts
   ui/                界面层（开场、进度条、按钮、聚焦态遮罩等）
 public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
@@ -30,6 +30,8 @@ public/
 docs/PRD.md          需求文档（PDF）
 docs/PRD-更正.md     PRD 的更正（和 PDF 冲突时以它为准）
 docs/STYLE.md        风格说明（外观一律以它为准）
+docs/ASSETS.md       可替换素材清单（自动生成：npm run assets:doc）
+scripts/inbox.mjs    整理收件箱（npm run inbox）
 docs/style/          概念图（参考用）
 ```
 
@@ -41,6 +43,18 @@ docs/style/          概念图（参考用）
 - **所有和外观有关的修改（颜色、材质、灯光、舱体造型、装饰、界面样式）都以 `docs/STYLE.md` 为准**；参考概念图在 `docs/style/`（只作参考，不放进网站）。
 - **每次只改当前任务相关的文件**，不顺手改别的模块。
 - 改完运行 `npm run build` 确认没有报错。
+- **所有声音都走声音管家 `src/state/sound.ts`**（背景音乐、唱片/视频这类音乐、短音效、静音开关），不要自己 `new Audio()` 直接播。
+- **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
+
+## 整理收件箱（用户说“整理收件箱”时）
+用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
+1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：
+   - `数字-专辑名.jpg/png` + `数字-专辑名.mp3` → 专辑封面（512×512 webp）和音频（128kbps mp3），写进 `albums.json`
+   - `背景音乐.mp3` → `assets/audio/bgm.mp3`（128kbps），写进 `audio.json`
+   - `模型-物件名.glb` → 按 `objects.ts` 里的中文 `name` 找到 id，压缩（meshopt + webp 贴图）后放到 `assets/models/<id>.glb`
+2. 脚本最后列出的“没有自动规则”的文件，按文件名判断用途手动处理（转格式、压缩、改对应 JSON），已经处理过的跳过。
+3. **每次整理完都要更新 `docs/ASSETS.md`**（可替换素材清单）：`npm run inbox` 会自动更新；手动处理过文件或改过 JSON 后，再运行一次 `npm run assets:doc`。这个文件是生成的，不要手改；要改表的内容就改 `scripts/assets-doc.mjs`。
+4. 告诉用户每个文件转换前后的大小，以及 ASSETS.md 里状态有变化的条目。
 
 ## 和用户沟通
 - **用户是编程新手，所有解释都用中文大白话**，少用术语；必须用术语时顺带解释一句。
