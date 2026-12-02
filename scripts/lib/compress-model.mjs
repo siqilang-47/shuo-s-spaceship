@@ -5,7 +5,11 @@
  *   - 贴图转成 webp，最大 1024×1024
  *   - 网格用 meshopt 压缩（网页里的 three.js 自带解压，不需要额外文件）
  *   - 保住每个部件的原点（唱臂转轴、柜门门轴、猫脖子……），见下面 keepPivots
+ *   - 用 Draco 压过的模型也能读：读进来先解开，最后统一换成 meshopt（网页只认 meshopt）
  */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
@@ -14,8 +18,14 @@ import sharp from 'sharp';
 
 export async function compressModel(src, out) {
   await MeshoptEncoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'draco3d.decoder': await dracoDecoder() });
   const doc = await io.read(src);
+  // 读进来时 Draco 已经解开了；去掉这个扩展，写出去时就不会再用 Draco 压
+  for (const ext of doc.getRoot().listExtensionsUsed()) {
+    if (ext.extensionName === 'KHR_draco_mesh_compression') ext.dispose();
+  }
   await doc.transform(
     dedup(),
     prune({ keepAttributes: true }),
@@ -42,4 +52,16 @@ function keepPivots() {
       node.setMesh(null).addChild(child);
     }
   };
+}
+
+/** Draco 解码器：用 three.js 自带的那一份（纯 JS 版，不用另外安装） */
+let draco = null;
+async function dracoDecoder() {
+  if (!draco) {
+    const file = createRequire(import.meta.url).resolve('three/examples/jsm/libs/draco/gltf/draco_decoder.js');
+    const mod = { exports: {} };
+    vm.runInNewContext(readFileSync(file, 'utf8'), { module: mod, exports: mod.exports, console, WebAssembly, setTimeout, clearTimeout, performance, TextDecoder });
+    draco = await mod.exports();
+  }
+  return draco;
 }

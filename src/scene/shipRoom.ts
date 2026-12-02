@@ -91,7 +91,8 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   scene.environmentIntensity = LIGHTS.environment;
   pmrem.dispose();
 
-  // 有房间壳模型（模型-房间.glb）就用它；没有就用代码画的房间
+  // 有房间壳模型（模型-房间.glb）就用它，连同模型里自带的装饰（窗上星星串灯、墙上四角星、
+  // 穹顶星座、圆地毯）；没有就全部用代码画
   const shell = roomModel();
   if (shell) {
     addRoomShell(scene, shell);
@@ -99,11 +100,11 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
     buildShell(scene);
     buildCockpitWindow(scene);
     for (const p of PORTHOLES) buildPorthole(scene, p);
+    buildStringLights(scene);
+    buildWallStars(scene);
+    buildConstellations(scene);
+    buildRug(scene);
   }
-  buildStringLights(scene);
-  buildWallStars(scene);
-  buildConstellations(scene);
-  buildRug(scene);
   const stars = buildStarfield(scene);
   const objects = buildObjects(scene);
   addLights(scene, objects);
