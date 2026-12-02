@@ -4,7 +4,7 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（0 / 20 已换成正式模型）
+## 一、3D 模型（0 / 21 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
@@ -30,6 +30,7 @@
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 占位（文件还没放） |
 | 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
 | 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 占位（文件还没放） |
+| 猫窝 | `cat-bed` | `public/assets/models/cat-bed.glb` | 装饰 | 占位（文件还没放） |
 | 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 占位（文件还没放） |
 | 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 占位（文件还没放） |
 
@@ -139,11 +140,13 @@
 | 台历涂鸦贴纸 13 | `public/assets/textures/sticker-6.png` | png 透明底，256×256 左右 | 正式 |
 | 少年新知杂志封面 | `public/assets/textures/magazine-cover.webp` | webp / jpg，600×600 左右 | 正式 |
 
-### 保险柜（`public/content/safe.json`）
+### 黑猫和保险柜（密码、证书、提示、音效）（`public/content/safe.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 保险柜里的捐赠证书 | `public/assets/textures/certificate.jpg` | jpg / webp，长边 1600 左右 | 占位（文件还没放） |
+| 保险柜里的捐赠证书 | `public/assets/textures/certificate.webp` | jpg / webp，长边 1600 左右 | 正式 |
+| 摸黑猫时的呼噜声（留空 = 代码生成） | （空） | mp3，1–2 秒 | 占位（还没填） |
+| 密码盘按键的「嗒」声（留空 = 代码生成） | （空） | mp3，很短 | 占位（还没填） |
 
 ### 调酒配方（`public/content/drinks.json`）
 

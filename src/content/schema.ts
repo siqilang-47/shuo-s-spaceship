@@ -129,11 +129,14 @@ export const CONTENT_FILES = {
     },
   },
   safe: {
-    label: '保险柜',
+    label: '黑猫和保险柜（密码、证书、提示、音效）',
     rule: {
       fields: {
         code: { pattern: /^\d{4}$/, desc: '4 位数字，要带引号，比如 "1211"' },
-        certificate: 'asset',
+        certificate: 'asset', // 密码对了以后显示的证书大图
+        'hint?': 'text', // 输错 3 次后，密码盘下面出现的小提示
+        // 音效：留空 "" 就用代码现场生成的声音；以后有真的录音，填上路径就换成录音
+        'sounds?': { fields: { 'purr?': 'optionalAsset', 'click?': 'optionalAsset' } },
       },
     },
   },

@@ -1,0 +1,240 @@
+/* 黑猫角：头上飘的爱心、保险柜密码盘、证书大图。颜色按 docs/STYLE.md（深海军蓝 + 拉丝银 + 冷白） */
+
+/* ---------------------------------------------- 摸猫时的小爱心 */
+
+.cat-heart {
+  position: fixed;
+  z-index: 15;
+  width: var(--size, 18px);
+  height: var(--size, 18px);
+  margin: calc(var(--size, 18px) / -2) 0 0 calc(var(--size, 18px) / -2);
+  pointer-events: none;
+  opacity: 0;
+  animation: cat-heart 1.9s ease-out forwards;
+}
+
+.cat-heart svg {
+  width: 100%;
+  height: 100%;
+  fill: #f4f5f7;
+  filter: drop-shadow(0 2px 4px rgba(5, 6, 11, 0.35));
+}
+
+@keyframes cat-heart {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(var(--drift) * 0.2), -14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -90px) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-heart {
+    animation-duration: 1.2s;
+  }
+}
+
+/* ---------------------------------------------- 保险柜密码盘 */
+
+.safe-pad {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(300px, calc(100vw - 40px));
+  padding: 22px 22px 18px;
+  border: 1px solid rgba(184, 190, 200, 0.55);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(31, 49, 104, 0.96), rgba(18, 32, 74, 0.97));
+  box-shadow:
+    inset 0 1px 0 rgba(244, 245, 247, 0.15),
+    0 18px 40px rgba(5, 6, 11, 0.55);
+  color: #f4f5f7;
+  animation: safe-in 0.35s ease-out both;
+  transition: opacity 0.35s ease;
+}
+
+@keyframes safe-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+.safe-pad.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.safe-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.safe-slot {
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(184, 190, 200, 0.6);
+  border-radius: 10px;
+  background: #0b1430;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.safe-slot.is-filled {
+  border-color: #b8bec8;
+}
+
+/* 错了：左右抖一下，数字格闪红 */
+.safe-pad.is-wrong {
+  animation: safe-shake 0.45s ease-in-out;
+}
+
+.safe-pad.is-wrong .safe-slot {
+  border-color: #e0525b;
+  background: rgba(224, 82, 91, 0.28);
+  color: #ffd9dc;
+}
+
+@keyframes safe-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-10px);
+  }
+  40% {
+    transform: translateX(9px);
+  }
+  60% {
+    transform: translateX(-6px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* 对了：数字格亮一下天蓝 */
+.safe-pad.is-right .safe-slot {
+  border-color: #6fb4f2;
+  background: rgba(111, 180, 242, 0.25);
+}
+
+.safe-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.safe-key {
+  height: 52px;
+  aspect-ratio: 1;
+  justify-self: center;
+  border: 1px solid rgba(244, 245, 247, 0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e6e9ee, #b8bec8 55%, #959ba6);
+  color: #12204a;
+  font: inherit;
+  font-size: 21px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    0 3px 0 #6f7581,
+    0 5px 10px rgba(5, 6, 11, 0.4);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+
+.safe-key:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 0 0 #6f7581,
+    0 2px 4px rgba(5, 6, 11, 0.4);
+}
+
+.safe-key:focus-visible {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 3px;
+}
+
+.safe-key-back svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.safe-hint {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  color: rgba(244, 245, 247, 0.82);
+  animation: safe-in 0.4s ease-out both;
+}
+
+.safe-hint[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------- 证书大图 */
+
+.safe-cert {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(70px, env(safe-area-inset-top)) 20px max(30px, env(safe-area-inset-bottom));
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.safe-cert.on {
+  opacity: 1;
+}
+
+.safe-cert img {
+  max-width: min(92vw, 640px);
+  /* 上面留出「返回飞船」按钮的位置，整张证书都在屏幕里 */
+  max-height: calc(100vh - max(70px, env(safe-area-inset-top)) - max(30px, env(safe-area-inset-bottom)));
+  max-height: calc(100dvh - max(70px, env(safe-area-inset-top)) - max(30px, env(safe-area-inset-bottom)));
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(5, 6, 11, 0.6);
+  scale: 0.94;
+  transition: scale 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.safe-cert.on img {
+  scale: 1;
+}
+
+.safe-cert-missing {
+  padding: 16px 26px;
+  border-radius: 16px;
+  background: rgba(18, 32, 74, 0.85);
+  color: #f4f5f7;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}

@@ -8,6 +8,7 @@ import { maybeSimulateSlowLoad } from './intro/debug';
 import { IntroView, preloadLoadingArt } from './intro/introView';
 import { WINDOW_ZOOM } from './intro/layout';
 import { LoadingView } from './intro/loadingView';
+import { attachCat } from './modules/cat';
 import { attachRecordshop } from './modules/recordshop';
 import { OBJECT_MODULES } from './modules/registry';
 import { FocusController } from './scene/focus';
@@ -112,6 +113,7 @@ function enterShip(): void {
   views.setContent(ship.viewContent);
   views.place();
   attachRecordshop(ship.objects, stage.camera); // 唱片架摆专辑、唱片机装唱片和唱臂（歌在任何视角都能继续放）
+  attachCat(ship.objects, stage.camera); // 拼出黑猫、给保险柜装上柜门
   labels.build(ship.objects);
   picker = new Picker(stage.camera, ship.objects);
   ui.initViewIndicator(VIEWS.length);

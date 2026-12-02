@@ -177,6 +177,19 @@ export const FROG_SPEAKER = {
 };
 
 /**
+ * 保险柜（cat 模块按它装柜门、放纸卷），坐标是“保险柜物件自己”的，单位米：
+ *   w 宽、h 高（柜身，不算脚）、d 深；panel 板子厚度；feet 小脚的高度；door 柜门厚度
+ */
+export const SAFE = {
+  w: 0.5,
+  h: 0.52,
+  d: 0.44,
+  panel: 0.035,
+  feet: 0.05,
+  door: 0.045,
+};
+
+/**
  * 专辑架上放专辑的那一层（recordshop 模块用），坐标是“专辑架物件自己”的：
  *   floor 这一层的底面高度；height 专辑高度；innerWidth 两块侧板之间的宽度；
  *   back 专辑背面离架子背面多远；depth 专辑的“深度”（从侧脊到最里面）。
@@ -691,6 +704,10 @@ export const OBJECTS: SceneObject[] = [
     ]),
   },
   {
+    // 黑猫和猫粮盆：这里写的是白色猫碗和碗里的猫粮。黑猫本身由 cat 模块用几何体拼出来放在碗后面
+    // （它要低头吃猫粮、摇尾巴、被摸时抬头眯眼，所以不写在这里）。
+    // 点它不推镜头（noFocus）：猫原地抬头、眯眼、冒爱心、打呼噜。
+    // 换正式模型时：模型会替换猫碗，并且不再拼几何体小猫（模型里自己带猫）。
     id: 'cat',
     name: '黑猫和猫粮盆',
     model: 'assets/models/cat.glb',
@@ -700,20 +717,63 @@ export const OBJECTS: SceneObject[] = [
     wall: 'back',
     clickable: true,
     module: 'cat',
-    shape: 'cylinder', // 坐着的猫身子
-    mat: 'black',
-    x: 0.75,
+    noFocus: true,
+    shape: 'cylinder', // 白色猫碗
+    mat: 'white',
+    x: 0.65,
     y: 0,
-    out: 0.25,
-    size: { w: 0.24, h: 0.3, d: 0.24 },
+    out: 0.62, // 猫趴在碗后面、身子朝墙那边伸，所以碗离墙远一点
+    size: { w: 0.24, h: 0.07, d: 0.24 },
     parts: [
-      { shape: 'box', x: 0, y: 0.3, out: 0.03, size: { w: 0.18, h: 0.15, d: 0.16 }, mat: 'black' }, // 头
-      { shape: 'box', x: -0.06, y: 0.45, out: 0.08, size: { w: 0.04, h: 0.06, d: 0.03 }, mat: 'black' }, // 耳朵
-      { shape: 'box', x: 0.06, y: 0.45, out: 0.08, size: { w: 0.04, h: 0.06, d: 0.03 }, mat: 'black' },
-      { shape: 'cylinder', x: 0.32, y: 0, out: 0.06, size: { w: 0.2, h: 0.06, d: 0.2 }, mat: 'white' }, // 猫粮盆
+      { shape: 'cylinder', x: 0, y: 0.07, out: 0.025, size: { w: 0.19, h: 0.003, d: 0.19 }, mat: 'navy' }, // 碗里面（看起来是凹下去的）
+      // 几颗猫粮
+      ...(
+        [
+          [-0.036, 0.03, 10],
+          [0.018, 0.06, -20],
+          [0.048, 0.11, 35],
+          [-0.024, 0.12, 60],
+          [0.0, 0.09, 5],
+          [-0.054, 0.08, -40],
+          [0.036, 0.045, 80],
+          [0.012, 0.14, 15],
+        ] as const
+      ).map(([x, out, r]) => ({
+        shape: 'box' as const,
+        x,
+        y: 0.072,
+        out,
+        size: { w: 0.02, h: 0.012, d: 0.016 },
+        rot: [0, r, 0] as [number, number, number],
+        mat: 'walnut' as const,
+      })),
     ],
   },
   {
+    // 装饰：猫碗旁边的圆形猫窝（白色外圈 + 深蓝丝绒软垫 + 银色细边）
+    id: 'cat-bed',
+    name: '猫窝',
+    model: 'assets/models/cat-bed.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    wall: 'back',
+    clickable: false,
+    shape: 'cylinder', // 白色外圈
+    mat: 'white',
+    x: 1.18,
+    y: 0,
+    out: 0.12,
+    size: { w: 0.5, h: 0.1, d: 0.5 },
+    parts: [
+      { shape: 'cylinder', x: 0, y: 0.1, out: 0.002, size: { w: 0.496, h: 0.008, d: 0.496 }, mat: 'silver' }, // 银色细边
+      { shape: 'cylinder', x: 0, y: 0.06, out: 0.05, size: { w: 0.4, h: 0.05, d: 0.4 }, mat: 'navy' }, // 丝绒软垫
+    ],
+  },
+  {
+    // 保险柜：矮墩墩的复古保险柜，深海军蓝烤漆，四只银色小脚，前面是空的。
+    // 柜门（带银色转盘和把手，能单独转开）和里面卷起来的纸由 cat 模块按 SAFE 的尺寸加上去。
+    // 换正式模型时：模型只做柜身，不要带柜门。
     id: 'safe',
     name: '保险柜',
     model: 'assets/models/safe.glb',
@@ -723,15 +783,31 @@ export const OBJECTS: SceneObject[] = [
     wall: 'back',
     clickable: true,
     module: 'cat',
-    shape: 'box',
+    shape: 'box', // 底板
     mat: 'navy',
     x: 1.9,
-    y: 0,
+    y: SAFE.feet,
     out: 0,
-    size: { w: 0.5, h: 0.62, d: 0.48 },
+    size: { w: SAFE.w, h: SAFE.panel, d: SAFE.d },
     parts: [
-      { shape: 'cylinder', x: 0.08, y: 0.28, out: 0.48, size: { w: 0.12, h: 0.03, d: 0.12 }, rot: [90, 0, 0], mat: 'silver' }, // 转盘
-      { shape: 'box', x: -0.14, y: 0.28, out: 0.48, size: { w: 0.03, h: 0.12, d: 0.03 }, mat: 'silver' }, // 把手
+      { shape: 'box', x: 0, y: 0, out: 0, size: { w: SAFE.w, h: SAFE.h, d: SAFE.panel }, mat: 'navy' }, // 背板
+      { shape: 'box', x: -(SAFE.w - SAFE.panel) / 2, y: 0, out: 0, size: { w: SAFE.panel, h: SAFE.h, d: SAFE.d }, mat: 'navy' }, // 左
+      { shape: 'box', x: (SAFE.w - SAFE.panel) / 2, y: 0, out: 0, size: { w: SAFE.panel, h: SAFE.h, d: SAFE.d }, mat: 'navy' }, // 右
+      { shape: 'box', x: 0, y: SAFE.h - SAFE.panel, out: 0, size: { w: SAFE.w, h: SAFE.panel, d: SAFE.d }, mat: 'navy' }, // 顶
+      { shape: 'box', x: 0, y: SAFE.h, out: -0.01, size: { w: SAFE.w + 0.03, h: 0.025, d: SAFE.d + 0.02 }, mat: 'navy' }, // 顶上的盖沿
+      { shape: 'box', x: 0, y: SAFE.h + 0.025, out: SAFE.d + 0.009, size: { w: SAFE.w + 0.03, h: 0.006, d: 0.002 }, mat: 'silver' }, // 盖沿银线
+      { shape: 'box', x: 0, y: SAFE.panel, out: SAFE.panel, size: { w: SAFE.w - SAFE.panel * 2, h: 0.004, d: SAFE.d - SAFE.panel }, mat: 'walnut' }, // 柜子里的木底
+      // 四只银色小脚
+      ...([-1, 1] as const).flatMap((sx) =>
+        ([0.05, SAFE.d - 0.09] as const).map((out) => ({
+          shape: 'cylinder' as const,
+          x: sx * (SAFE.w / 2 - 0.06),
+          y: -SAFE.feet,
+          out,
+          size: { w: 0.04, h: SAFE.feet, d: 0.04 },
+          mat: 'silver' as const,
+        })),
+      ),
     ],
   },
 

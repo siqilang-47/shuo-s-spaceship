@@ -34,6 +34,8 @@ const CONTENT_INFO = {
   'desk.stickers[]': ['台历涂鸦贴纸 {n}', 'png 透明底，256×256 左右'],
   'desk.magazineCover': ['少年新知杂志封面', 'webp / jpg，600×600 左右'],
   'safe.certificate': ['保险柜里的捐赠证书', 'jpg / webp，长边 1600 左右'],
+  'safe.sounds.purr': ['摸黑猫时的呼噜声（留空 = 代码生成）', 'mp3，1–2 秒'],
+  'safe.sounds.click': ['密码盘按键的「嗒」声（留空 = 代码生成）', 'mp3，很短'],
   'drinks.recipes[].image': ['酒「{name}」的图', 'png 透明底，512×512'],
   'room.textures.floor.image': ['飞船贴图：地板', 'webp，可平铺，2048 以内'],
   'room.textures.wallUpper.image': ['飞船贴图：上半墙（深蓝丝绒）', 'webp，可平铺，2048 以内'],
