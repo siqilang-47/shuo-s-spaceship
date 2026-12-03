@@ -62,7 +62,7 @@ export class FocusUi {
   showHover(name: string, x: number, y: number): void {
     this.stageEl.style.cursor = 'pointer';
     this.hoverName.textContent = name;
-    this.hoverName.hidden = false;
+    this.hoverName.hidden = !name; // 名字为空：只变小手（隐藏彩蛋）
     this.hoverName.style.transform = `translate(${x + 16}px, ${y + 14}px)`;
   }
 

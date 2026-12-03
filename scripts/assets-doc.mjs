@@ -49,6 +49,9 @@ const CONTENT_INFO = {
   'story.phoneAudio': ['黑化剧情解法 2：红色电话里的《声入人心》自我介绍（只放声音）', 'mp3，128kbps'],
   'story.sfx.alarm': ['黑化剧情：警报音（空着就用代码合成的警笛）', 'mp3，128kbps，4 秒左右'],
   'story.sfx.ring': ['黑化剧情：电话铃声（空着就用代码合成的铃声）', 'mp3，128kbps，2 秒左右一声'],
+  'easter.porthole.image': ['舷窗彩蛋：传送门漩涡图（放了就用它代替代码画的漩涡，会慢慢转）', 'png，正方形 1024×1024，圆形画面放正中，四周黑色或透明'],
+  'easter.porthole.video': ['舷窗彩蛋：传送门漩涡视频（放了就优先用它，静音循环）', 'mp4（H.264），正方形 720×720，几秒钟能首尾相接'],
+  'easter.porthole.sound': ['舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」）', 'mp3，128kbps，2 秒左右'],
   'story.cutscene.video': ['黑化剧情解法 1：过场动画（空着就用代码画的像素过场）', 'mp4（H.264）或 gif，15–20 秒'],
 };
 
@@ -58,6 +61,9 @@ const INBOX_HINT = {
   albums:
     '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。\n\n' +
     '**专辑柜上的 12 张封面**：专辑柜模型里的 `album_01_cover`…`album_12_cover` 依次贴 albums.json **前 12 张**专辑的封面。换封面 = 换下面对应的封面文件（或者改 `cover` 路径）；想换柜子上的顺序，就调整 albums.json 里专辑的先后。',
+  easter:
+    '左墙舷窗的隐藏彩蛋：点一下变成绿色漩涡传送门。下面三个文件放进 `public/assets/easter/`（文件名一字不差）就会自动用上，不放就用代码画的漩涡和合成的音效；' +
+    '持续时间、颜色、光晕和绿光亮度改 `public/content/easter.json`。',
   frog: '**换小蛙图**：把新的精灵图放到下面 `sprite` 的路径（同名覆盖），或者改 `public/content/frog.json` 的 `sprite`。图是三帧横排（正常、眨眼、跳），黑底；电视墙 7 块屏幕（模型里的 `screen_01`…`screen_07`）都会自动用它。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
   letter:

@@ -72,7 +72,7 @@ docs/style/          概念图（参考用）
 - 一次性：存档 `shuo.story`（`count / phase / solution`），刷新不清（和 `shuo.sound.muted`、`shuo.letter.wish` 一起在 `src/state/index.ts` 的 KEEP 里）；剧情进行到一半刷新会从警报重新开始。`?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
-- 可点物件现在一共 12 个（多了红色电话）。
+- 可点物件现在一共 12 个（多了红色电话）；左墙舷窗是隐藏彩蛋，不算在内。
 
 ## 左墙正式模型 / Blender 摆放（12/3）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；黑猫：`黑猫-网页用.blend`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳从同一个文件导「房间.001」，不带「旧-左墙」集合。
@@ -80,6 +80,14 @@ docs/style/          概念图（参考用）
 - 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。mailbox / porthole / leftdecor 只陈列（`clickable: false`，不发光）。
 - 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
 - **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness，比如黑猫的毛绒光泽调到 0.15，不然在网页里发灰）。实现在 `src/scene/look.ts`。
+
+## 舷窗传送门彩蛋（左墙，`src/modules/easter`）
+- 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。可点物件仍算 12 个，舷窗不算。
+- 玻璃 `window_glass` 换成 `portal.ts` 的 shader：平时缓慢漂移的星空；点一下绿色漩涡从中心展开（`back.out` 稍微弹一下），旁边一块叠加发光面片（光晕）+ 一盏绿色点光（照亮墙面，一直开着只改亮度，免得开关灯卡一下）。`stayOpenSeconds` 后或再点一下收回。
+- 音效 `sfx.ts`：`sound` 文件在就放文件，不在就合成「嗡——」；收回时合成一个短「呼」。都走 `sound.ts`。
+- 素材：`assets/easter/portal.mp4`（优先）或 `portal.png`（会转）存在就代替代码画的漩涡（运行时 HEAD 检查，视频第一次开门才加载）；没有不报错。不用任何剧中角色、logo、原声。
+- 参数：`public/content/easter.json` 的 `porthole`（enabled / openSeconds / stayOpenSeconds / closeSeconds / spinSpeed / colors / glow / light / image / video / sound / volume）。
+- 黑化剧情进行中（`isStoryActive()`）点了没反应，剧情开始时开着的门马上收回。
 
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：

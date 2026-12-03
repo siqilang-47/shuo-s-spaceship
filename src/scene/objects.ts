@@ -24,7 +24,7 @@ import { COCKPIT_WINDOW } from './views';
  */
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
-export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story';
+export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story' | 'easter';
 /**
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
@@ -161,6 +161,11 @@ export interface SceneObject extends Picture {
    * （小蛙店长原地说话；以后黑猫「摸一下」也用它）。
    */
   noFocus?: boolean;
+  /**
+   * 隐藏彩蛋：能点，但鼠标移上去不发光、不显示名字，只把鼠标变成小手；
+   * 也不出现在按 D 的物件名字标签里（舷窗传送门用）。
+   */
+  secret?: boolean;
 }
 
 /**
@@ -632,8 +637,8 @@ export const OBJECTS: SceneObject[] = [
     size: { w: 0.45, h: 1.2, d: 0.4 },
   },
   {
-    // 舷窗：左墙正中的大圆舷窗（拉丝银窗圈 + 一圈螺栓），玻璃 window_glass 由程序换成透明，后面是窗外星空。
-    // 暂时不能点；以后做舷窗彩蛋时改 clickable / module（剧情进行中别响应：story 模块的 isStoryActive()）
+    // 舷窗：左墙正中的大圆舷窗（拉丝银窗圈 + 一圈螺栓）。隐藏彩蛋（src/modules/easter）：
+    // 玻璃 window_glass 上画缓慢移动的星空，点一下变成绿色漩涡传送门；悬停不发光，只变小手
     id: 'porthole',
     name: '舷窗',
     model: 'assets/models/porthole.glb',
@@ -642,7 +647,10 @@ export const OBJECTS: SceneObject[] = [
     rotation: [0, 0, 0],
     blender: { at: [-3.43, 0, 1.72], rotZ: 90 },
     wall: 'left',
-    clickable: false,
+    clickable: true,
+    module: 'easter',
+    noFocus: true,
+    secret: true,
     shape: 'box',
     mat: 'hidden',
     x: 0,

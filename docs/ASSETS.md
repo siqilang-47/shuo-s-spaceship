@@ -28,7 +28,7 @@
 | 黑胶唱片机 | `record-player` | `public/assets/models/turntable.glb` | 能 | 正式 |
 | 电视墙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 正式 |
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 正式 |
-| 舷窗 | `porthole` | `public/assets/models/porthole.glb` | 装饰 | 正式 |
+| 舷窗 | `porthole` | `public/assets/models/porthole.glb` | 能 | 正式 |
 | 左墙装饰 | `leftdecor` | `public/assets/models/leftdecor.glb` | 装饰 | 正式 |
 | 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
 | 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 正式 |
@@ -240,3 +240,13 @@
 ### 网页灯光与色彩微调（`public/content/look.json`）
 
 （没有素材文件）
+
+### 隐藏彩蛋（左墙舷窗传送门）（`public/content/easter.json`）
+
+左墙舷窗的隐藏彩蛋：点一下变成绿色漩涡传送门。下面三个文件放进 `public/assets/easter/`（文件名一字不差）就会自动用上，不放就用代码画的漩涡和合成的音效；持续时间、颜色、光晕和绿光亮度改 `public/content/easter.json`。
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 舷窗彩蛋：传送门漩涡图（放了就用它代替代码画的漩涡，会慢慢转） | `public/assets/easter/portal.png` | png，正方形 1024×1024，圆形画面放正中，四周黑色或透明 | 占位（文件还没放） |
+| 舷窗彩蛋：传送门漩涡视频（放了就优先用它，静音循环） | `public/assets/easter/portal.mp4` | mp4（H.264），正方形 720×720，几秒钟能首尾相接 | 占位（文件还没放） |
+| 舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」） | `public/assets/easter/portal.mp3` | mp3，128kbps，2 秒左右 | 占位（文件还没放） |

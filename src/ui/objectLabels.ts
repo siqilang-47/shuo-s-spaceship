@@ -19,7 +19,7 @@ export class ObjectLabels {
   /** 给每个可点击物件建一个标签 */
   build(objects: PlacedObject[]): void {
     this.items = objects
-      .filter((o) => o.def.clickable)
+      .filter((o) => o.def.clickable && !o.def.secret)
       .map((o) => {
         const el = document.createElement('span');
         el.className = 'object-label';

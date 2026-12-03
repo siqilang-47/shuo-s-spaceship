@@ -1,0 +1,21 @@
+{
+  "porthole": {
+    "enabled": true,
+    "openSeconds": 0.6,
+    "stayOpenSeconds": 6,
+    "closeSeconds": 0.5,
+    "spinSpeed": 1,
+    "colors": {
+      "core": "#eaffb0",
+      "swirl": "#46ff3c",
+      "deep": "#0a5a1c",
+      "glow": "#6dff5e"
+    },
+    "glow": 0.7,
+    "light": 1.6,
+    "image": "assets/easter/portal.png",
+    "video": "assets/easter/portal.mp4",
+    "sound": "assets/easter/portal.mp3",
+    "volume": 0.7
+  }
+}

@@ -210,8 +210,9 @@ stageEl.addEventListener('pointerleave', () => (mouse = null));
 
 function updateHover(): void {
   const obj = canInteract() && mouse ? pickAt(mouse.x, mouse.y) : null;
-  picker?.setHover(obj);
-  if (obj && mouse) focusUi.showHover(obj.def.name, mouse.x, mouse.y);
+  // 隐藏彩蛋（舷窗）：不发光、不显示名字，只把鼠标变成小手
+  picker?.setHover(obj?.def.secret ? null : obj);
+  if (obj && mouse) focusUi.showHover(obj.def.secret ? '' : obj.def.name, mouse.x, mouse.y);
   else if (focus.phase === 'idle') focusUi.hideHover();
 }
 

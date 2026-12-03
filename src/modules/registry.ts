@@ -3,6 +3,7 @@ import bar from './bar';
 import cat from './cat';
 import computer from './computer';
 import desk from './desk';
+import easter from './easter';
 import fireworks from './fireworks';
 import frog from './frog';
 import game from './game';
@@ -26,6 +27,7 @@ export const MODULES: Record<ModuleId, FocusModule> = {
   photowall,
   bar,
   story,
+  easter,
 };
 
 /**

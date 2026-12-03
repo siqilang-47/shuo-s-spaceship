@@ -325,6 +325,30 @@ export const CONTENT_FILES = {
       },
     },
   },
+  easter: {
+    label: '隐藏彩蛋（左墙舷窗传送门）',
+    rule: {
+      fields: {
+        porthole: {
+          fields: {
+            enabled: 'boolean', // false = 关掉彩蛋（舷窗只显示星空，点了没反应）
+            openSeconds: 'number', // 传送门从中心展开用几秒
+            stayOpenSeconds: 'number', // 开着多久自动收回星空（开着时再点一下也会收回）
+            closeSeconds: 'number', // 收回用几秒
+            'spinSpeed?': 'number', // 漩涡转速倍数
+            // core 中心亮色、swirl 漩涡主色、deep 漩涡暗部、glow 溢出到墙上的光
+            colors: { fields: { core: 'color', swirl: 'color', deep: 'color', glow: 'color' } },
+            glow: 'number', // 舷窗周围光晕的强度倍数（0 = 不要光晕）
+            light: 'number', // 照亮墙面的绿光亮度（0 = 不照）
+            image: 'optionalAsset', // 放了这张图就用它当漩涡（会慢慢转），代替代码画的
+            video: 'optionalAsset', // 放了这段视频就循环播放它当漩涡（优先于图片）
+            sound: 'optionalAsset', // 传送音效；文件不在就用代码合成的「嗡——」
+            volume: 'number', // 音效音量 0~1
+          },
+        },
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;
