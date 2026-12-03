@@ -16,6 +16,8 @@ export class Picker {
   private readonly raycaster = new THREE.Raycaster();
   private readonly ndc = new THREE.Vector2();
   private hovered: PlacedObject | null = null;
+  /** 一直发光的物件（剧情提示「去点这个」），见 interaction.ts 的 setBeacon */
+  private beacons = new Set<string>();
 
   constructor(
     private readonly camera: THREE.Camera,
@@ -49,9 +51,21 @@ export class Picker {
   /** 设置悬停的物件（null = 取消），负责发光效果 */
   setHover(obj: PlacedObject | null): void {
     if (obj === this.hovered) return;
-    if (this.hovered) glow(this.hovered, false);
+    if (this.hovered && !this.beacons.has(this.hovered.def.id)) glow(this.hovered, false);
     this.hovered = obj;
     if (obj) glow(obj, true);
+  }
+
+  /** 设置一直发光的物件（其余的恢复原样，正被悬停的除外） */
+  setBeacons(ids: ReadonlySet<string>): void {
+    for (const o of this.objects) {
+      const was = this.beacons.has(o.def.id);
+      const now = ids.has(o.def.id);
+      if (was === now) continue;
+      if (now) glow(o, true);
+      else if (o !== this.hovered) glow(o, false);
+    }
+    this.beacons = new Set(ids);
   }
 
   get hoveredObject(): PlacedObject | null {

@@ -130,6 +130,47 @@ export function soundStatus(): Record<string, { playing: boolean; volume: number
   return out;
 }
 
+/**
+ * 让一段正在放的音乐「坏掉」：音调往下掉、一卡一卡（失真），seconds 秒后停住（黑化剧情第 12 首用）。
+ * 停住时 resolve；之后这段音乐的速度、音调都恢复正常（下次放就是好的）。没在放就马上 resolve。
+ */
+export function breakMusic(id: string, seconds = 1.6): Promise<void> {
+  const t = tracks.get(id);
+  if (!t || t.el.paused || t.el.ended) return Promise.resolve();
+  const el = t.el as HTMLMediaElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+  el.preservesPitch = false; // 变慢时音调跟着降（磁带卡住的感觉）
+  el.webkitPreservesPitch = false;
+  cancelAnimationFrame(t.fadeFrame);
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / (seconds * 1000));
+      // 越来越慢，带一点忽快忽慢的晃动
+      const wobble = Math.sin(now / 45) * 0.08 * k;
+      try {
+        el.playbackRate = Math.max(0.3, 1 - 0.6 * k + wobble);
+      } catch {
+        // 少数浏览器不让改速度，只做卡顿
+      }
+      // 后半段一卡一卡：音量忽有忽无
+      t.fade = k < 0.35 ? 1 : Math.floor(now / 70) % 3 === 0 ? 0.15 : 1 - k * 0.5;
+      apply(t);
+      if (k < 1) {
+        t.fadeFrame = requestAnimationFrame(step);
+        return;
+      }
+      el.pause();
+      el.playbackRate = 1;
+      el.preservesPitch = true;
+      el.webkitPreservesPitch = true;
+      t.fade = 1;
+      apply(t);
+      resolve();
+    };
+    t.fadeFrame = requestAnimationFrame(step);
+  });
+}
+
 // ------------------------------------------------------------ 背景音乐
 
 /**
@@ -240,6 +281,50 @@ export function playEffect(url: string, opt: EffectOptions = {}): Effect {
       end();
     },
   };
+}
+
+/**
+ * 代码合成的音效（还没有素材文件时用，比如剧情的警报、电话铃）：
+ *   build(ctx, out, at) 在 out 上接好振荡器之类、从 at 秒开始，返回这段声音有多长（秒）
+ * 跟着静音开关；默认也会压低音乐。
+ */
+export function playSynth(build: (ctx: AudioContext, out: AudioNode, at: number) => number, opt: EffectOptions = {}): Effect {
+  const ctx = getAudioContext();
+  let finish!: () => void;
+  const done = new Promise<void>((resolve) => (finish = resolve));
+  if (!ctx) {
+    finish();
+    return { done, stop() {} };
+  }
+  void ctx.resume().catch(() => {});
+  const out = ctx.createGain();
+  out.gain.value = muted ? 0 : clamp01(opt.volume ?? 1);
+  out.connect(ctx.destination);
+  const release = opt.duck === false ? () => {} : duck();
+  const onMute = (m: boolean) => (out.gain.value = m ? 0 : clamp01(opt.volume ?? 1));
+  muteListeners.add(onMute);
+  let over = false;
+  const end = () => {
+    if (over) return;
+    over = true;
+    muteListeners.delete(onMute);
+    window.clearTimeout(timer);
+    try {
+      out.disconnect();
+    } catch {
+      // 已经断开了
+    }
+    release();
+    finish();
+  };
+  let length = 1;
+  try {
+    length = build(ctx, out, ctx.currentTime + 0.02);
+  } catch (err) {
+    console.warn(`${TAG} 合成音效出错了：`, err);
+  }
+  const timer = window.setTimeout(end, (length + 0.1) * 1000);
+  return { done, stop: end };
 }
 
 /**

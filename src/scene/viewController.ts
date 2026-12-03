@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Parallax } from './parallax';
-import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS } from './views';
+import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS, type ViewConfig } from './views';
 
 /**
  * 四视角相机：相机固定在房间正中间（人眼高度），只转方向不移动。
@@ -143,6 +143,43 @@ export class ViewController {
         this.queued = null;
         if (q) this.turn(q);
       },
+    });
+  }
+
+  /** 直接转到某个视角（剧情用：比如自动转到右墙）。走最短的方向，转完时 resolve；已经在那就马上 resolve */
+  turnTo(id: ViewConfig['id']): Promise<void> {
+    const next = VIEWS.findIndex((v) => v.id === id);
+    if (next < 0 || (next === this.index && !this.turning)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const go = () => {
+        if (next === this.index) return resolve();
+        let delta = (VIEWS[next].yaw - VIEWS[this.index].yaw) % 360;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        this.index = next;
+        this.listeners.forEach((cb) => cb(next));
+        this.turning = true;
+        this.queued = null;
+        gsap.to(this, {
+          yaw: this.yaw + delta * DEG,
+          pitch: this.fits[next].pitch,
+          fov: this.fits[next].fov,
+          duration: TURN.duration * Math.max(1, Math.abs(delta) / 90) * 0.85,
+          ease: TURN.ease,
+          onUpdate: () => {
+            if (!this.paused) this.applyFov();
+          },
+          onComplete: () => {
+            this.turning = false;
+            resolve();
+          },
+        });
+      };
+      if (this.turning) {
+        // 正在转：等这一下转完再转过去
+        const wait = () => (this.turning ? requestAnimationFrame(wait) : go());
+        requestAnimationFrame(wait);
+      } else go();
     });
   }
 

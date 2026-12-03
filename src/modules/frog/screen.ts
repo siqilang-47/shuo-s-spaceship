@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { FrogSprite } from './sprite';
 
+/** 屏幕光晕：平时冷蓝，变红时慢慢变红 */
+const HALO_NORMAL = new THREE.Color('#9FE6FF');
+const HALO_RED = new THREE.Color('#FF5A4D');
+
 /**
  * 一块旧电视屏幕：自己有一张小画布（128×96 像素），画布就是屏幕的贴图。
  *   画面  黑底 + 像素小蛙；很淡的横向扫描线、四角稍暗；屏幕自己发光，前面还有一圈很淡的光晕
@@ -23,7 +27,8 @@ const LOOK = {
 const BLINK = { min: 2.4, max: 6.5, hold: 0.16, double: 0.2 };
 
 export interface ScreenFlags {
-  red: boolean;
+  /** 变红程度：0 = 正常，1 = 全红（剧情里一首一首慢慢加） */
+  red: number;
   noise: boolean;
   crack: number;
 }
@@ -156,7 +161,7 @@ export class TvScreen {
     let hop = 0;
     if (jumping) hop = Math.round(Math.sin((1 - this.jumpLeft / this.jumpTotal) * Math.PI) * this.jumpHeight);
     if (this.talking && !jumping) hop = Math.floor(this.talkPhase * 5) % 2; // 说话：一上一下
-    const key = `${frame}|${hop}|${flags.red}|${flags.noise}|${flags.crack.toFixed(3)}`;
+    const key = `${frame}|${hop}|${flags.red.toFixed(2)}|${flags.noise}|${flags.crack.toFixed(3)}`;
 
     if (flags.noise) {
       // 雪花每秒刷新 20 次
@@ -170,7 +175,7 @@ export class TvScreen {
     this.dirty = false;
     this.lastKey = key;
     this.draw(frame, hop, flags);
-    this.haloMat.color.set(flags.red ? '#FF5A4D' : '#9FE6FF');
+    this.haloMat.color.set(HALO_NORMAL).lerp(HALO_RED, flags.red);
   }
 
   private draw(frame: number, hop: number, flags: ScreenFlags): void {
@@ -219,12 +224,14 @@ export class TvScreen {
     }
 
     // 变红：整块画面染成红色，黑底也带一点暗红
-    if (flags.red) {
+    if (flags.red > 0) {
+      // 越红：乘上去的颜色越接近 #FF3A30，黑底加的暗红越多
+      const r = flags.red;
       ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = '#FF3A30';
+      ctx.fillStyle = `rgb(255, ${Math.round(255 - (255 - 58) * r)}, ${Math.round(255 - (255 - 48) * r)})`;
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(70, 0, 4, 1)';
+      ctx.fillStyle = `rgba(70, 0, 4, ${r})`;
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'source-over';
     }

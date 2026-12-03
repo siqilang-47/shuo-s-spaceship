@@ -8,6 +8,7 @@ import frog from './frog';
 import game from './game';
 import photowall from './photowall';
 import recordshop from './recordshop';
+import story from './story';
 import type { FocusModule } from './types';
 
 /**
@@ -24,6 +25,7 @@ export const MODULES: Record<ModuleId, FocusModule> = {
   cat,
   photowall,
   bar,
+  story,
 };
 
 /**

@@ -5,13 +5,14 @@
  * 包括小游戏进度、保险柜开没开、台历涂鸦、照片墙亮灭。
  * 打开以后这一次里照常存（比如拿到的收藏、开过的保险柜），关掉或刷新页面后再进来就是全新的。
  *
- * 保留的：静音开关（是你的设置，不是“上次的画面”）。
+ * 保留的：静音开关（是你的设置，不是“上次的画面”）、黑化剧情的进度、结局信里写的祝福（?reset=1 才清）。
  * 想保留上次的进度来测试：网址加 ?keep=1。
  *
  * 这个文件要在 main.ts 里第一个 import：各模块一加载就会读存档，必须在那之前清掉。
  */
 const PREFIX = 'shuo.';
-const KEEP = new Set(['shuo.sound.muted']);
+// 黑化剧情（PRD 4.8：计数、红色等级、做没做完，刷新后延续，?reset=1 清掉）和结局信里玩家写的祝福（下次打开还在）也留着
+const KEEP = new Set(['shuo.sound.muted', 'shuo.story', 'shuo.letter.wish']);
 
 if (new URLSearchParams(location.search).get('keep') !== '1') {
   try {

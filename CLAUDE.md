@@ -3,8 +3,8 @@
 ## 项目目标
 为音乐剧演员徐均朔做的生日互动网站「Shuo's Spaceship」：一艘漂在星系里的飞船，四个视角，每个视角藏着和他作品、角色相关的可交互物件。12 月 9 日交付，12 月 11 日生日当天使用。交付形态是网站链接（Vercel）。
 
-完整需求见 `docs/PRD.md`（注意：这个文件其实是 **PDF 格式**，只是后缀写成了 .md，需要用 PDF 方式读取）。
-PDF 里有些地方已经过时，**以 `docs/PRD-更正.md` 为准**（比如：少年新知杂志改为装饰，可点击物件是 11 个，不是 12 个）。
+完整需求见 `docs/PRD.md`（12/3 换成了最新版，普通 Markdown 文字，直接读）。
+`docs/PRD-更正.md` 是针对旧版 PDF 写的更正，和新版 PRD 冲突时先问用户。
 
 ## 技术栈
 - Vite + TypeScript（原生 TS，不用 React）
@@ -27,7 +27,7 @@ src/
 public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
   assets/            models textures audio video fireworks photos albums
-docs/PRD.md          需求文档（PDF）
+docs/PRD.md          需求文档（Markdown，最新版）
 docs/PRD-更正.md     PRD 的更正（和 PDF 冲突时以它为准）
 docs/STYLE.md        风格说明（外观一律以它为准）
 docs/ASSETS.md       可替换素材清单（自动生成：npm run assets:doc）
@@ -62,6 +62,17 @@ docs/style/          概念图（参考用）
 - 「保存到相册」：在屏幕外按 540 宽排一张写完的信，画成 1080 宽竖版 PNG。手机（`pointer: coarse`）走系统分享面板，不支持就显示图片 + 「长按图片保存」；电脑直接下载。图片在信写完时就预先画好（iPhone 要求点击后马上分享）。
 - 调试：`?debug=1` 进小游戏按 D，有「一键点亮 5 个收藏」和「重播信件」（发 `shuo:letter-replay` 消息，桌面从撕信封开始再放一遍）。
 - 旧的 `npm run fonts`（`scripts/subset-fonts.mjs`）只管开场页的字，和结局信无关。
+
+## 小蛙黑化剧情（PRD 4.8，`src/modules/story`）
+- 计数：唱片机每**开始**播一首（`recordshop` 的 `onTrackStart`）算一首。第 1–3 首如常；第 4 首起（`tips.startAt`）播放中从小蛙电视上方冒小气泡（每首开始 `firstSeconds` 秒冒第一个，之后每 `minSeconds~maxSeconds` 秒，越往后越频繁；电视不在画面里就随机位置）；第 5–11 首（`thresholds.warm`～`warn-1`）每首红一级（叠层 + 灯光偏红 + 电视小蛙变红、偶尔闪雪花）；裂纹按 `cracks`（默认第 5 / 9 / 12 首）分级加深。
+- 第 12 首（`thresholds.warn`）：红到满 → 音乐失真中断（`sound.ts` 的 `breakMusic`）→ 震屏 + 警报音（**不要旋转红光**）+ 屏幕约 4 秒裂满夹雪花 → 读 `isGameCleared()`（放弃拿到的也算）：
+  - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。
+  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → 全屏「接电话！！！」→ 红色电话（右墙物件 `redphone`）发光、抖、响铃，只有它能点 → 播 `phoneAudio`（只放声音；空着显示 `noAudio` 文案）→ 黑屏 1.5 秒后一切恢复。`allowReplay` = 结束后电话还能点了重听；否则电话藏起来。
+- 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
+- 一次性：存档 `shuo.story`（`count / phase / solution`），刷新不清（和 `shuo.sound.muted`、`shuo.letter.wish` 一起在 `src/state/index.ts` 的 KEEP 里）；剧情进行到一半刷新会从警报重新开始。`?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
+- 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
+- **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
+- 可点物件现在一共 12 个（多了红色电话）。
 
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：

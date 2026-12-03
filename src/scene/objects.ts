@@ -24,7 +24,7 @@ import { COCKPIT_WINDOW } from './views';
  */
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
-export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar';
+export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story';
 /**
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
@@ -849,6 +849,43 @@ export const OBJECTS: SceneObject[] = [
       // 台面上的杯子
       { shape: 'cylinder', x: -0.4, y: 1.06, out: 0.3, size: { w: 0.08, h: 0.12, d: 0.08 }, mat: 'bottle' },
       { shape: 'cylinder', x: 0.5, y: 1.06, out: 0.25, size: { w: 0.1, h: 0.08, d: 0.1 }, mat: 'silver' }, // 摇酒壶
+    ],
+  },
+  {
+    // 剧情用（PRD 4.8 解法 2）：吧台右边墙上挂着的红色电话。平时是装饰（点不到、不发光），
+    // 只有黑化剧情走到「接电话！」时才能点；剧情完成后可以点了重听（story.json 的 allowReplay）。
+    // 名字叫 handset 的零件是听筒，响铃时 story 模块让它一跳一跳地震。
+    id: 'redphone',
+    name: '红色电话',
+    model: 'assets/models/redphone.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    wall: 'right',
+    clickable: true,
+    module: 'story',
+    noFocus: true,
+    shape: 'box',
+    mat: 'hidden',
+    x: 1.55,
+    y: 1.12,
+    out: 0,
+    size: { w: 0.24, h: 0.34, d: 0.16 },
+    parts: [
+      { shape: 'box', x: 0, y: 0, out: 0, size: { w: 0.2, h: 0.3, d: 0.1 }, mat: 'white', color: '#C8262E' }, // 机身
+      { shape: 'box', x: 0, y: 0.3, out: 0.02, size: { w: 0.16, h: 0.02, d: 0.06 }, mat: 'white', color: '#A81E26' }, // 挂听筒的托
+      {
+        name: 'handset',
+        shape: 'box',
+        x: 0,
+        y: 0.04,
+        out: 0.1,
+        size: { w: 0.05, h: 0.26, d: 0.05 },
+        mat: 'white',
+        color: '#D8303A',
+      }, // 听筒（竖着挂在机身前面）
+      { shape: 'cylinder', x: 0.055, y: 0.1, out: 0.1, size: { w: 0.08, h: 0.012, d: 0.08 }, rot: [90, 0, 0], mat: 'silver' }, // 拨号盘
+      { shape: 'cylinder', x: 0.055, y: 0.1, out: 0.112, size: { w: 0.03, h: 0.004, d: 0.03 }, rot: [90, 0, 0], mat: 'white' }, // 拨号盘中心
     ],
   },
 ];

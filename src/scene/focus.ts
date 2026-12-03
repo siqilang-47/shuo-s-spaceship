@@ -53,6 +53,11 @@ export class FocusController {
     private readonly ui: FocusUi,
   ) {}
 
+  /** 现在推近着的物件 id（没有就是 null） */
+  get currentObjectId(): string | null {
+    return this.session?.obj.def.id ?? null;
+  }
+
   /** 点了某个物件：推近并打开它的模块。返回 false 表示这次点击不算数 */
   enter(obj: PlacedObject): boolean {
     if (this.phase !== 'idle' || this.views.isTurning) return false;

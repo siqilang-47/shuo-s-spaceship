@@ -8,6 +8,9 @@ import { currentTvWall } from '../frog/tvwall';
 import { NowPlaying, PlayerView, ShelfView, type TapTarget } from './ui';
 import './recordshop.css';
 
+// 别的模块（黑化剧情）要知道「开始播放一首」、唱片机现在的状态
+export { currentDeck, onTrackStart } from './deck';
+
 /**
  * recordshop 模块：飞船左墙的音乐买手店角落（PRD 4.5）。
  *   专辑架 album-shelf     点它：镜头把专辑架和唱片机一起框进来
