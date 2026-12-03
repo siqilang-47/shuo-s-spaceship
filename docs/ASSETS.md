@@ -4,12 +4,13 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（7 / 22 已换成正式模型）
+## 一、3D 模型（14 / 22 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
 大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。
 房间壳（`模型-房间.glb`）不缩放、原点放在地板中心；部件命名和尺寸见 `docs/SCENE_SPEC.md`。
+左墙（电视墙、专辑柜、唱片机、信箱、舷窗、左墙装饰）和黑猫是从 Blender 文件按集合导出来的，**不缩放、按 Blender 里的位置原样摆**（`objects.ts` 的 `blender` 字段）；换模型时同名覆盖下面的文件就行，导出方法见 `docs/SCENE_SPEC.md` 4.3。
 
 | 物件 | id | 文件路径 | 能点吗 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -23,14 +24,14 @@
 | 黑猫水杯 | `mug` | `public/assets/models/mug.glb` | 装饰 | 正式 |
 | 椅子 | `chair` | `public/assets/models/chair.glb` | 装饰 | 正式 |
 | 驾驶舱窗 | `cockpit-window` | `public/assets/models/cockpit-window.glb` | 能 | 占位（文件还没放） |
-| 专辑架 | `album-shelf` | `public/assets/models/album-shelf.glb` | 能 | 占位（文件还没放） |
-| 矮柜 | `record-cabinet` | `public/assets/models/record-cabinet.glb` | 装饰 | 占位（文件还没放） |
-| 黑胶唱片机 | `record-player` | `public/assets/models/record-player.glb` | 能 | 占位（文件还没放） |
-| 电视墙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 占位（文件还没放） |
-| 丝绒小凳 | `velvet-stool` | `public/assets/models/velvet-stool.glb` | 装饰 | 占位（文件还没放） |
-| 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 占位（文件还没放） |
+| 专辑柜 | `album-shelf` | `public/assets/models/albumshelf.glb` | 能 | 正式 |
+| 黑胶唱片机 | `record-player` | `public/assets/models/turntable.glb` | 能 | 正式 |
+| 电视墙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 正式 |
+| 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 正式 |
+| 舷窗 | `porthole` | `public/assets/models/porthole.glb` | 装饰 | 正式 |
+| 左墙装饰 | `leftdecor` | `public/assets/models/leftdecor.glb` | 装饰 | 正式 |
 | 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
-| 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 占位（文件还没放） |
+| 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 正式 |
 | 猫窝 | `cat-bed` | `public/assets/models/cat-bed.glb` | 装饰 | 占位（文件还没放） |
 | 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 占位（文件还没放） |
 | 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 占位（文件还没放） |
@@ -93,6 +94,8 @@
 
 收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。
 
+**专辑柜上的 12 张封面**：专辑柜模型里的 `album_01_cover`…`album_12_cover` 依次贴 albums.json **前 12 张**专辑的封面。换封面 = 换下面对应的封面文件（或者改 `cover` 路径）；想换柜子上的顺序，就调整 albums.json 里专辑的先后。
+
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | 专辑封面「黑猫」 | `public/assets/albums/01-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
@@ -121,6 +124,8 @@
 | 专辑音频「小人间」 | `public/assets/albums/12.mp3` | mp3，128kbps | 正式 |
 
 ### 小蛙店长（电视墙里的像素小蛙：语音、精灵图、动画速度、屏幕亮度）（`public/content/frog.json`）
+
+**换小蛙图**：把新的精灵图放到下面 `sprite` 的路径（同名覆盖），或者改 `public/content/frog.json` 的 `sprite`。图是三帧横排（正常、眨眼、跳），黑底；电视墙 7 块屏幕（模型里的 `screen_01`…`screen_07`）都会自动用它。
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
@@ -231,3 +236,7 @@
 | 黑化剧情解法 2：红色电话里的《声入人心》自我介绍（只放声音） | （空） | mp3，128kbps | 占位（还没填） |
 | 黑化剧情：警报音（空着就用代码合成的警笛） | （空） | mp3，128kbps，4 秒左右 | 占位（还没填） |
 | 黑化剧情：电话铃声（空着就用代码合成的铃声） | （空） | mp3，128kbps，2 秒左右一声 | 占位（还没填） |
+
+### 网页灯光与色彩微调（`public/content/look.json`）
+
+（没有素材文件）

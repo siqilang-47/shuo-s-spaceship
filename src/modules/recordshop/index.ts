@@ -13,13 +13,13 @@ export { currentDeck, onTrackStart } from './deck';
 
 /**
  * recordshop 模块：飞船左墙的音乐买手店角落（PRD 4.5）。
- *   专辑架 album-shelf     点它：镜头把专辑架和唱片机一起框进来
- *     → 鼠标移到架子上某张专辑的侧脊上，它会转过来把封面朝向你，头顶显示专辑名
+ *   专辑柜 album-shelf     点它：镜头把专辑柜和上面的唱片机一起框进来
+ *     → 鼠标移到柜子里某张专辑上，它往前探出、放大预览，头顶显示专辑名
  *     → 按住拖到唱片机上松手（手机上：点专辑，再点唱片机）就开始放：唱片转、唱臂落下、标签贴上封面
  *     → 点唱片机 = 暂停 / 继续；拖另一张上去 = 换歌；一首放完就停，唱臂抬起
  *   黑胶唱片机 record-player 点它：镜头推近唱片机，点唱片机 = 暂停 / 继续（这里不出现专辑）
  *     → 离开这面墙歌也继续放，屏幕左下角有「正在播放」小条和暂停按钮
- *   小蛙店长              住在右边电视墙的屏幕里，归 frog 模块管（src/modules/frog）；这里推近时也能点电视墙
+ *   小蛙店长              住在左边电视墙的屏幕里，归 frog 模块管（src/modules/frog）；这里推近时也能点电视墙
  *   信件和信箱 mailbox     只陈列，不能点
  *
  * 加新专辑：封面和音频放进 public/assets/albums/，再在 public/content/albums.json 里按顺序加一条。
@@ -38,7 +38,7 @@ let shop: Shop | null = null;
 let view: ShelfView | PlayerView | null = null;
 
 /**
- * 飞船场景建好以后调用一次（main.ts 里）：在专辑架上摆专辑、给唱片机装上唱片和唱臂、
+ * 飞船场景建好以后调用一次（main.ts 里）：在专辑柜上摆专辑、给唱片机装上唱片和唱臂、
  * 准备左下角的「正在播放」小条。出错只在控制台提示，飞船照常能用。
  */
 export function attachRecordshop(objects: PlacedObject[], camera: THREE.Camera): void {
@@ -53,7 +53,7 @@ export function attachRecordshop(objects: PlacedObject[], camera: THREE.Camera):
       scene.setLabel(album);
       scene.pullOut(album && status !== 'empty' ? album.index : -1);
     });
-    // 推近专辑架 / 唱片机时，旁边的电视墙也能点：交给 frog 模块的小蛙说话
+    // 推近专辑柜 / 唱片机时，旁边的电视墙也能点：交给 frog 模块的小蛙说话
     const frog: TapTarget = {
       hit: (x, y) => currentTvWall()?.hit(x, y) ?? false,
       tap: (x, y) => currentTvWall()?.tapAt(x, y),

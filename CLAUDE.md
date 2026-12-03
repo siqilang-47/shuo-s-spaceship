@@ -74,6 +74,13 @@ docs/style/          概念图（参考用）
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
 - 可点物件现在一共 12 个（多了红色电话）。
 
+## 左墙正式模型 / Blender 摆放（12/3）
+- **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；黑猫：`黑猫-网页用.blend`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳从同一个文件导「房间.001」，不带「旧-左墙」集合。
+- `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor，外加 cat。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3 和第 5 节。
+- 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。mailbox / porthole / leftdecor 只陈列（`clickable: false`，不发光）。
+- 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
+- **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness，比如黑猫的毛绒光泽调到 0.15，不然在网页里发灰）。实现在 `src/scene/look.ts`。
+
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
 1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：

@@ -4,8 +4,8 @@ import type { RecordShop3D } from './scene3d';
 
 /**
  * 音乐买手店的界面：
- *   ShelfView   点专辑架推近以后：
- *                 鼠标移到架子上某张专辑的侧脊 → 它转过来把封面正面朝向你，头顶显示专辑名
+ *   ShelfView   点专辑柜推近以后：
+ *                 鼠标移到柜子里某张专辑上 → 它往前探出、放大预览，头顶显示专辑名（没有专辑柜模型时：侧脊转过来露出封面）
  *                 按住它拖到唱片机上松手 → 开始放（拖的时候唱片机发光）
  *                 手机上：点一下专辑（转过来），再点一下唱片机
  *                 点唱片机（没有选专辑时）→ 暂停 / 继续
@@ -302,7 +302,7 @@ export class ShelfView extends ShopView {
     } else if (s.status === 'playing' || s.status === 'paused') {
       this.hint.textContent = touch ? '点唱片机暂停 / 继续，点另一张专辑再点唱片机换歌' : '点唱片机暂停 / 继续，拖另一张专辑上去换歌';
     } else {
-      this.hint.textContent = touch ? '点一下架子上的专辑，再点一下唱片机' : '把鼠标移到架子上的专辑上看看，拖到唱片机上就能放';
+      this.hint.textContent = touch ? '点一下柜子里的专辑，再点一下唱片机' : '把鼠标移到柜子里的专辑上看看，拖到唱片机上就能放';
     }
   }
 }
@@ -321,14 +321,14 @@ export class PlayerView extends ShopView {
   }
 
   protected onStageClick(e: MouseEvent): void {
-    if (this.scene.isOverPlayer(e.clientX, e.clientY)) this.tapPlayer('唱片机上还没有专辑，去旁边的专辑架挑一张吧');
+    if (this.scene.isOverPlayer(e.clientX, e.clientY)) this.tapPlayer('唱片机上还没有专辑，去下面的专辑柜挑一张吧');
   }
 
   protected render(s: DeckState): void {
     if (s.status === 'playing') this.hint.textContent = `正在放「${s.album?.title}」· 点唱片机暂停`;
     else if (s.status === 'paused') this.hint.textContent = `「${s.album?.title}」暂停了 · 点唱片机继续`;
     else if (s.status === 'ended') this.hint.textContent = `「${s.album?.title}」放完了 · 点唱片机再听一遍`;
-    else this.hint.textContent = '唱片机上还没有专辑 · 去旁边的专辑架挑一张，拖过来就能放';
+    else this.hint.textContent = '唱片机上还没有专辑 · 去下面的专辑柜挑一张，拖过来就能放';
   }
 }
 

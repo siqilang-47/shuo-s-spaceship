@@ -12,7 +12,7 @@ import { playSfx } from './sfx';
  * 颜色：身体用 STYLE.md 的猫黑，眼睛用天蓝（和开场图里的小黑猫一样）。
  *
  * 换成正式模型以后（模型里自己带猫）：不再拼几何体，改成转动模型里的 head（绕脖子点头）和
- * tail（绕尾巴根左右摆）两个部件（docs/SCENE_SPEC.md 第 5 节）；被摸时只抬头，不眯眼。
+ * tail（绕尾巴根左右摆）两个部件（docs/SCENE_SPEC.md 第 5 节）；被摸时抬头约 30 度、2 秒后低回去，不眯眼。
  */
 
 /** 正式模型里会动的部件（找不到的就是 null） */
@@ -25,6 +25,12 @@ export interface KittyParts {
 const EAT = { pitch: 0.5, bob: 0.14, speed: 3.6 };
 /** 被摸时抬头的角度、眯眼多久（秒） */
 const PET = { pitch: -0.18, time: 1.5 };
+/**
+ * 正式模型（PRD 4.6）：模型里的 head 本来就是低头吃粮的姿势，所以在它的基础上只小幅上下点；
+ * 被摸时抬头约 30 度（-0.52 弧度），停 2 秒再低回去
+ */
+const MODEL_EAT = { pitch: 0, bob: 0.07, speed: 3.6 };
+const MODEL_PET = { pitch: -0.52, time: 2 };
 /** 尾巴摇的幅度和快慢 */
 const TAIL = { angle: 0.35, speed: 1.3 };
 /** 整只猫放大几倍（风格化：比真猫大一点，在房间里看得清表情） */
@@ -44,6 +50,8 @@ export class Kitty {
   private tailAxis: 'y' | 'z' = 'z';
   /** 每个会动的部件原来的姿势，动作都是在它的基础上再转 */
   private readonly base = new Map<THREE.Object3D, THREE.Quaternion>();
+  private eat = EAT;
+  private petPose = PET;
   private readonly look = { pitch: EAT.pitch, eating: 1 };
   private petting: gsap.core.Timeline | null = null;
   private time = 0;
@@ -78,6 +86,9 @@ export class Kitty {
     }
     this.tail = parts.tail ? [parts.tail] : [];
     this.tailAxis = 'y';
+    this.eat = MODEL_EAT;
+    this.petPose = MODEL_PET;
+    this.look.pitch = MODEL_EAT.pitch;
   }
 
   /** 没有模型：几何体拼一只 */
@@ -183,9 +194,9 @@ export class Kitty {
     this.hearts();
     playSfx('purr');
     const tl = gsap.timeline({ onComplete: () => (this.petting = null) });
-    tl.to(this.look, { pitch: PET.pitch, eating: 0, duration: 0.3, ease: 'back.out(1.8)' })
-      .call(() => this.setSquint(false), [], `+=${PET.time}`)
-      .to(this.look, { pitch: EAT.pitch, eating: 1, duration: 0.5, ease: 'power2.inOut' });
+    tl.to(this.look, { pitch: this.petPose.pitch, eating: 0, duration: 0.3, ease: 'back.out(1.8)' })
+      .call(() => this.setSquint(false), [], `+=${this.petPose.time}`)
+      .to(this.look, { pitch: this.eat.pitch, eating: 1, duration: 0.5, ease: 'power2.inOut' });
     this.petting = tl;
   }
 
@@ -221,7 +232,7 @@ export class Kitty {
   private tick(dt: number): void {
     this.time += dt;
     // 吃饭：在低头的基础上一点一点；被摸时 eating 变成 0，头就停在抬起来的位置
-    this.turn(this.head, this.look.pitch + Math.sin(this.time * EAT.speed) * EAT.bob * this.look.eating, 'x');
+    this.turn(this.head, this.look.pitch + Math.sin(this.time * this.eat.speed) * this.eat.bob * this.look.eating, 'x');
     // 尾巴：每一节晚一点点，像波浪一样慢慢摇（模型只有一节，摇得大一点）
     const single = this.tail.length === 1;
     this.tail.forEach((j, i) => {

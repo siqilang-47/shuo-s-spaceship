@@ -59,6 +59,19 @@ export function thetaAt(s: number): number {
   return thetas[lo] + (thetas[hi] - thetas[lo]) * f;
 }
 
+/** 参数角 → 弧长（thetaAt 反过来） */
+export function arcAt(t: number): number {
+  t = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const i = Math.min(SAMPLES - 1, Math.floor((t / (Math.PI * 2)) * SAMPLES));
+  const f = (t - thetas[i]) / (thetas[i + 1] - thetas[i] || 1);
+  return lengths[i] + (lengths[i + 1] - lengths[i]) * f;
+}
+
+/** 俯视平面里一点（x、z）正对着的那段墙的参数角（从椭圆中心看过去） */
+export function thetaToward(x: number, z: number): number {
+  return Math.atan2(x / A, -z / B);
+}
+
 /** 墙在参数角 t 处朝向房间里面的方向（水平、单位长度） */
 export function inwardNormal(t: number): THREE.Vector3 {
   return new THREE.Vector3(-Math.sin(t) / A, 0, Math.cos(t) / B).normalize();

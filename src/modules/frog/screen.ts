@@ -66,6 +66,8 @@ export class TvScreen {
     parent: THREE.Object3D,
     private speed: number,
     seed: number,
+    /** 屏幕是正式模型（glb）里的：glb 的贴图坐标上下和占位方块相反 */
+    fromModel = false,
   ) {
     this.canvas.width = SCREEN_PX.w;
     this.canvas.height = SCREEN_PX.h;
@@ -76,6 +78,7 @@ export class TvScreen {
     this.texture.magFilter = THREE.NearestFilter;
     this.texture.minFilter = THREE.NearestFilter;
     this.texture.generateMipmaps = false;
+    this.texture.flipY = !fromModel;
     this.material = new THREE.MeshStandardMaterial({
       color: '#000000',
       emissive: '#ffffff',
