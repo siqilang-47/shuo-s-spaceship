@@ -147,12 +147,14 @@ export const CONTENT_FILES = {
     },
   },
   frog: {
-    label: '小蛙店长（语音、立牌、气泡文字）',
+    label: '小蛙店长（电视墙里的像素小蛙：语音、精灵图、动画速度、屏幕亮度）',
     rule: {
       fields: {
-        voices: { list: 'asset', min: 1 }, // 按顺序：第 1 次点放第 1 条，第 2 次点放第 2 条……
-        'standee?': 'asset', // 小蛙立牌（透明底 png / webp），不写就用绿色几何体拼一只
-        'doneText?': 'text', // 语音都放完以后再点，气泡里显示的话
+        voices: { list: 'asset', min: 1 }, // 点任意一块屏幕，随机放一条（不和上一条重复）
+        sprite: 'asset', // 小蛙精灵图：几帧横排（正常、眨眼、跳），黑底，帧和帧之间隔着黑边，程序自动切
+        'frames?': 'number', // 精灵图里有几帧，不写就是 3
+        'speed?': 'number', // 动画速度：1 = 正常，2 = 快一倍，0.5 = 慢一半
+        'screenGlow?': 'number', // 屏幕发光强度：1 = 正常，越大越亮，0 = 不发光
       },
     },
   },

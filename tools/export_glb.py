@@ -7,7 +7,7 @@ Shuo's Spaceship · Blender 标准导出脚本（模型 → _inbox/模型-<中�
   2. 逐个检查（任何一条“问题”不通过，这个物件就不导出）：
        - 每个网格都有材质，材质的输出直接接 Principled BSDF（网页只认这种）
        - 第 5、6 节要求的部件名都在（screen / face / face_1.. / platter / tonearm / door /
-         window / head / tail / window_glass），贴图部件（screen、face）要有 UV
+         window / head / tail / window_glass / 电视墙的 screen_01…screen_07），贴图部件（screen、face）要有 UV
        - 没有灯光、相机、曲线、文字这类网页读不了的东西；没有被隐藏的子物体
        - 修改器在视图里和渲染里开关一致（导出按视图里的效果应用）
      还会给出“提醒”（不挡导出）：尺寸和规格差太多（网页会整体缩放）、底面不在原点、文件太大。
@@ -55,7 +55,7 @@ SPEC = {
     "专辑架": ("album-shelf", 0.90, 1.30, 0.34),
     "矮柜": ("record-cabinet", 1.02, 0.62, 0.47),
     "黑胶唱片机": ("record-player", 0.50, 0.13, 0.38),
-    "小蛙店长": ("frog", 0.24, 0.34, 0.27),
+    "电视墙": ("tvwall", 1.40, 1.60, 0.50),
     "丝绒小凳": ("velvet-stool", 0.36, 0.45, 0.36),
     "信件和信箱": ("mailbox", 0.32, 0.44, 0.17),
     "照片墙": ("photo-wall", None, None, None),
@@ -73,11 +73,11 @@ REQUIRED_PARTS = {
     "少年新知杂志": [["face"]],
     "黑胶唱片机": [["platter"], ["tonearm"]],
     "保险柜": [["door"]],
-    "小蛙店长": [["window"]],
+    "电视墙": [[f"screen_{i:02d}"] for i in range(1, 8)],  # 7 块屏幕；喇叭 speaker_cone_* 可有可无
     "黑猫和猫粮盆": [["head"], ["tail"]],
     "房间": [["window_glass"]],
 }
-TEXTURED_PARTS = {"screen", "face", "face_1", "face_2", "face_3"}  # 网页会换贴图，需要 UV
+TEXTURED_PARTS = {"screen", "face", "face_1", "face_2", "face_3", *(f"screen_{i:02d}" for i in range(1, 8))}  # 网页会换贴图，需要 UV
 ROOM_GLASS_COUNT = 3  # 大窗 + 两个圆舷窗
 
 SIZE_TOLERANCE = 0.10  # 网页缩放比例离 1 超过 10% 就提醒

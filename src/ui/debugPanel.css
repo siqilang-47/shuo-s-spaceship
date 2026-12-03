@@ -1,0 +1,62 @@
+/* 飞船调试面板（只有 ?debug=1 时出现），放在右下角，避开左右箭头和底部视角名 */
+.debug-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 96px;
+  z-index: 60;
+  width: 190px;
+  padding: 8px 10px 10px;
+  border-radius: 10px;
+  background: rgba(5, 6, 11, 0.82);
+  color: #f4f5f7;
+  font: 12px/1.4 system-ui, sans-serif;
+  pointer-events: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.debug-panel h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.debug-panel h3 {
+  margin: 6px 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.debug-panel button {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(184, 190, 200, 0.5);
+  border-radius: 6px;
+  background: rgba(18, 32, 74, 0.9);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.debug-panel button:hover {
+  background: rgba(40, 60, 120, 0.95);
+}
+
+.debug-panel .debug-fold {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.debug-panel.is-folded .debug-group {
+  display: none;
+}

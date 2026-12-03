@@ -4,6 +4,7 @@ import cat from './cat';
 import computer from './computer';
 import desk from './desk';
 import fireworks from './fireworks';
+import frog from './frog';
 import game from './game';
 import photowall from './photowall';
 import recordshop from './recordshop';
@@ -19,6 +20,7 @@ export const MODULES: Record<ModuleId, FocusModule> = {
   game,
   fireworks,
   recordshop,
+  frog,
   cat,
   photowall,
   bar,

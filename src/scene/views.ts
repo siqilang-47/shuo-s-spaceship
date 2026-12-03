@@ -75,7 +75,7 @@ export const LIGHTS = {
   environment: 0.45, // 柔和的整体反光（让银色金属看得出是金属）
   ceilingLamp: { intensity: 5, distance: 7 }, // 穹顶正中的吸顶灯
   barPendant: { wall: 'right' as const, x: 0, y: 1.95, out: 0.55, intensity: 1.4, distance: 2.6 },
-  floorLamp: { wall: 'left' as const, x: 1.15, y: 1.55, out: 0.35, intensity: 1.2, distance: 2.6 },
+  floorLamp: { wall: 'left' as const, x: 1.62, y: 1.55, out: 0.35, intensity: 1.2, distance: 2.6 },
   photoSpot: { wall: 'back' as const, x: -1.1, y: 1.6, out: 0, intensity: 6, angle: 38 },
   stringLights: 0.9, // 舷窗串灯本身的亮度
 };

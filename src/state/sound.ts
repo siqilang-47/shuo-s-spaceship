@@ -51,6 +51,8 @@ interface Track {
 const tracks = new Map<string, Track>();
 /** 每个 <audio>/<video> 只能接一次音频通道，接过的记下来重复用 */
 const routed = new WeakMap<HTMLMediaElement, GainNode>();
+/** 每段音乐的“音量表”（量现在有多响，小蛙跟着节拍跳、喇叭跟着弹用） */
+const meters = new WeakMap<HTMLMediaElement, { node: AnalyserNode; buf: Float32Array<ArrayBuffer> }>();
 const effects = new Set<HTMLAudioElement>();
 const muteListeners = new Set<(muted: boolean) => void>();
 let ducks = 0;
@@ -99,6 +101,24 @@ export function pauseMusic(except?: string): void {
 export function isMusicPlaying(): boolean {
   for (const t of tracks.values()) if (t.kind === 'music' && !t.el.paused && !t.el.ended) return true;
   return false;
+}
+
+/**
+ * 某段音乐（attachMusic 时的 id，比如 'record'）现在有多响：0 = 没声音，1 左右 = 很响。
+ * 量的是音乐本身（不受静音、压低影响），没在放时是 0。
+ * 音频通道没接上（少数浏览器）时返回 null：这时没法量，调用的地方自己按固定节奏模拟。
+ */
+export function musicLevel(id: string): number | null {
+  const t = tracks.get(id);
+  if (!t) return 0;
+  const m = meters.get(t.el);
+  if (!m) return null;
+  if (t.el.paused || t.el.ended) return 0;
+  m.node.getFloatTimeDomainData(m.buf);
+  let sum = 0;
+  for (let i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
+  // 均方根音量，乘一点让一般流行歌落在 0.3~1 之间
+  return Math.min(1.5, Math.sqrt(sum / m.buf.length) * 3);
 }
 
 /** 调试用：现在每一轨的状态（在控制台看：(await import('/src/state/sound.ts')).soundStatus()） */
@@ -283,8 +303,14 @@ function route(el: HTMLMediaElement): GainNode | null {
   if (!ctx || ctx.state === 'closed') return null;
   try {
     const gain = ctx.createGain();
-    ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination);
+    const source = ctx.createMediaElementSource(el);
+    source.connect(gain).connect(ctx.destination);
     routed.set(el, gain);
+    // 顺便接一个音量表（只“听”，不影响声音）
+    const node = ctx.createAnalyser();
+    node.fftSize = 1024;
+    source.connect(node);
+    meters.set(el, { node, buf: new Float32Array(node.fftSize) });
     return gain;
   } catch (err) {
     console.info(`${TAG} 没能接入音频通道，改用普通音量控制：`, err);

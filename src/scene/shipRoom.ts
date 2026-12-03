@@ -1053,9 +1053,13 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       obj.position.set(p.x, p.y + size.h / 2, p.out + size.d / 2);
       setRot(obj, p.rot);
       group.add(obj);
+      return obj;
     };
     add({ ...def, x: 0, y: 0, out: 0 });
-    for (const p of def.parts ?? []) add(p);
+    for (const p of def.parts ?? []) {
+      const obj = add(p);
+      if (p.name) obj.name = p.name; // 模块按名字找零件（比如电视墙的 screen_01）
+    }
     // 有正式模型（public/assets/models/<id>.glb）就换掉占位几何体，大小、位置自动对齐
     const model = placeModel(def, group, [...group.children]) ?? undefined;
     if (model) applyModelPictures(def, model);

@@ -3,6 +3,8 @@
     "assets/audio/frog-1.mp3",
     "assets/audio/frog-2.mp3"
   ],
-  "standee": "assets/textures/frog-standee.webp",
-  "doneText": "欢迎光临音乐买手店"
+  "sprite": "assets/frog/小蛙-三帧.png",
+  "frames": 3,
+  "speed": 1,
+  "screenGlow": 1
 }

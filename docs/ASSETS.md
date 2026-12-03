@@ -26,7 +26,7 @@
 | 专辑架 | `album-shelf` | `public/assets/models/album-shelf.glb` | 能 | 占位（文件还没放） |
 | 矮柜 | `record-cabinet` | `public/assets/models/record-cabinet.glb` | 装饰 | 占位（文件还没放） |
 | 黑胶唱片机 | `record-player` | `public/assets/models/record-player.glb` | 能 | 占位（文件还没放） |
-| 小蛙店长 | `frog` | `public/assets/models/frog.glb` | 能 | 占位（文件还没放） |
+| 电视墙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 占位（文件还没放） |
 | 丝绒小凳 | `velvet-stool` | `public/assets/models/velvet-stool.glb` | 装饰 | 占位（文件还没放） |
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 占位（文件还没放） |
 | 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
@@ -60,7 +60,9 @@
 
 ### 像素小游戏 Shuo's adventure（五关的台词、玩法说明、奖励）（`public/content/game.json`）
 
-（没有素材文件）
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| game.player | `public/assets/game/player.png` | — | 正式 |
 
 ### 结局信件（`public/content/letter.json`）
 
@@ -105,13 +107,13 @@
 | 专辑封面「小人间」 | `public/assets/albums/12-cover.webp` | jpg / png → 自动转 webp，正方形 512×512 | 正式 |
 | 专辑音频「小人间」 | `public/assets/albums/12.mp3` | mp3，128kbps | 正式 |
 
-### 小蛙店长（语音、立牌、气泡文字）（`public/content/frog.json`）
+### 小蛙店长（电视墙里的像素小蛙：语音、精灵图、动画速度、屏幕亮度）（`public/content/frog.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 小蛙店长语音 1（第 1 次点小蛙时放） | `public/assets/audio/frog-1.mp3` | mp3，128kbps，几秒钟 | 正式 |
-| 小蛙店长语音 2（第 2 次点小蛙时放） | `public/assets/audio/frog-2.mp3` | mp3，128kbps，几秒钟 | 正式 |
-| 小蛙店长立牌（站在音响里） | `public/assets/textures/frog-standee.webp` | png / webp 透明底，高 512 左右 | 正式 |
+| 小蛙店长语音 1（点电视墙随机放一条） | `public/assets/audio/frog-1.mp3` | mp3，128kbps，几秒钟 | 正式 |
+| 小蛙店长语音 2（点电视墙随机放一条） | `public/assets/audio/frog-2.mp3` | mp3，128kbps，几秒钟 | 正式 |
+| 小蛙精灵图（电视墙屏幕里的像素小蛙：正常、眨眼、跳 三帧横排） | `public/assets/frog/小蛙-三帧.png` | png，黑底，帧之间隔黑边；像素块清楚的图最好 | 正式 |
 
 ### 照片墙（`public/content/photos.json`）
 

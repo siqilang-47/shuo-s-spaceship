@@ -1,6 +1,5 @@
 import type { Album } from './albums';
 import type { DeckState, RecordDeck } from './deck';
-import type { Frog } from './frog';
 import type { RecordShop3D } from './scene3d';
 
 /**
@@ -16,6 +15,12 @@ import type { RecordShop3D } from './scene3d';
 
 const MISSING_TEXT = '这张还在路上';
 
+/** 推近画面里能顺手点的东西（电视墙上的小蛙）：点在它上面吗、点了以后做什么 */
+export interface TapTarget {
+  hit(clientX: number, clientY: number): boolean;
+  tap(clientX: number, clientY: number): void;
+}
+
 /** 两种推近界面共用的：底部提示、一句话气泡、点唱片机暂停 / 继续 */
 abstract class ShopView {
   protected readonly root = el('div', 'rs-ui');
@@ -30,7 +35,7 @@ abstract class ShopView {
     parent: HTMLElement,
     protected readonly deck: RecordDeck,
     protected readonly scene: RecordShop3D,
-    private readonly frog: Frog | null,
+    private readonly frog: TapTarget | null,
   ) {
     this.toastEl.setAttribute('role', 'status');
     this.toastEl.setAttribute('aria-live', 'polite');
@@ -39,8 +44,8 @@ abstract class ShopView {
     this.stage?.addEventListener(
       'click',
       (e) => {
-        // 推近的画面里也能点旁边的小蛙：它原地说话
-        if (this.frog?.hit(e.clientX, e.clientY)) this.frog.tap();
+        // 推近的画面里也能点旁边电视墙上的小蛙：它原地说话
+        if (this.frog?.hit(e.clientX, e.clientY)) this.frog.tap(e.clientX, e.clientY);
         else this.onStageClick(e);
       },
       { signal: this.abort.signal },
@@ -97,7 +102,7 @@ export class ShelfView extends ShopView {
     private readonly albums: Album[],
     deck: RecordDeck,
     scene: RecordShop3D,
-    frog: Frog | null,
+    frog: TapTarget | null,
   ) {
     super(parent, deck, scene, frog);
     this.label.hidden = true;
@@ -305,7 +310,7 @@ export class ShelfView extends ShopView {
 // ------------------------------------------------------------ 唱片机推近
 
 export class PlayerView extends ShopView {
-  constructor(parent: HTMLElement, deck: RecordDeck, scene: RecordShop3D, frog: Frog | null) {
+  constructor(parent: HTMLElement, deck: RecordDeck, scene: RecordShop3D, frog: TapTarget | null) {
     super(parent, deck, scene, frog);
     this.stage?.addEventListener(
       'pointermove',

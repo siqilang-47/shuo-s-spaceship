@@ -4,6 +4,7 @@ import { TAG, type Album } from './albums';
 /**
  * 唱片机的“放歌”部分（不管画面）：现在放的是哪张、在放还是停了。
  * 声音交给全站声音管家（src/state/sound.ts）：开视频时唱片自动暂停，小蛙说话时音量自动压低。
+ * 在 attachMusic 里登记的 id 是 'record'（电视墙的小蛙用 musicLevel('record') 量节拍）。
  * 离开这面墙、转到别的视角，歌照样放。
  *
  * 状态：
@@ -20,6 +21,12 @@ export interface DeckState {
   status: DeckStatus;
 }
 
+/** 飞船里那台唱片机（别的模块想知道“唱片在不在放”时用，比如电视墙里的小蛙跟着跳）；还没建好时是 null */
+let current: RecordDeck | null = null;
+export function currentDeck(): RecordDeck | null {
+  return current;
+}
+
 export class RecordDeck {
   private readonly audio = new Audio();
   private album: Album | null = null;
@@ -27,6 +34,7 @@ export class RecordDeck {
   private readonly listeners = new Set<(s: DeckState) => void>();
 
   constructor() {
+    current = this;
     this.audio.preload = 'auto';
     attachMusic('record', this.audio);
     this.audio.addEventListener('playing', () => this.set('playing'));

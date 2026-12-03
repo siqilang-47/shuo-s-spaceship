@@ -24,7 +24,7 @@ import { COCKPIT_WINDOW } from './views';
  */
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
-export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'cat' | 'photowall' | 'bar';
+export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar';
 /**
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
@@ -77,6 +77,11 @@ export interface Size {
 }
 
 export interface Part extends Picture {
+  /**
+   * 可选：零件在场景里的名字。模块按名字找零件用（和正式模型里的部件名一个规矩，
+   * 比如电视墙的 screen_01…screen_07），这样占位和正式模型都能被找到。
+   */
+  name?: string;
   shape: Shape;
   x: number;
   y: number;
@@ -181,16 +186,53 @@ export const TURNTABLE = {
 };
 
 /**
- * 小蛙住的音响（recordshop 模块按它把小蛙放进去），坐标是“小蛙物件自己”的，单位米：
- *   w 宽、h 高、d 深；panel 板子厚度；standee 小蛙立牌的高度
+ * 电视墙（frog 模块在这些屏幕上画小蛙）：整体大小，单位米。
+ * 占位是 7 个灰色方块堆成的金字塔：下面一排 4 台、中间 2 台、最上面 1 台，每台正面一块 4:3 的屏幕。
  */
-export const FROG_SPEAKER = {
-  w: 0.24,
-  h: 0.34,
-  d: 0.24,
-  panel: 0.018,
-  standee: 0.2,
-};
+export const TVWALL = { w: 1.4, h: 1.6, d: 0.5 };
+/** 电视墙沿墙的位置：矮柜右边（矮柜右边缘在 0.16） */
+const TVWALL_X = 0.92;
+
+/** 占位：一台电视 = 灰色机身 + 正面的屏幕（4:3，屏幕名字 screen_01…） */
+function tvPlaceholder(n: number, x: number, y: number, w: number, h: number, d: number): Part[] {
+  const sw = Math.min(w * 0.74, (h * 0.7 * 4) / 3);
+  const sh = (sw * 3) / 4;
+  return [
+    { shape: 'box', x, y, out: 0, size: { w, h, d }, mat: 'white', color: '#8A9099' }, // 灰色机身（要写 mat，不然会跟着外框变成看不见）
+    {
+      name: `screen_${String(n).padStart(2, '0')}`,
+      shape: 'box',
+      x: x - (w - sw) * 0.18, // 屏幕稍微偏左，右边留出旋钮的位置
+      y: y + (h - sh) * 0.62,
+      out: d,
+      size: { w: sw, h: sh, d: 0.004 },
+      mat: 'screen',
+    },
+  ];
+}
+
+const TVWALL_PARTS: Part[] = (() => {
+  const gap = 0.006;
+  const feet = 0; // 直接放在地上
+  // 下面一排：4 台，宽度加起来正好 1.4
+  const bw = (TVWALL.w - gap * 3) / 4;
+  const bh = 0.5;
+  // 中间：2 台，各压在下面两台中间
+  const mw = 0.56;
+  const mh = 0.54;
+  // 最上面：1 台；高度补齐到 1.6
+  const th = TVWALL.h - feet - bh - mh - gap * 2;
+  const tw = 0.5;
+  const parts: Part[] = [];
+  let n = 1;
+  for (let i = 0; i < 4; i++) {
+    const x = -TVWALL.w / 2 + bw / 2 + i * (bw + gap);
+    parts.push(...tvPlaceholder(n++, x, feet, bw, bh - (i % 2) * 0.02, TVWALL.d - (i % 2) * 0.03));
+  }
+  for (const x of [-0.33, 0.33]) parts.push(...tvPlaceholder(n++, x, feet + bh + gap, mw, mh, TVWALL.d - 0.05));
+  parts.push(...tvPlaceholder(n++, 0.02, feet + bh + mh + gap * 2, tw, th, TVWALL.d - 0.1));
+  return parts;
+})();
 
 /**
  * 保险柜（cat 模块按它装柜门、放纸卷），坐标是“保险柜物件自己”的，单位米：
@@ -532,7 +574,7 @@ export const OBJECTS: SceneObject[] = [
     clickable: false,
     shape: 'box',
     mat: 'walnut',
-    x: -0.35, // 柜子比唱片机宽：右边放小蛙住的音响
+    x: -0.35, // 柜子比唱片机宽：右边是电视墙
     y: 0,
     out: 0,
     size: { w: 1.0, h: 0.6, d: 0.45 },
@@ -579,48 +621,32 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
-    // 小蛙店长：唱片机右边一个白色小音响，里面是深蓝丝绒，前面两根银色栏杆，
-    // 小蛙像被关在里面往外看（PRD 4.8 的剧情设定）。音响写在这里；小蛙本身由 recordshop 模块放进去：
-    // frog.json 里有 standee（透明底的小蛙立牌图）就用立牌，没有就用绿色几何体拼一只。
-    // 点击范围是小蛙和音响一起。点了不推镜头（noFocus），小蛙原地探出来说话。
-    // 换正式模型时：模型只做音响外壳，小蛙还是立牌。
-    id: 'frog',
-    name: '小蛙店长',
-    model: 'assets/models/frog.glb',
+    // 电视墙：7 台旧电视堆成的小金字塔（下 4、中 2、上 1），小蛙店长就住在这些屏幕里（像素动画）。
+    // 屏幕画面由 frog 模块画：它会找名字以 screen_ 开头的部件（这里的占位叫 screen_01…screen_07，
+    // 正式模型里的屏幕也要这样命名，见 docs/SCENE_SPEC.md 第 5 节）。模型里有 speaker_cone_ 开头的喇叭，
+    // 放唱片时会跟着音量前后弹。点任意一块屏幕：镜头不动（noFocus），小蛙说一条语音。
+    // 整体 1.4 宽 × 1.6 高 × 0.5 深：最外面这块看不见的盒子就是这个范围（正式模型会缩放到刚好装进它），
+    // 也让电视之间的缝隙能点到。
+    id: 'tvwall',
+    name: '电视墙',
+    model: 'assets/models/tvwall.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
     wall: 'left',
     clickable: true,
-    module: 'recordshop',
+    module: 'frog',
     noFocus: true,
-    shape: 'box', // 音响底板，放在矮柜上
-    mat: 'white',
-    x: 0.02,
-    y: 0.62,
-    out: 0.06,
-    size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.panel, d: FROG_SPEAKER.d },
-    parts: [
-      { shape: 'box', x: 0, y: 0, out: 0, size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.h, d: FROG_SPEAKER.panel }, mat: 'navy' }, // 背板（里面深蓝丝绒）
-      { shape: 'box', x: -(FROG_SPEAKER.w - FROG_SPEAKER.panel) / 2, y: 0, out: 0, size: { w: FROG_SPEAKER.panel, h: FROG_SPEAKER.h, d: FROG_SPEAKER.d }, mat: 'white' }, // 左侧板
-      { shape: 'box', x: (FROG_SPEAKER.w - FROG_SPEAKER.panel) / 2, y: 0, out: 0, size: { w: FROG_SPEAKER.panel, h: FROG_SPEAKER.h, d: FROG_SPEAKER.d }, mat: 'white' }, // 右侧板
-      { shape: 'box', x: 0, y: FROG_SPEAKER.h - FROG_SPEAKER.panel, out: 0, size: { w: FROG_SPEAKER.w, h: FROG_SPEAKER.panel, d: FROG_SPEAKER.d }, mat: 'white' }, // 顶板
-      { shape: 'box', x: 0, y: FROG_SPEAKER.h - 0.035, out: FROG_SPEAKER.d, size: { w: FROG_SPEAKER.w, h: 0.035, d: 0.008 }, mat: 'white' }, // 前面上沿
-      { shape: 'box', x: 0, y: 0, out: FROG_SPEAKER.d, size: { w: FROG_SPEAKER.w, h: 0.045, d: 0.008 }, mat: 'white' }, // 前面下沿
-      { shape: 'cylinder', x: 0.075, y: 0.012, out: FROG_SPEAKER.d + 0.008, size: { w: 0.022, h: 0.02, d: 0.022 }, rot: [90, 0, 0], mat: 'silver' }, // 小旋钮
-      // 两根银色栏杆：小蛙从中间往外看
-      ...[-0.06, 0.06].map((x) => ({
-        shape: 'cylinder' as const,
-        x,
-        y: 0.045,
-        out: FROG_SPEAKER.d - 0.006,
-        size: { w: 0.008, h: FROG_SPEAKER.h - 0.08, d: 0.008 },
-        mat: 'silver' as const,
-      })),
-    ],
+    shape: 'box',
+    mat: 'hidden',
+    x: TVWALL_X,
+    y: 0,
+    out: 0,
+    size: { w: TVWALL.w, h: TVWALL.h, d: TVWALL.d },
+    parts: TVWALL_PARTS,
   },
   {
-    // 装饰：落地灯旁边的深蓝丝绒小凳
+    // 装饰：深蓝丝绒小凳，放在专辑架左边（原来的位置让给了电视墙）
     id: 'velvet-stool',
     name: '丝绒小凳',
     model: 'assets/models/velvet-stool.glb',
@@ -631,7 +657,7 @@ export const OBJECTS: SceneObject[] = [
     clickable: false,
     shape: 'cylinder',
     mat: 'navy',
-    x: 0.65,
+    x: -2.25,
     y: 0,
     out: 0.06,
     size: { w: 0.36, h: 0.45, d: 0.36 },
@@ -645,10 +671,10 @@ export const OBJECTS: SceneObject[] = [
     rotation: [0, 0, 0],
     wall: 'left',
     clickable: false, // 只陈列：不发光、不显示名字、点了没反应（和杂志一样）
-    // 挂在墙上的信箱，在唱片机右上方。以后有「信箱-远看」图，就换成按图片比例贴墙的薄片
+    // 挂在墙上的信箱，在矮柜左半边的上方（圆舷窗左下）。以后有「信箱-远看」图，就换成按图片比例贴墙的薄片
     shape: 'box',
     mat: 'white',
-    x: 0.42,
+    x: -0.75,
     y: 1.0,
     out: 0,
     size: { w: 0.32, h: 0.42, d: 0.16 },
