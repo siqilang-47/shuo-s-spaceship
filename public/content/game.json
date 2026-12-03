@@ -211,8 +211,19 @@
         "type": "archery",
         "name": "射箭",
         "rule": "5 个靶子依次移动经过，按键射箭",
-        "howTo": "靶子经过准星时按 空格 / ↑",
-        "win": "5 个里射中 3 个；累计 3 次没射中就失败"
+        "howTo": "靶子滑过时按 空格 / ↑ 放箭，箭往上飞要一点时间，要提前放",
+        "win": "5 个里射中 3 个；累计 3 次没射中就失败",
+        "settings": {
+          "说明": "每个靶子只能射一箭，射偏或者没射让它滑走都算没中。targets：一共几个靶子；needHits：中几个算成功；allowMiss：没中几个算失败；targetSpeed：靶子每秒滑多少格（越大越难）；speedJitter：每个靶子速度随机快慢多少（0.2 = ±20%）；arrowSpeed：箭每秒飞多少格（越小越要提前放，越难）；targetRadius：靶子半径（越小越难）；targetGap：一个靶子判完后隔几秒来下一个。默认按「普通人试 2 次左右能过」调的。",
+          "targets": 5,
+          "needHits": 3,
+          "allowMiss": 3,
+          "targetSpeed": 80,
+          "speedJitter": 0.2,
+          "arrowSpeed": 170,
+          "targetRadius": 8,
+          "targetGap": 0.7
+        }
       },
       "reward": {
         "item": "bow",
@@ -238,8 +249,14 @@
         "type": "blocks",
         "name": "搭积木",
         "rule": "20 秒内把打乱的积木拖回目标轮廓",
-        "howTo": "用鼠标或手指把 6–9 块积木拖回原位",
-        "win": "所有积木都放回轮廓里"
+        "howTo": "用鼠标或手指把积木拖回左边的轮廓里，靠近就会自动吸过去",
+        "win": "所有积木都放回轮廓里",
+        "settings": {
+          "说明": "count：用几块积木（6–9，从房子最下面往上取）；seconds：限时几秒；snap：拖到离位置多近（像素格）会自动吸过去，越大越容易。",
+          "count": 8,
+          "seconds": 20,
+          "snap": 14
+        }
       },
       "reward": {
         "item": "blocks",

@@ -242,6 +242,11 @@
   }
 }
 
+/* 完全不用按键的小游戏（拖积木）：手机上藏起所有按钮，免得挡住积木 */
+.gm-no-buttons .gm-touch {
+  display: none;
+}
+
 /* 只用操作键的小游戏（跳跃、音游）：手机上藏起左右按钮 */
 .gm-action-only .gm-touch-dpad {
   visibility: hidden;

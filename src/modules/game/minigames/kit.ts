@@ -19,6 +19,12 @@ export type Phase = 'countdown' | 'play' | 'over';
 export interface Kit {
   host: MiniGameHost;
   p: Painter;
+  /** 画面的 canvas（拖积木这类要直接听鼠标 / 手指的用） */
+  canvas: HTMLCanvasElement;
+  /** 屏幕上的一点（clientX / clientY）→ 画面里的像素格坐标 */
+  toGrid(clientX: number, clientY: number): { x: number; y: number };
+  /** 有没有被「放弃」暂停（暂停后鼠标 / 手指也不要再响应） */
+  paused(): boolean;
   /** 现在在哪个阶段 */
   phase(): Phase;
   /** 正式开始后过了多少秒（倒计时期间是 0） */
@@ -54,6 +60,8 @@ const STEP = 0.75; // 每个数字停多久（秒）
 export interface RunOptions {
   /** 只用操作键（跳跃、音游）：手机上把左右按钮藏起来，免得挡住画面 */
   actionOnly?: boolean;
+  /** 完全不用按键（拖积木）：手机上把所有按钮都藏起来 */
+  noButtons?: boolean;
 }
 
 export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: RunOptions = {}): MiniGame {
@@ -62,6 +70,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   root.classList.add('gm-play');
   const gameEl = root.closest('.gm');
   if (opt.actionOnly) gameEl?.classList.add('gm-action-only');
+  if (opt.noButtons) gameEl?.classList.add('gm-no-buttons');
   const canvas = document.createElement('canvas');
   canvas.className = 'gm-play-canvas';
   root.appendChild(canvas);
@@ -83,6 +92,12 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   const kit: Kit = {
     host,
     p,
+    canvas,
+    toGrid(cx, cy) {
+      const r = canvas.getBoundingClientRect();
+      return { x: ((cx - r.left) / r.width) * W, y: ((cy - r.top) / r.height) * H };
+    },
+    paused: () => paused,
     phase: () => phase,
     elapsed: () => played,
     end(success, delay = 0) {
@@ -158,7 +173,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
       window.clearTimeout(endTimer);
       offKey();
       ro.disconnect();
-      gameEl?.classList.remove('gm-action-only');
+      gameEl?.classList.remove('gm-action-only', 'gm-no-buttons');
       play.destroy?.();
     },
   };
