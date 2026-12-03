@@ -276,6 +276,35 @@ export const CONTENT_FILES = {
       },
     },
   },
+  story: {
+    label: '小蛙黑化剧情',
+    rule: {
+      fields: {
+        // 第 warm 首开始变红，第 warn 首触发警告（默认 5 / 12）
+        thresholds: { fields: { warm: 'number', warn: 'number' } },
+        // 放歌时小蛙电视旁冒出的小气泡：从第 startAt 首开始，每首开始后 firstSeconds 秒冒第一个，
+        // 之后每 minSeconds~maxSeconds 秒一个，越往后越频繁
+        tips: { fields: { 'startAt?': 'number', 'firstSeconds?': 'number', minSeconds: 'number', maxSeconds: 'number', list: { list: 'text', min: 1 } } },
+        // 电视屏幕裂纹：放到第 song 首时裂到 amount（0~1），逐步加深
+        'cracks?': { list: { fields: { song: 'number', amount: 'number' } } },
+        subtitles: {
+          fields: {
+            solution1: 'text', // 解法 1 的字幕
+            solution2: { list: 'text', min: 1 }, // 解法 2 依次出现的字幕
+            solution2Final: 'text', // 铺满全屏的那句
+            calling: 'text', // 点了电话、正在听
+            noAudio: 'text', // phoneAudio 还没放进来时的提示
+          },
+        },
+        letter: { fields: { title: 'text', text: 'text', button: 'text' } }, // 解法 1 打开电脑弹出的信
+        // 解法 1 的像素过场：video 填了 mp4 / gif 就放它，空着用代码画；captions 依次是五个角色出场时的字
+        cutscene: { fields: { video: 'optionalAsset', intro: 'text', captions: { list: 'text' }, outro: 'text' } },
+        phoneAudio: 'optionalAsset', // 解法 2：点红色电话放的音频（《声入人心》自我介绍）
+        sfx: { fields: { alarm: 'optionalAsset', ring: 'optionalAsset' } }, // 警报音、电话铃；空着用代码合成
+        allowReplay: 'boolean', // 剧情完成后还能不能点电话重听
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;

@@ -13,6 +13,7 @@ import { attachCat } from './modules/cat';
 import { attachRecordshop } from './modules/recordshop';
 import { MODULES, OBJECT_MODULES } from './modules/registry';
 import { FocusController } from './scene/focus';
+import { beaconIds, isObjectAllowed, onInteractionChange, ship as shipControl } from './scene/interaction';
 import { getLoadProgress, waitForLoads } from './scene/loading';
 import { Parallax } from './scene/parallax';
 import { Picker } from './scene/picking';
@@ -125,6 +126,7 @@ function enterShip(): void {
   }
   labels.build(ship.objects);
   picker = new Picker(stage.camera, ship.objects);
+  connectShipControl();
   ui.initViewIndicator(VIEWS.length);
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
@@ -145,6 +147,39 @@ function startBackgroundMusic(): void {
     return;
   }
   startBgm(assetUrl(bgm.src), typeof bgm.volume === 'number' ? bgm.volume : 0.35);
+}
+
+/**
+ * 剧情（src/modules/story）要用的飞船操作：转视角、退出推近、推近某个物件；
+ * 以及「只开放某个物件」和「一直发光」开关变了以后马上生效（scene/interaction.ts）
+ */
+function connectShipControl(): void {
+  shipControl.turnTo = (wall) => views.turnTo(wall);
+  shipControl.currentWall = () => views.current.id;
+  shipControl.focusedObject = () => (focus.phase === 'idle' ? null : focus.currentObjectId);
+  shipControl.exitFocus = () => {
+    focus.back();
+    return new Promise((resolve) => {
+      const wait = () => (focus.phase === 'idle' ? resolve() : requestAnimationFrame(wait));
+      wait();
+    });
+  };
+  shipControl.focusObject = (id) => {
+    const obj = ship?.objects.find((o) => o.def.id === id);
+    return !!obj && focus.enter(obj);
+  };
+  onInteractionChange(() => {
+    picker?.setBeacons(beaconIds());
+    const hovered = picker?.hoveredObject;
+    if (hovered && !isObjectAllowed(hovered.def.id)) picker?.setHover(null);
+  });
+  picker?.setBeacons(beaconIds());
+}
+
+/** 拾取物件：只认当前墙上能点、而且现在没被禁用的（剧情里会只开放某一个） */
+function pickAt(x: number, y: number) {
+  const obj = picker?.pick(x, y, views.current.id) ?? null;
+  return obj && isObjectAllowed(obj.def.id) ? obj : null;
 }
 
 // 切换视角：屏幕两侧的箭头按钮，或键盘 ← →
@@ -174,7 +209,7 @@ stageEl.addEventListener('pointermove', (e) => {
 stageEl.addEventListener('pointerleave', () => (mouse = null));
 
 function updateHover(): void {
-  const obj = canInteract() && mouse ? picker!.pick(mouse.x, mouse.y, views.current.id) : null;
+  const obj = canInteract() && mouse ? pickAt(mouse.x, mouse.y) : null;
   picker?.setHover(obj);
   if (obj && mouse) focusUi.showHover(obj.def.name, mouse.x, mouse.y);
   else if (focus.phase === 'idle') focusUi.hideHover();
@@ -182,7 +217,7 @@ function updateHover(): void {
 
 stageEl.addEventListener('click', (e) => {
   if (!canInteract()) return;
-  const obj = picker!.pick(e.clientX, e.clientY, views.current.id);
+  const obj = pickAt(e.clientX, e.clientY);
   if (!obj) return;
   // 标了 noFocus 的物件（小蛙店长、以后的黑猫）：镜头不动，直接让模块原地反应
   if (obj.def.noFocus) {

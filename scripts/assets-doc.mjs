@@ -46,6 +46,10 @@ const CONTENT_INFO = {
   'room.textures.metal.image': ['飞船贴图：拉丝银（金属）', 'webp，可平铺，2048 以内'],
   'audio.bgm.src': ['背景音乐（登船后循环播放）', 'mp3，128kbps，能首尾相接循环'],
   'letter.fonts[].file': ['结局信字体「{name}」（{family}）', 'woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放'],
+  'story.phoneAudio': ['黑化剧情解法 2：红色电话里的《声入人心》自我介绍（只放声音）', 'mp3，128kbps'],
+  'story.sfx.alarm': ['黑化剧情：警报音（空着就用代码合成的警笛）', 'mp3，128kbps，4 秒左右'],
+  'story.sfx.ring': ['黑化剧情：电话铃声（空着就用代码合成的铃声）', 'mp3，128kbps，2 秒左右一声'],
+  'story.cutscene.video': ['黑化剧情解法 1：过场动画（空着就用代码画的像素过场）', 'mp4（H.264）或 gif，15–20 秒'],
 };
 
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */

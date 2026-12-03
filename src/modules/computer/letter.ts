@@ -490,6 +490,15 @@ function layoutExtras(b: Built, c: LetterContent): void {
 
 // ------------------------------------------------------------ 铺满屏幕的信
 
+// 网址带 ?reset=1：玩家写的祝福也清掉（平时刷新会留着）
+if (new URLSearchParams(location.search).get('reset') === '1') {
+  try {
+    localStorage.removeItem(WISH_KEY);
+  } catch {
+    // 浏览器不让用存储
+  }
+}
+
 function readWish(): string {
   try {
     return localStorage.getItem(WISH_KEY) ?? '';

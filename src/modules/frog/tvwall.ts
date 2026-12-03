@@ -50,7 +50,7 @@ export class FrogTvWall {
   private readonly cones: Cone[] = [];
   private readonly notes: PixelNotes;
   private readonly raycaster = new THREE.Raycaster();
-  private readonly flags: ScreenFlags = { red: false, noise: false, crack: 0 };
+  private readonly flags: ScreenFlags = { red: 0, noise: false, crack: 0 };
   private lastVoice = -1;
   private talking: Effect | null = null;
   private talkingScreen: TvScreen | null = null;
@@ -110,8 +110,8 @@ export class FrogTvWall {
   // ------------------------------------------------------------ 剧情开关
 
   /** 屏幕变红（开 / 关） */
-  setRed(on: boolean): void {
-    this.flags.red = on;
+  setRed(on: boolean | number): void {
+    this.flags.red = typeof on === 'number' ? Math.min(1, Math.max(0, on)) : on ? 1 : 0;
   }
 
   /** 屏幕雪花干扰（开 / 关） */

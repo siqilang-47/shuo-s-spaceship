@@ -11,6 +11,18 @@ import { VideoPlayer } from './player';
  *                     信（小游戏 5 个收藏没集齐时是灰的、带小锁，点了只提示；全亮后点开：
  *                         撕信封的像素动画 → 铺满屏幕的结局信 letter.ts，内容在 letter.json）
  */
+/** 打开电脑时自动弹出的窗口 */
+export interface AutoPopup {
+  /** 窗口标题栏的字 */
+  title: string;
+  /** 额外的 CSS class（调样式用） */
+  className?: string;
+  /** 按 Esc 能不能关（默认能） */
+  escToClose?: boolean;
+  /** 往窗口里放东西；close() 关掉窗口。可以返回一个函数，窗口关掉时调用（停动画、停声音） */
+  build(body: HTMLElement, close: () => void): void | (() => void);
+}
+
 export interface DesktopOptions {
   wallpaper?: string;
   menuTitle: string;
@@ -220,6 +232,24 @@ export class Desktop {
       return;
     }
     this.gameWin = win;
+  }
+
+  /**
+   * 打开电脑时自动弹出的窗口（剧情用，见 computer/index.ts 的 setAutoPopup）。
+   * 和别的大窗口一样一次只开一个；Esc 先关它
+   */
+  openPopup(p: AutoPopup): void {
+    this.player?.close();
+    this.gameWin?.close();
+    this.letterWin?.close();
+    let cleanup: void | (() => void);
+    const win = new AppWindow(this.screen, p.title, `pc-window-popup ${p.className ?? ''}`, () => cleanup?.(), p.escToClose ?? true);
+    try {
+      cleanup = p.build(win.body, () => win.close());
+    } catch (err) {
+      console.error(`${TAG} 自动弹窗出错了：`, err);
+      win.close();
+    }
   }
 
   /** 「信」图标锁上 / 解锁。animate：刚解锁时图标跳一下 */

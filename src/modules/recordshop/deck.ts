@@ -27,17 +27,44 @@ export function currentDeck(): RecordDeck | null {
   return current;
 }
 
+/**
+ * 「开始播放一首」事件（黑化剧情按它计数，PRD 4.8）：
+ *   算：放上一张有音频的专辑（换新的、重新放同一张都算）、放完以后再点一下从头放
+ *   不算：暂停后继续、放上没有音频的专辑、浏览器没让出声
+ * 真的响起来（audio 的 playing 事件）那一刻才通知。返回取消监听的函数
+ */
+const trackStartListeners = new Set<(album: Album) => void>();
+export function onTrackStart(fn: (album: Album) => void): () => void {
+  trackStartListeners.add(fn);
+  return () => trackStartListeners.delete(fn);
+}
+
 export class RecordDeck {
   private readonly audio = new Audio();
   private album: Album | null = null;
   private status: DeckStatus = 'empty';
   private readonly listeners = new Set<(s: DeckState) => void>();
+  /** 这次 play 是不是「从头开始一首」（不是暂停后继续） */
+  private freshStart = false;
 
   constructor() {
     current = this;
     this.audio.preload = 'auto';
     attachMusic('record', this.audio);
-    this.audio.addEventListener('playing', () => this.set('playing'));
+    this.audio.addEventListener('playing', () => {
+      this.set('playing');
+      if (this.freshStart && this.album) {
+        this.freshStart = false;
+        const album = this.album;
+        for (const fn of trackStartListeners) {
+          try {
+            fn(album);
+          } catch (err) {
+            console.error(`${TAG} 「开始播放」的监听出错了：`, err);
+          }
+        }
+      }
+    });
     this.audio.addEventListener('pause', () => {
       // 换专辑时旧的“暂停”消息会晚一点到，那时新歌已经在放了（paused 是 false），不理它
       if (this.status === 'playing' && this.audio.paused && !this.audio.ended) this.set('paused');
@@ -72,6 +99,7 @@ export class RecordDeck {
     }
     this.audio.src = album.audioUrl;
     this.audio.currentTime = 0;
+    this.freshStart = true;
     this.play();
   }
 
@@ -82,12 +110,16 @@ export class RecordDeck {
   }
 
   private play(): void {
-    if (this.status === 'ended') this.audio.currentTime = 0;
+    if (this.status === 'ended') {
+      this.audio.currentTime = 0;
+      this.freshStart = true; // 放完再放 = 又开始一首
+    }
     // 先把状态设成“在放”，画面马上有反应（唱片转起来、唱臂落下）；真放不出来再改回暂停
     this.set('playing');
     this.audio.play().catch((err) => {
       if ((err as DOMException)?.name === 'AbortError') return; // 换了一张专辑，上一次的播放被打断，正常
       console.info(`${TAG} 浏览器没让播放，点一下唱片机再试试：`, err);
+      this.freshStart = false;
       if (this.status === 'playing') this.set('paused');
     });
   }

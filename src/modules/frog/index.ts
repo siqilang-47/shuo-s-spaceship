@@ -21,7 +21,7 @@ import { FrogTvWall, currentTvWall } from './tvwall';
  *   screenGlow  屏幕发光强度（1 = 正常，越大越亮）
  *
  * 剧情要用的三个开关（别的模块 import 这几个函数）：
- *   setScreenRed(true / false)     屏幕变红
+ *   setScreenRed(true / false / 0~1)  屏幕变红（数字 = 红到什么程度，剧情里一级一级加）
  *   setScreenNoise(true / false)   屏幕雪花干扰
  *   setScreenCrack(0 ~ 1)          屏幕裂纹程度（0 = 没有，1 = 裂满）
  * 网址加 ?debug=1，右下角调试面板里有这三个开关的按钮。
@@ -38,12 +38,12 @@ interface FrogContent {
 }
 
 /** 电视墙还没建好时先记下开关，建好后马上用上 */
-const pending = { red: false, noise: false, crack: 0 };
+const pending = { red: 0, noise: false, crack: 0 };
 /** 最后一次按下鼠标 / 手指的位置（判断点的是哪块屏幕） */
 let pointer: { x: number; y: number } | null = null;
 
-export function setScreenRed(on: boolean): void {
-  pending.red = !!on;
+export function setScreenRed(on: boolean | number): void {
+  pending.red = typeof on === 'number' ? Math.min(1, Math.max(0, on)) : on ? 1 : 0;
   currentTvWall()?.setRed(pending.red);
 }
 
@@ -58,7 +58,7 @@ export function setScreenCrack(amount: number): void {
 }
 
 /** 现在三个开关的状态 */
-export function screenEffects(): { red: boolean; noise: boolean; crack: number } {
+export function screenEffects(): { red: number; noise: boolean; crack: number } {
   return { ...pending };
 }
 
@@ -113,7 +113,7 @@ const module: FocusModule = {
     void build(obj, camera).catch((err) => console.error(`${TAG} 电视墙没能准备好：`, err));
 
     // ?debug=1 的调试面板：剧情的三个开关
-    addDebugButton('小蛙电视', () => `屏幕变红：${pending.red ? '开' : '关'}`, () => setScreenRed(!pending.red));
+    addDebugButton('小蛙电视', () => `屏幕变红：${pending.red > 0 ? '开' : '关'}`, () => setScreenRed(pending.red > 0 ? 0 : 1));
     addDebugButton('小蛙电视', () => `雪花干扰：${pending.noise ? '开' : '关'}`, () => setScreenNoise(!pending.noise));
     const steps = [0, 0.3, 0.6, 1];
     addDebugButton('小蛙电视', () => `屏幕裂纹：${pending.crack}（点一下加深）`, () => {

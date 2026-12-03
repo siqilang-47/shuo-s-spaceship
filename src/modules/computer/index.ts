@@ -1,9 +1,21 @@
 import { assetUrl, getContent } from '../../content/loadContent';
 import type { FocusModule } from '../types';
-import { Desktop } from './desktop';
+import { Desktop, type AutoPopup } from './desktop';
 import './computer.css';
 
 export { setLetterVisible } from './desktop';
+export type { AutoPopup } from './desktop';
+
+/**
+ * 「打开电脑时自动弹出某个窗口」（PRD 4.8 剧情解法 1：打开电脑自动弹出一封信）。
+ * setAutoPopup(popup) 以后，每次打开电脑都会弹它，直到 setAutoPopup(null)。
+ * 电脑已经开着时设置，马上弹出来。
+ */
+let autoPopup: AutoPopup | null = null;
+export function setAutoPopup(p: AutoPopup | null): void {
+  autoPopup = p;
+  if (p && desktop) desktop.openPopup(p);
+}
 
 /**
  * computer 模块：书桌上的老式电脑（PRD 4.3）。
@@ -55,6 +67,7 @@ const module: FocusModule = {
       letterLocked: text(c.desktop?.letterLocked, '集齐 5 个收藏后才能拆开'),
       video: { src: url(c.video?.src), poster: url(c.video?.poster), title: text(c.video?.title, '影视') },
     });
+    if (autoPopup) desktop.openPopup(autoPopup);
   },
   close() {
     // 返回飞船：视频还在播的话停掉，时钟也停掉；界面 DOM 框架会清掉
