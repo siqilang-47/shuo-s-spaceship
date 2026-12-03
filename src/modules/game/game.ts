@@ -109,7 +109,16 @@ export class ShuoGame {
         this.toast(this.content.ui.debugAll);
         this.renderDebug();
       });
-      this.debugEl.appendChild(all);
+      // 重播信件：电脑桌面收到消息后，从撕信封开始把结局信再放一遍（不管解没解锁）
+      const replay = document.createElement('button');
+      replay.type = 'button';
+      replay.className = 'gm-debug-btn';
+      replay.textContent = '重播信件';
+      replay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.dispatchEvent(new Event('shuo:letter-replay'));
+      });
+      this.debugEl.append(all, replay);
     }
     this.el.append(this.canvas, this.overlay, this.toastEl, this.debugEl);
     if (matchMedia('(pointer: coarse)').matches) this.input.mountTouch(this.el);

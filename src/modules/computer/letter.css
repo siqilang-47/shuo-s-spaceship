@@ -1,0 +1,447 @@
+/* 结局信：铺满屏幕的信纸（letter.ts）。颜色取自 docs/STYLE.md：信纸白 #F4F5F7、墨水海军蓝 #12204A、夜空黑 #05060B */
+
+.lt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55; /* 在电脑屏幕上面，在 ?debug=1 调试面板下面 */
+  background: rgba(5, 6, 11, 0.8);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: lt-fade 0.3s ease-out both;
+}
+
+.lt-overlay.is-closing {
+  animation: lt-fade 0.2s ease-in reverse both;
+}
+
+@keyframes lt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.lt-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(56px, 7vh) 14px max(72px, 10vh);
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+
+/* ---------------------------------------------- 信纸 */
+
+.lt-paper {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 600px);
+  margin: 0 auto;
+  padding: clamp(24px, 7cqw, 52px) clamp(20px, 6.5cqw, 52px) clamp(28px, 7cqw, 56px);
+  background: #f4f5f7;
+  color: #12204a;
+  font-size: clamp(15px, 3.4cqw, 20px);
+  border-radius: 6px;
+  box-shadow:
+    0 18px 50px rgba(5, 6, 11, 0.5),
+    0 0 0 1px rgba(184, 190, 200, 0.5);
+  animation: lt-paper-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lt-paper-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+}
+
+.lt-line {
+  margin: 0 0 0.85em;
+  font-size: 1.2em;
+  font-weight: 400;
+  line-height: 1.75;
+  text-indent: 2em;
+  overflow-wrap: anywhere;
+}
+
+.lt-line[data-style='title'] {
+  margin-bottom: 0.7em;
+  font-size: 1.55em;
+  text-indent: 0;
+}
+
+.lt-wish-line {
+  margin: 0.4em 0 0;
+  font-size: 1.1em;
+  color: #2a3a6a;
+}
+
+.lt-wish-line.is-empty {
+  display: none;
+}
+
+/* 结尾「生日快乐」主要写在这块空白里 */
+.lt-space {
+  height: 11em;
+}
+
+/* ---------------------------------------------- 一个个字的出场 */
+
+.lt-ch {
+  display: inline-block;
+  white-space: pre;
+  text-indent: 0;
+  opacity: 0;
+}
+
+.lt-br {
+  display: block;
+}
+
+.lt-ch.on {
+  opacity: 1;
+  animation: lt-ink 0.42s ease-out both;
+}
+
+/* normal / title：像笔尖从左往右划过 */
+@keyframes lt-ink {
+  from {
+    opacity: 0.2;
+    clip-path: inset(-40% 100% -40% -40%);
+    filter: blur(0.6px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-40% -40% -40% -40%);
+  }
+}
+
+.lt-line[data-style='normal-fast'] .lt-ch.on {
+  animation-duration: 0.26s;
+}
+
+/* ancient：每个字很慢地淡入、略往下沉 */
+.lt-line[data-style='ancient'] .lt-ch.on {
+  animation: lt-sink 1.4s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+}
+
+@keyframes lt-sink {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5em);
+    filter: blur(3px);
+  }
+  60% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* rush：很快地弹进来 */
+.lt-line[data-style='rush'] .lt-ch.on {
+  animation: lt-rush 0.24s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+
+@keyframes lt-rush {
+  from {
+    opacity: 0;
+    transform: translate(0.7em, -0.15em) scale(1.5);
+  }
+}
+
+/* angry：弹进来，然后一直轻轻抖 */
+.lt-line[data-style='angry'] .lt-ch.on {
+  animation:
+    lt-pop 0.14s ease-out both,
+    lt-shake 0.28s steps(1) 0.14s infinite;
+}
+
+.lt-line[data-style='angry'] .lt-ch.on.is-instant {
+  animation: lt-shake 0.28s steps(1) infinite;
+}
+
+@keyframes lt-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-8deg);
+  }
+}
+
+@keyframes lt-shake {
+  0% {
+    transform: translate(0.6px, -0.5px) rotate(-2deg);
+  }
+  25% {
+    transform: translate(-0.7px, 0.4px) rotate(1.6deg);
+  }
+  50% {
+    transform: translate(0.4px, 0.7px) rotate(-1deg);
+  }
+  75% {
+    transform: translate(-0.5px, -0.6px) rotate(2.2deg);
+  }
+}
+
+/* strike：整句一下子出现，干脆利落 */
+.lt-line[data-style='strike'] .lt-ch.on {
+  animation: lt-stamp 0.18s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+@keyframes lt-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+.lt-ch.on.is-instant {
+  animation: none;
+}
+
+/* 手写删除线（画在上一行） */
+.lt-strike {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lt-strike path {
+  fill: none;
+  stroke: #12204a;
+  stroke-width: 2.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.lt-strike.is-drawn path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.28s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.lt-strike.is-instant path {
+  transition: none;
+}
+
+/* 结尾：每个角色的字体各写一个「生日快乐」 */
+.lt-finale {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lt-finale-word {
+  position: absolute;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(var(--rot));
+  animation: lt-finale 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.lt-finale-word.is-instant {
+  animation: none;
+}
+
+@keyframes lt-finale {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.3);
+  }
+}
+
+/* 保存图片时在屏幕外排一张同样的信纸（看不见） */
+.lt-export-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.lt-export-host .lt-paper,
+.lt-paper.is-static,
+.lt-paper.is-static * {
+  animation: none !important;
+}
+
+.lt-export-host .lt-paper {
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------------------------------------------- 信纸下面：写祝福、保存 */
+
+.lt-compose {
+  width: min(100%, 600px);
+  margin: 18px auto 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.lt-overlay.is-ready .lt-compose {
+  opacity: 1;
+}
+
+.lt-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5.4em;
+  padding: 12px 14px;
+  border: 1px solid rgba(184, 190, 200, 0.6);
+  border-radius: 10px;
+  background: rgba(244, 245, 247, 0.96);
+  color: #12204a;
+  font-size: max(16px, 1rem); /* 小于 16px 时 iPhone 会自动放大页面 */
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.lt-input:focus {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 1px;
+}
+
+.lt-compose-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.lt-count {
+  color: rgba(244, 245, 247, 0.65);
+  font: 13px/1 system-ui, sans-serif;
+}
+
+.lt-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(244, 245, 247, 0.85);
+  border-radius: 999px;
+  background: #f4f5f7;
+  color: #12204a;
+  font: 600 15px/1 system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.lt-btn:hover {
+  background: #fff;
+}
+
+.lt-btn:focus-visible {
+  outline: 2px solid #6fb4f2;
+  outline-offset: 2px;
+}
+
+.lt-btn-save {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  background: transparent;
+  color: #f4f5f7;
+}
+
+.lt-btn-save:hover {
+  background: rgba(244, 245, 247, 0.12);
+}
+
+.lt-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1;
+  margin: 0;
+  transform: translateX(-50%);
+  color: rgba(244, 245, 247, 0.7);
+  font: 13px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.lt-close {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(244, 245, 247, 0.14);
+  cursor: pointer;
+}
+
+.lt-close svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #f4f5f7;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.lt-close:hover {
+  background: rgba(244, 245, 247, 0.24);
+}
+
+/* 手机上不能分享时：直接显示图片，长按保存 */
+.lt-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: rgba(5, 6, 11, 0.94);
+  color: #f4f5f7;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+.lt-viewer[hidden] {
+  display: none;
+}
+
+.lt-viewer p {
+  margin: 0;
+}
+
+.lt-viewer img {
+  max-width: 92vw;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  -webkit-touch-callout: default; /* iPhone 长按出「存储图像」 */
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-overlay,
+  .lt-paper,
+  .lt-ch.on,
+  .lt-finale-word {
+    animation: none !important;
+  }
+  .lt-strike.is-drawn path {
+    transition: none;
+  }
+}

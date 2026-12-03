@@ -9,3 +9,6 @@ shuo's spaceship/
 
 # 用户放素材的临时收件箱（不进仓库）
 _inbox/
+
+# 结局信字体的原始文件（很大，npm run fonts:letter 会自动下载）
+_fonts/

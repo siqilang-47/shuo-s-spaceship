@@ -54,6 +54,15 @@ docs/style/          概念图（参考用）
 - 配置在 `public/content/game.json` 的 `giveUp`（enabled / seconds / label / confirmLabel / needConfirm / hourglass）。
 - 实现在游戏主体 `src/modules/game/game.ts`，新关卡**不用自己做按钮**；但小游戏要能“暂停”：用 `minigames/kit.ts` 的 `runMiniGame` 写就自动支持（有声音的在 `Play.pause` 里停掉）；不用 kit 的要自己实现 `MiniGame.pause()`。顶部字幕右边的数字用 `caption()` 会自动给按钮让位，自己画在右上角的东西要让开 `p.reserveRight`。
 
+## 结局信（小游戏 5 个收藏全亮后，电脑桌面「信」图标）
+- 流程：电脑窗口里播撕信封像素动画（`src/modules/computer/envelope.ts`）→ 铺满屏幕的信纸（`src/modules/computer/letter.ts` + `letter.css`）一行一行手写出来 → 最后每个角色的字体各写一个「生日快乐」散在空白处。点一下屏幕跳到写完。
+- **改信的文字**：`public/content/letter.json` 的 `lines`，每行 `role`（只给代码看，不显示）/ `font`（字体表的 name；结尾「生日快乐」填 `全部`）/ `text` / `style`（title normal normal-fast ancient rush angry strike finale）/ `speed`（每字毫秒）。`pause` = 每行写完停多久。
+- **改完文字或换字体后必须运行 `npm run fonts:letter`**（用 fonttools 的 pyftsubset 按信里用到的字裁剪，每个字体几十 KB；需要 `pip install fonttools brotli`）。原始字体在 `_fonts/`（不进仓库，没有会按 `source` 自动下载）。字体许可证在 `public/assets/fonts/licenses/`，只用 OFL 免费可商用字体。
+- 信纸下面的输入框（`wish`）：玩家祝福用霞鹜文楷（`common: true`，收 GB2312 常用字，约 1.6 MB，打开输入框才加载，失败用系统楷体），存 localStorage `shuo.letter.wish`。
+- 「保存到相册」：在屏幕外按 540 宽排一张写完的信，画成 1080 宽竖版 PNG。手机（`pointer: coarse`）走系统分享面板，不支持就显示图片 + 「长按图片保存」；电脑直接下载。图片在信写完时就预先画好（iPhone 要求点击后马上分享）。
+- 调试：`?debug=1` 进小游戏按 D，有「一键点亮 5 个收藏」和「重播信件」（发 `shuo:letter-replay` 消息，桌面从撕信封开始再放一遍）。
+- 旧的 `npm run fonts`（`scripts/subset-fonts.mjs`）只管开场页的字，和结局信无关。
+
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
 1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：

@@ -105,9 +105,36 @@ export const CONTENT_FILES = {
     label: '结局信件',
     rule: {
       fields: {
-        title: 'text',
-        paragraphs: { list: 'text', min: 1 },
-        signature: 'text',
+        'pause?': 'number', // 每行写完停多久再写下一行（毫秒），不写就是 600
+        // 字体表：name 是给 lines 用的名字；family 是字体本身的名字；file 是裁剪后的 woff2；
+        // source 是原始字体的下载地址（npm run fonts:letter 用）；common: true = 收常用字（玩家祝福用）
+        fonts: {
+          list: { fields: { name: 'text', family: 'text', file: 'asset', source: 'text', 'common?': 'boolean' } },
+          min: 1,
+        },
+        // 信的每一行：role 角色（只给代码看，不显示）；font 字体表里的 name（结尾的「生日快乐」写「全部」）；
+        // style 出场方式；speed 每个字间隔多少毫秒
+        lines: {
+          list: {
+            fields: {
+              role: 'text',
+              font: 'text',
+              text: 'text',
+              style: {
+                pattern: /^(title|normal|normal-fast|ancient|rush|angry|strike|finale)$/,
+                desc: 'title / normal / normal-fast / ancient / rush / angry / strike / finale 之一',
+              },
+              'speed?': 'number',
+            },
+          },
+          min: 1,
+        },
+        // 信纸下面的输入框：font 用字体表里哪个（打开输入框才加载）；maxLength 最多几个字
+        'wish?': {
+          fields: { 'font?': 'text', 'placeholder?': 'text', 'maxLength?': 'number', 'button?': 'text', 'speed?': 'number' },
+        },
+        // 「保存到相册」：按钮字、下载的文件名、手机上不能分享时的提示
+        'save?': { fields: { 'button?': 'text', 'fileName?': 'text', 'longPressHint?': 'text', 'close?': 'text' } },
       },
     },
   },

@@ -1,8 +1,73 @@
 {
-  "title": "To 神秘人",
-  "paragraphs": [
-    "这里是第一段占位文字，之后换成正式的信。",
-    "这里是第二段。每一段是一个引号里的句子，段与段之间用逗号隔开。"
+  "pause": 600,
+  "fonts": [
+    {
+      "name": "马善政楷书",
+      "family": "Ma Shan Zheng",
+      "file": "assets/fonts/ma-shan-zheng.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/mashanzheng/MaShanZheng-Regular.ttf"
+    },
+    {
+      "name": "志莽行书",
+      "family": "Zhi Mang Xing",
+      "file": "assets/fonts/zhi-mang-xing.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/zhimangxing/ZhiMangXing-Regular.ttf"
+    },
+    {
+      "name": "站酷快乐体",
+      "family": "ZCOOL KuaiLe",
+      "file": "assets/fonts/zcool-kuaile.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf"
+    },
+    {
+      "name": "刘建毛草",
+      "family": "Liu Jian Mao Cao",
+      "file": "assets/fonts/liu-jian-mao-cao.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/liujianmaocao/LiuJianMaoCao-Regular.ttf"
+    },
+    {
+      "name": "站酷小薇",
+      "family": "ZCOOL XiaoWei",
+      "file": "assets/fonts/zcool-xiaowei.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf"
+    },
+    {
+      "name": "龙藏体",
+      "family": "Long Cang",
+      "file": "assets/fonts/long-cang.woff2",
+      "source": "https://github.com/google/fonts/raw/main/ofl/longcang/LongCang-Regular.ttf"
+    },
+    {
+      "name": "霞鹜文楷",
+      "family": "LXGW WenKai",
+      "file": "assets/fonts/lxgw-wenkai-common.woff2",
+      "source": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Regular.ttf",
+      "common": true
+    }
   ],
-  "signature": "—— 署名占位"
+  "lines": [
+    { "role": "抬头", "font": "马善政楷书", "text": "To 神秘人", "style": "title", "speed": 160 },
+    { "role": "微岚", "font": "马善政楷书", "text": "所以……一直赋予我生命的，就是先生您了。", "style": "normal", "speed": 150 },
+    { "role": "勃儿", "font": "志莽行书", "text": "你是我娘亲…", "style": "ancient", "speed": 520 },
+    { "role": "微岚", "font": "马善政楷书", "text": "程勃，我们现在一般不这么说话了", "style": "normal", "speed": 150 },
+    { "role": "小六", "font": "站酷快乐体", "text": "喂，我说你下次能不能把六爷我表现得帅一点，脚焦好痛这种话就别让她们听到了吧。", "style": "rush", "speed": 38 },
+    { "role": "吉米", "font": "刘建毛草", "text": "他妈的能不能快点说正事，过个生日你们怎么屁话这么多", "style": "angry", "speed": 32 },
+    { "role": "noname", "font": "站酷小薇", "text": "抱歉。", "style": "strike", "speed": 0 },
+    { "role": "1900", "font": "龙藏体", "text": "Tim 说今天是你 30 岁生日，我问他生日是什么，他说是从一个人出生之后地球绕着太阳转了一圈又回到了原点。我已经好久没有看见太阳了，海上这两天总是下雨。不过，如果你愿意来甲板上过生日，我可以给你弹奏一首生日快乐歌。", "style": "normal-fast", "speed": 75 },
+    { "role": "微岚", "font": "马善政楷书", "text": "生日快乐，先生。谢谢你为我们创造的故事。", "style": "normal", "speed": 150 },
+    { "role": "全体", "font": "全部", "text": "生日快乐", "style": "finale", "speed": 0 }
+  ],
+  "wish": {
+    "font": "霞鹜文楷",
+    "placeholder": "写下你想对均朔说的话",
+    "maxLength": 200,
+    "button": "写上去",
+    "speed": 90
+  },
+  "save": {
+    "button": "保存到相册",
+    "fileName": "给均朔的信.png",
+    "longPressHint": "长按图片保存",
+    "close": "关闭"
+  }
 }

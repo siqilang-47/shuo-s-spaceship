@@ -45,6 +45,7 @@ const CONTENT_INFO = {
   'room.textures.walnut.image': ['飞船贴图：胡桃木（家具）', 'webp，可平铺，2048 以内'],
   'room.textures.metal.image': ['飞船贴图：拉丝银（金属）', 'webp，可平铺，2048 以内'],
   'audio.bgm.src': ['背景音乐（登船后循环播放）', 'mp3，128kbps，能首尾相接循环'],
+  'letter.fonts[].file': ['结局信字体「{name}」（{family}）', 'woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放'],
 };
 
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */
@@ -52,6 +53,10 @@ const INBOX_HINT = {
   photos: '收件箱文件名：`六位日期+演出名.jpg`（比如 `260912上海南墙.jpg`，放在子文件夹里也行），会自动压缩、按日期排进 photos.json。',
   albums: '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
+  letter:
+    '**改信的文字**：改 `public/content/letter.json` 的 `lines`，每一行一条：`role` 角色（只给代码看，信上不显示）、`font` 字体（填下面字体表里的 name，结尾的「生日快乐」填 `全部`）、`text`、`style` 出场方式（title / normal / normal-fast / ancient / rush / angry / strike / finale）、`speed` 每个字隔几毫秒；`pause` 是每行写完停多久。' +
+    '改完运行 `npm run fonts:letter` 重新裁字体（不然新加的字会用系统楷体显示）。\n\n' +
+    '**换字体**：在 `fonts` 里改那个字体的 `family`（字体名）和 `source`（原始字体的下载地址，或者放在 `_fonts/` 里的文件路径），再运行 `npm run fonts:letter`。要用免费可商用（OFL）的字体。玩家祝福用 `common: true` 的字体（收 6763 个常用字，打开输入框时才下载）。',
 };
 
 /** 素材在不在 */

@@ -66,7 +66,19 @@
 
 ### 结局信件（`public/content/letter.json`）
 
-（没有素材文件）
+**改信的文字**：改 `public/content/letter.json` 的 `lines`，每一行一条：`role` 角色（只给代码看，信上不显示）、`font` 字体（填下面字体表里的 name，结尾的「生日快乐」填 `全部`）、`text`、`style` 出场方式（title / normal / normal-fast / ancient / rush / angry / strike / finale）、`speed` 每个字隔几毫秒；`pause` 是每行写完停多久。改完运行 `npm run fonts:letter` 重新裁字体（不然新加的字会用系统楷体显示）。
+
+**换字体**：在 `fonts` 里改那个字体的 `family`（字体名）和 `source`（原始字体的下载地址，或者放在 `_fonts/` 里的文件路径），再运行 `npm run fonts:letter`。要用免费可商用（OFL）的字体。玩家祝福用 `common: true` 的字体（收 6763 个常用字，打开输入框时才下载）。
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 结局信字体「马善政楷书」（Ma Shan Zheng） | `public/assets/fonts/ma-shan-zheng.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「志莽行书」（Zhi Mang Xing） | `public/assets/fonts/zhi-mang-xing.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「站酷快乐体」（ZCOOL KuaiLe） | `public/assets/fonts/zcool-kuaile.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「刘建毛草」（Liu Jian Mao Cao） | `public/assets/fonts/liu-jian-mao-cao.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「站酷小薇」（ZCOOL XiaoWei） | `public/assets/fonts/zcool-xiaowei.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「龙藏体」（Long Cang） | `public/assets/fonts/long-cang.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
+| 结局信字体「霞鹜文楷」（LXGW WenKai） | `public/assets/fonts/lxgw-wenkai-common.woff2` | woff2，由 npm run fonts:letter 按信里用到的字自动裁剪生成，不用手放 | 正式 |
 
 ### 手势烟花（`public/content/fireworks.json`）
 

@@ -527,47 +527,6 @@
   top: 50%;
 }
 
-.pc-letter {
-  max-height: 56cqw;
-  overflow-y: auto;
-  padding: 3.4cqw 4.4cqw 3.8cqw;
-  background: #f4f5f7;
-  color: #12204a;
-  font-size: 2.3cqw;
-  line-height: 1.85;
-  letter-spacing: 0.04em;
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-.pc-letter-title {
-  margin: 0 0 2cqw;
-  font-size: 3.2cqw;
-  letter-spacing: 0.08em;
-}
-
-.pc-letter p {
-  margin: 0 0 1.4cqw;
-  text-indent: 2em;
-  white-space: pre-line; /* 一段里面写了 \n 也会换行 */
-}
-
-.pc-letter:focus {
-  outline: none;
-}
-
-/* 撕完信封以后信纸淡入、轻轻往上落定 */
-.pc-letter.is-in {
-  animation: pc-letter-in 0.35s ease-out both;
-}
-
-@keyframes pc-letter-in {
-  from {
-    opacity: 0;
-    transform: translateY(1.5cqw);
-  }
-}
-
 /* 撕信封的像素动画：小画布放大，像素保持方块 */
 .pc-envelope {
   position: relative;
@@ -649,16 +608,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pc-letter.is-in,
   .pc-app.is-new {
     animation: none;
   }
-}
-
-.pc-letter .pc-letter-sign {
-  margin-top: 2.6cqw;
-  text-align: right;
-  text-indent: 0;
 }
 
 @media (max-width: 700px) {

@@ -1,6 +1,6 @@
-import { getContent } from '../../content/loadContent';
 import { isCollectionComplete, onCollectionChange, startGame } from '../game';
 import { playEnvelope } from './envelope';
+import { LetterView, loadLetterFonts, readLetter } from './letter';
 import { VideoPlayer } from './player';
 
 /**
@@ -9,7 +9,7 @@ import { VideoPlayer } from './player';
  *   顶部菜单栏：左边「Shuo's Spaceship」，右边当前日期和时间
  *   底部毛玻璃图标栏：影视（播放器）、Shuo's adventure（像素小游戏窗口）、
  *                     信（小游戏 5 个收藏没集齐时是灰的、带小锁，点了只提示；全亮后点开：
- *                         撕信封的像素动画 → letter.json 的信纸，太长可以滚动）
+ *                         撕信封的像素动画 → 铺满屏幕的结局信 letter.ts，内容在 letter.json）
  */
 export interface DesktopOptions {
   wallpaper?: string;
@@ -34,6 +34,9 @@ const TAG = '[电脑]';
  *   3. 网址加 ?debug=1，在小游戏里按 D，点调试面板里的「一键点亮 5 个收藏」
  *   4. 网址加 ?debug=1，在小游戏里按 U
  */
+/** 小游戏调试面板「重播信件」发出的消息 */
+export const LETTER_REPLAY_EVENT = 'shuo:letter-replay';
+
 let letterVisible = new URLSearchParams(location.search).get('letter') === '1';
 const letterListeners = new Set<(v: boolean) => void>();
 
@@ -90,11 +93,18 @@ export class Desktop {
   private player: VideoPlayer | null = null;
   private gameWin: AppWindow | null = null;
   private letterWin: AppWindow | null = null;
+  private letterView: LetterView | null = null;
   private unlocked = false;
   private offCollection: () => void = () => {};
   private clockTimer = 0;
   private toastTimer = 0;
   private readonly onLetter = (v: boolean) => this.setUnlocked(v || isCollectionComplete(), true);
+  /** 小游戏 D 调试面板的「重播信件」：不管解没解锁都从撕信封开始再播一遍 */
+  private readonly onReplay = () => {
+    this.letterView?.close();
+    this.letterWin?.close();
+    this.openLetter();
+  };
 
   constructor(parent: HTMLElement, private readonly opt: DesktopOptions) {
     // 白色显示器外壳
@@ -129,6 +139,7 @@ export class Desktop {
     this.letterIcon.appendChild(lock);
     this.setUnlocked(letterVisible || isCollectionComplete(), false);
     letterListeners.add(this.onLetter);
+    window.addEventListener(LETTER_REPLAY_EVENT, this.onReplay);
     // 小游戏里拿齐 5 个收藏的那一刻，「信」图标解锁（跳一下提醒）
     this.offCollection = onCollectionChange((complete) => this.setUnlocked(complete || letterVisible, true));
     dock.append(video, game, this.letterIcon);
@@ -155,6 +166,8 @@ export class Desktop {
     this.player = null;
     this.gameWin?.close();
     this.letterWin?.close();
+    this.letterView?.close();
+    window.removeEventListener(LETTER_REPLAY_EVENT, this.onReplay);
     this.offCollection();
     window.clearInterval(this.clockTimer);
     window.clearTimeout(this.toastTimer);
@@ -222,47 +235,19 @@ export class Desktop {
     }
   }
 
-  /** 信：先播撕信封的像素动画（点一下可跳过），再显示 letter.json 的信纸。Esc 先关这个窗口 */
+  /** 信：先在电脑窗口里播撕信封的像素动画（点一下可跳过），再铺满屏幕打开结局信（letter.ts） */
   private openLetter(): void {
-    if (this.letterWin) return;
+    if (this.letterWin || this.letterView) return;
     this.gameWin?.close();
     this.player?.close();
-    let letter: { title?: unknown; paragraphs?: unknown; signature?: unknown } = {};
-    try {
-      letter = (getContent().letter as typeof letter | null) ?? {};
-    } catch {
-      // 内容没读好
-    }
+    const content = readLetter();
+    void loadLetterFonts(content); // 撕信封的时候就开始下载字体
     const win = new AppWindow(this.screen, this.opt.labels.letter, 'pc-window-letter', () => (this.letterWin = null), true);
-    const paper = div('pc-letter');
-    paper.tabIndex = 0; // 能用键盘上下键滚动
-    paper.setAttribute('aria-label', '信的内容');
-    const h = document.createElement('h3');
-    h.className = 'pc-letter-title';
-    // 开头固定是「To 神秘人」（letter.json 的 title；没写就用它）
-    h.textContent = typeof letter.title === 'string' && letter.title.trim() ? letter.title : 'To 神秘人';
-    paper.appendChild(h);
-    const paras = Array.isArray(letter.paragraphs) ? letter.paragraphs : [];
-    if (!paras.length) console.warn(`${TAG} letter.json 里没有 paragraphs（信的正文）`);
-    for (const t of paras) {
-      if (typeof t !== 'string') continue;
-      const p = document.createElement('p');
-      p.textContent = t;
-      paper.appendChild(p);
-    }
-    const sign = document.createElement('p');
-    sign.className = 'pc-letter-sign';
-    sign.textContent = typeof letter.signature === 'string' ? letter.signature : '';
-    paper.appendChild(sign);
     this.letterWin = win;
-    // 先撕信封，撕完信纸再出现（窗口关掉了就不再显示）
-    paper.hidden = true;
     void playEnvelope(win.body).then(() => {
-      if (this.letterWin !== win) return;
-      win.body.appendChild(paper);
-      paper.hidden = false;
-      paper.classList.add('is-in');
-      paper.focus({ preventScroll: true });
+      if (this.letterWin !== win) return; // 撕到一半关掉了
+      win.close();
+      this.letterView = new LetterView(content, () => (this.letterView = null));
     });
   }
 
