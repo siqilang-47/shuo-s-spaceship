@@ -119,7 +119,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   for (const view of VIEWS) {
     viewContent[view.id] = {
       wall: wallBounds(view.id),
-      objects: objects.filter((o) => o.def.wall === view.id).map((o) => o.bounds),
+      objects: objects.filter((o) => o.def.wall === view.id && !o.def.notInView).map((o) => o.bounds),
     };
   }
 

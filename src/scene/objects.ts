@@ -153,6 +153,10 @@ export interface SceneObject extends Picture {
    */
   focus?: 'front' | 'top' | 'window';
   /**
+   * 算默认视角“要装下哪些东西”时不算它（铺满整面墙的装饰用：不然镜头为了装下它会退得很远）。
+   */
+  notInView?: boolean;
+  /**
    * 点击不推镜头：true 时点它镜头不动、不出现「返回飞船」，直接交给模块的 tap() 原地做反应
    * （小蛙店长原地说话；以后黑猫「摸一下」也用它）。
    */
@@ -657,6 +661,7 @@ export const OBJECTS: SceneObject[] = [
     blender: { at: [0, 0, 0], rotZ: 0 },
     wall: 'left',
     clickable: false,
+    notInView: true,
     shape: 'box',
     mat: 'hidden',
     x: 0,

@@ -41,6 +41,8 @@ export class ViewController {
   private turning = false;
   private queued: TurnDir | null = null;
   private lastSize = '';
+  /** 相机站的位置（转身时在两个视角的站位之间移动） */
+  private pos = eyeFor(VIEWS[START_VIEW]);
   /** 当前视野（度） */
   private fov = 60;
   /** 暂停时（聚焦某个物件期间）不再控制相机，交给聚焦流程 */
@@ -57,7 +59,8 @@ export class ViewController {
   place(): void {
     this.syncSize();
     this.snapToFit();
-    this.camera.position.set(0, CAMERA.eyeHeight, 0);
+    this.pos = eyeFor(this.current);
+    this.camera.position.copy(this.pos);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.lastSize = ''; // 强制重新算一次视野
   }
@@ -100,7 +103,7 @@ export class ViewController {
     this.syncSize();
     const fit = this.fits[this.index];
     return {
-      position: new THREE.Vector3(0, CAMERA.eyeHeight, 0),
+      position: eyeFor(this.current),
       quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(fit.pitch, this.yaw, 0, 'YXZ')),
       fov: fit.fov,
     };
@@ -128,6 +131,7 @@ export class ViewController {
     this.index = next;
     this.listeners.forEach((cb) => cb(next));
     this.turning = true;
+    this.movePos(VIEWS[next], TURN.duration);
     gsap.to(this, {
       yaw: this.yaw + delta * DEG,
       pitch: this.fits[next].pitch,
@@ -160,11 +164,13 @@ export class ViewController {
         this.listeners.forEach((cb) => cb(next));
         this.turning = true;
         this.queued = null;
+        const duration = TURN.duration * Math.max(1, Math.abs(delta) / 90) * 0.85;
+        this.movePos(VIEWS[next], duration);
         gsap.to(this, {
           yaw: this.yaw + delta * DEG,
           pitch: this.fits[next].pitch,
           fov: this.fits[next].fov,
-          duration: TURN.duration * Math.max(1, Math.abs(delta) / 90) * 0.85,
+          duration,
           ease: TURN.ease,
           onUpdate: () => {
             if (!this.paused) this.applyFov();
@@ -189,7 +195,16 @@ export class ViewController {
       this.snapToFit();
       this.applyFov();
     }
-    if (!this.paused) this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
+    if (!this.paused) {
+      this.camera.position.copy(this.pos);
+      this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
+    }
+  }
+
+  /** 转身时，站位从现在的位置平滑走到下一个视角的站位 */
+  private movePos(view: ViewConfig, duration: number): void {
+    const to = eyeFor(view);
+    gsap.to(this.pos, { x: to.x, z: to.z, duration, ease: TURN.ease, overwrite: true });
   }
 
   /** 屏幕大小变了就重新算视野；返回是否变了 */
@@ -240,7 +255,7 @@ export class ViewController {
     const H = window.innerHeight;
     const aspect = this.camera.aspect;
     const usable = (px: number, total: number) => Math.max(0.2, 1 - (2 * px) / total);
-    const eye = new THREE.Vector3(0, CAMERA.eyeHeight, 0);
+    const eye = eyeFor(view);
     // 这个视角下相机的“反向”变换：把世界里的点换成相机眼里的坐标
     const toCam = new THREE.Matrix4()
       .makeRotationFromEuler(new THREE.Euler(pitch, view.yaw * DEG, 0, 'YXZ'))
@@ -256,10 +271,24 @@ export class ViewController {
     need(c ? measure([c.wall], toCam) : wallOnlyExtent(pitch), 1, 1, 1);
     // 物件：必须落在按钮和底部名字以外的区域
     if (c?.objects.length) {
-      need(measure(c.objects, toCam), usable(SAFE_AREA.top, H), usable(SAFE_AREA.bottom, H), usable(SAFE_AREA.side, W));
+      const k = CAMERA.objectFit;
+      const core = c.objects.map((b) => {
+        const center = b.getCenter(new THREE.Vector3());
+        const half = b.getSize(new THREE.Vector3()).multiplyScalar(k / 2);
+        return new THREE.Box3(center.clone().sub(half), center.clone().add(half));
+      });
+      need(measure(core, toCam), usable(SAFE_AREA.top, H), usable(SAFE_AREA.bottom, H), usable(SAFE_AREA.side, W));
     }
     return tan;
   }
+}
+
+/** 某个视角相机站的位置：从房间正中朝这面墙走近 CAMERA.step 米 */
+export function eyeFor(view: ViewConfig): THREE.Vector3 {
+  const d = CAMERA.step[view.id] ?? 0;
+  const yaw = view.yaw * DEG;
+  // yaw = 0 面向 -Z（前墙），yaw = 90 面向 -X（左墙）
+  return new THREE.Vector3(-Math.sin(yaw) * d, CAMERA.eyeHeight, -Math.cos(yaw) * d);
 }
 
 /** 还没给物件范围时的保底：只按整面墙算 */
