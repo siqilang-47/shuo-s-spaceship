@@ -1,0 +1,13 @@
+{
+  "lights": {
+    "ambient": 0.95,
+    "environment": 0.45,
+    "ceilingLamp": 5,
+    "barPendant": 1.4,
+    "photoSpot": 6,
+    "stringLights": 0.9
+  },
+  "materials": [
+    { "name": "黑猫", "sheen": 0.15 }
+  ]
+}

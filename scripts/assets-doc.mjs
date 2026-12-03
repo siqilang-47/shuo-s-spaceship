@@ -55,7 +55,10 @@ const CONTENT_INFO = {
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */
 const INBOX_HINT = {
   photos: '收件箱文件名：`六位日期+演出名.jpg`（比如 `260912上海南墙.jpg`，放在子文件夹里也行），会自动压缩、按日期排进 photos.json。',
-  albums: '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。',
+  albums:
+    '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。\n\n' +
+    '**专辑柜上的 12 张封面**：专辑柜模型里的 `album_01_cover`…`album_12_cover` 依次贴 albums.json **前 12 张**专辑的封面。换封面 = 换下面对应的封面文件（或者改 `cover` 路径）；想换柜子上的顺序，就调整 albums.json 里专辑的先后。',
+  frog: '**换小蛙图**：把新的精灵图放到下面 `sprite` 的路径（同名覆盖），或者改 `public/content/frog.json` 的 `sprite`。图是三帧横排（正常、眨眼、跳），黑底；电视墙 7 块屏幕（模型里的 `screen_01`…`screen_07`）都会自动用它。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
   letter:
     '**改信的文字**：改 `public/content/letter.json` 的 `lines`，每一行一条：`role` 角色（只给代码看，信上不显示）、`font` 字体（填下面字体表里的 name，结尾的「生日快乐」填 `全部`）、`text`、`style` 出场方式（title / normal / normal-fast / ancient / rush / angry / strike / finale）、`speed` 每个字隔几毫秒；`pause` 是每行写完停多久。' +
@@ -125,6 +128,7 @@ export async function writeAssetsDoc() {
   lines.push('格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。');
   lines.push('大小和位置会自动对齐到占位几何体；还不对的话改 `src/scene/objects.ts` 里这个物件的 scale / offset / rotation。');
   lines.push('房间壳（`模型-房间.glb`）不缩放、原点放在地板中心；部件命名和尺寸见 `docs/SCENE_SPEC.md`。');
+  lines.push('左墙（电视墙、专辑柜、唱片机、信箱、舷窗、左墙装饰）和黑猫是从 Blender 文件按集合导出来的，**不缩放、按 Blender 里的位置原样摆**（`objects.ts` 的 `blender` 字段）；换模型时同名覆盖下面的文件就行，导出方法见 `docs/SCENE_SPEC.md` 4.3。');
   lines.push('');
   lines.push(row(['物件', 'id', '文件路径', '能点吗', '状态']));
   lines.push(row(['---', '---', '---', '---', '---']));

@@ -305,6 +305,26 @@ export const CONTENT_FILES = {
       },
     },
   },
+  look: {
+    label: '网页灯光与色彩微调',
+    rule: {
+      fields: {
+        // 各盏灯的亮度（不写就用 src/scene/views.ts 里 LIGHTS 的默认值）
+        'lights?': {
+          fields: {
+            'ambient?': 'number', // 整体环境光
+            'environment?': 'number', // 金属反光
+            'ceilingLamp?': 'number', // 穹顶吸顶灯
+            'barPendant?': 'number', // 吧台吊灯
+            'photoSpot?': 'number', // 照片墙射灯
+            'stringLights?': 'number', // 舷窗串灯
+          },
+        },
+        // 按材质名（包含这几个字就算）微调模型：sheen 绒毛光泽倍数、brightness 颜色深浅倍数、roughness 粗糙度 0~1
+        'materials?': { list: { fields: { name: 'text', 'sheen?': 'number', 'brightness?': 'number', 'roughness?': 'number' } } },
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;

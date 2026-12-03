@@ -75,7 +75,8 @@ export class FrogTvWall {
       if (meshes.length === 0) return;
       // 屏幕所在的那台电视的“正面”（屏幕范围）：光晕和音符按它摆
       const box = boxIn(part, root);
-      this.screens.push(new TvScreen(meshes, opt.sprite, opt.glow, box, root, opt.speed, 1000 + i * 7919));
+      // 正式模型（glb）的屏幕贴图坐标上下和占位方块相反，画面要翻一下（!!obj.model）
+      this.screens.push(new TvScreen(meshes, opt.sprite, opt.glow, box, root, opt.speed, 1000 + i * 7919, !!obj.model));
     });
     if (this.screens.length === 0) {
       console.warn(`${TAG} 电视墙里找不到名字以 screen_ 开头的屏幕，小蛙没地方住。模型里请把屏幕命名为 screen_01、screen_02…`);

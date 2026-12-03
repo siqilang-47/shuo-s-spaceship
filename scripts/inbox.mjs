@@ -14,7 +14,7 @@
  *          日期和演出名写进 public/content/photos.json，整个列表按日期排好
  *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」；
  *        房间壳叫「模型-房间.glb」）
- *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到 public/assets/models/<物件 id>.glb
+ *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到这个物件 model 字段写的路径（一般是 assets/models/<物件 id>.glb）
  * 已经处理过、而且原文件没变的会跳过，所以反复运行没关系。
  * 其他文件（视频、手稿图……）没有固定规则，脚本只列出来，交给 AI 助手手动处理。
  * 最后自动重新生成 docs/ASSETS.md。
@@ -208,12 +208,14 @@ function toMp3(src, out) {
         report.push(`⚠️ ${f}：objects.ts 里没有叫「${name}」的物件，跳过。可选的名字：${[...OBJECTS, ROOM_SHELL].map((o) => o.name).join('、')}`);
         continue;
       }
-      const out = `public/assets/models/${obj.id}.glb`;
+      // 存到 objects.ts 里这个物件 model 字段写的路径（专辑柜 → albumshelf.glb、唱片机 → turntable.glb，不一定等于 id）
+      const rel = typeof obj.model === 'string' && obj.model.trim() ? obj.model.trim() : `assets/models/${obj.id}.glb`;
+      const out = `public/${rel}`;
       if (fresh(`${INBOX}/${f}`, out)) continue;
       try {
         await compressModel(`${INBOX}/${f}`, out);
         const big = size(out) > MODEL_LIMIT_MB * 1024 * 1024 ? `  ⚠️ 超过 ${MODEL_LIMIT_MB} MB，网页加载会慢` : '';
-        report.push(`模型 ${f}  ${kb(size(`${INBOX}/${f}`))} → assets/models/${obj.id}.glb  ${kb(size(out))}${big}`);
+        report.push(`模型 ${f}  ${kb(size(`${INBOX}/${f}`))} → ${rel}  ${kb(size(out))}${big}`);
       } catch (err) {
         report.push(`⚠️ ${f} 压缩失败：${err.message}`);
       }

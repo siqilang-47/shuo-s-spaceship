@@ -116,6 +116,45 @@ async function exists(url: string): Promise<boolean> {
 
 // ------------------------------------------------------------ 把模型摆到占位几何体的位置
 
+/** 复制一份模型给这个物件：每个物件一份材质（悬停发光互不影响），按 tint 压暗木纹，标上物件 id */
+function cloneFor(def: SceneObject, source: THREE.Object3D): THREE.Object3D {
+  const model = source.clone(true);
+  const tint = def.tint ? new THREE.Color(def.tint) : null;
+  model.traverse((c) => {
+    if (c instanceof THREE.Mesh) {
+      c.material = Array.isArray(c.material) ? c.material.map((m) => m.clone()) : c.material.clone();
+      // tint：只压暗带颜色贴图的材质（木纹），银色、纯色的不动
+      if (tint) {
+        for (const m of [c.material].flat() as THREE.MeshStandardMaterial[]) if (m.map) m.color.multiply(tint);
+      }
+    }
+    c.userData.objectId = def.id;
+  });
+  return model;
+}
+
+/**
+ * 写了 blender 字段的物件（左墙按概念图重建的那批）：模型不缩放、不对齐，原样放在 frame 里
+ * （frame 已经放到了 Blender 里那个位置和朝向）。scale / offset / rotation 照样能微调。
+ * 返回摆好的模型；null = 没有模型。
+ */
+export function placeModelAt(def: SceneObject, frame: THREE.Object3D): THREE.Object3D | null {
+  const source = objectModel(def.id);
+  if (!source) return null;
+  const model = cloneFor(def, source);
+  const [rx, ry, rz] = def.rotation ?? [0, 0, 0];
+  model.rotation.set(THREE.MathUtils.degToRad(rx), THREE.MathUtils.degToRad(ry), THREE.MathUtils.degToRad(rz));
+  model.scale.setScalar(def.scale > 0 ? def.scale : 1);
+  const [ox, oy, oz] = def.offset ?? [0, 0, 0];
+  model.position.set(ox, oy, oz);
+  const wrapper = new THREE.Group();
+  wrapper.name = `${def.id}-model`;
+  wrapper.userData.objectId = def.id;
+  wrapper.add(model);
+  frame.add(wrapper);
+  return wrapper;
+}
+
 /**
  * 用模型替换占位几何体：
  *   frame    模型放进哪个“墙坐标系”（x 沿墙、y 向上、z 朝房间里）
@@ -161,19 +200,7 @@ export function placeModel(def: SceneObject, frame: THREE.Object3D, sources: THR
   }
 
   // 3. 模型：先转、量大小、缩放、对齐
-  const model = source.clone(true);
-  const tint = def.tint ? new THREE.Color(def.tint) : null;
-  model.traverse((c) => {
-    if (c instanceof THREE.Mesh) {
-      // 每个物件一份材质，鼠标悬停发光时互不影响
-      c.material = Array.isArray(c.material) ? c.material.map((m) => m.clone()) : c.material.clone();
-      // tint：只压暗带颜色贴图的材质（木纹），银色、纯色的不动
-      if (tint) {
-        for (const m of [c.material].flat() as THREE.MeshStandardMaterial[]) if (m.map) m.color.multiply(tint);
-      }
-    }
-    c.userData.objectId = def.id;
-  });
+  const model = cloneFor(def, source);
   const [rx, ry, rz] = def.rotation ?? [0, 0, 0];
   model.rotation.set(THREE.MathUtils.degToRad(rx), THREE.MathUtils.degToRad(ry), THREE.MathUtils.degToRad(rz));
   const turned = new THREE.Group();

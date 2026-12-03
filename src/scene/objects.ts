@@ -128,6 +128,14 @@ export interface SceneObject extends Picture {
   mat?: MatId;
   parts?: Part[];
   /**
+   * 可选：按 Blender 里摆好的位置原样放（左墙 12/3 按概念图重建的模型都用它）。
+   *   at    模型根物体在 Blender 里的位置 [X, Y, Z]（米，Blender 的坐标：Z 朝上，原点在地板正中）
+   *   rotZ  模型根物体绕竖直轴转了多少度（Blender 的 Rotation Z）
+   * 有模型文件时：不缩放、不自动对齐，和 Blender 里一模一样；scale / offset / rotation 还能再微调
+   * （offset 是 [物件自己的左右, 上下, 前后]）。没有模型文件时：照旧按 x / y / out / size 摆占位。
+   */
+  blender?: { at: [number, number, number]; rotZ: number };
+  /**
    * 跟着另一个物件一起挪（填它的 id）。弧形墙会把宽物件自动往房间里推一点，
    * 比如书桌被推开了，椅子写 follows: 'desk' 就会跟着挪同样的距离，两者相对位置不变。
    */
@@ -190,8 +198,8 @@ export const TURNTABLE = {
  * 占位是 7 个灰色方块堆成的金字塔：下面一排 4 台、中间 2 台、最上面 1 台，每台正面一块 4:3 的屏幕。
  */
 export const TVWALL = { w: 1.4, h: 1.6, d: 0.5 };
-/** 电视墙沿墙的位置：矮柜右边（矮柜右边缘在 0.16） */
-const TVWALL_X = 0.92;
+/** 电视墙沿墙的位置（占位用）：左角 */
+const TVWALL_X = -1.84;
 
 /** 占位：一台电视 = 灰色机身 + 正面的屏幕（4:3，屏幕名字 screen_01…） */
 function tvPlaceholder(n: number, x: number, y: number, w: number, h: number, d: number): Part[] {
@@ -248,18 +256,19 @@ export const SAFE = {
 };
 
 /**
- * 专辑架上放专辑的那一层（recordshop 模块用），坐标是“专辑架物件自己”的：
+ * 专辑柜占位里放专辑的那一层（recordshop 模块用；有专辑柜模型时用模型里的 album_01…album_12，这些数不用），
+ * 坐标是“专辑柜物件自己”的：
  *   floor 这一层的底面高度；height 专辑高度；innerWidth 两块侧板之间的宽度；
  *   back 专辑背面离架子背面多远；depth 专辑的“深度”（从侧脊到最里面）。
  *   height 和 depth 要一样大：专辑转过来展示封面时，封面是正方形；
  *   maxThickness 每张专辑侧脊最厚多少（专辑多了会自动变薄，都排得下）；gap 专辑之间的缝。
  */
 export const ALBUM_SHELF = {
-  floor: 0.88,
-  height: 0.31,
-  innerWidth: 0.82,
-  back: 0.02,
-  depth: 0.31,
+  floor: 0.39,
+  height: 0.28,
+  innerWidth: 1.5,
+  back: 0.03,
+  depth: 0.28,
   maxThickness: 0.05,
   gap: 0.004,
 };
@@ -512,97 +521,56 @@ export const OBJECTS: SceneObject[] = [
   },
 
   // ================================================================ 左墙
+  // 12/3 按概念图 docs/style/A2-left-v3.png 整面重建（Blender：素材收集/blender/左墙-完整模型.blend）。
+  // 从左到右：电视墙（斜放在左角）、专辑柜 + 上面的唱片机（正中）、落地信箱（斜放在右角）；舷窗在墙正中，墙上四角星。
+  // 这几个都写了 blender 字段：有模型文件时按 Blender 里的位置原样放（不缩放）；没有模型时按 x / y / out / size 摆占位。
   {
-    // 专辑架：三层开放式胡桃木架子（换正式模型时，最上面一层要空着，专辑由程序摆上去）。专辑本身（竖着一排、侧脊朝外）不写在这里，
-    // 由 recordshop 模块按 albums.json 的顺序摆到最上面一层（尺寸见文件前面的 ALBUM_SHELF）。
-    // 点它：镜头把专辑架和旁边的唱片机一起框进画面。
+    // 专辑柜：长条矮柜，最上面一格朝外立着 12 张专辑（模型里的 album_01…album_12，封面贴在 album_XX_cover 上，
+    // 按 albums.json 前 12 条的顺序），上面放唱片机，台面下有一条暖白 LED 灯带（led_strip，放歌时稍微亮一点）。
+    // 点它：镜头把专辑柜和唱片机一起框进画面；悬停专辑放大预览，按住拖到唱片机上播放（recordshop 模块）。
     id: 'album-shelf',
-    name: '专辑架',
-    model: 'assets/models/album-shelf.glb',
+    name: '专辑柜',
+    model: 'assets/models/albumshelf.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [-3.133, 0, 0], rotZ: 90 },
     wall: 'left',
     clickable: true,
     module: 'recordshop',
-    shape: 'box', // 最下面的底座
+    shape: 'box', // 占位：底板 + 侧板 + 背板 + 中间隔板 + 台面（中间隔板上由程序摆专辑）
     mat: 'walnut',
-    x: -1.55,
+    x: 0,
     y: 0,
-    out: 0,
-    size: { w: 0.9, h: 0.06, d: 0.34 },
+    out: 0.19,
+    size: { w: 1.6, h: 0.06, d: 0.4 },
     parts: [
-      { shape: 'box', x: -0.4325, y: 0, out: 0, size: { w: 0.035, h: 1.3, d: 0.34 }, mat: 'walnut' }, // 左侧板
-      { shape: 'box', x: 0.4325, y: 0, out: 0, size: { w: 0.035, h: 1.3, d: 0.34 }, mat: 'walnut' }, // 右侧板
-      { shape: 'box', x: 0, y: 0.06, out: 0, size: { w: 0.83, h: 1.24, d: 0.015 }, mat: 'walnut' }, // 背板
-      { shape: 'box', x: 0, y: 0.44, out: 0, size: { w: 0.83, h: 0.03, d: 0.33 }, mat: 'walnut' }, // 中间隔板
-      { shape: 'box', x: 0, y: 0.85, out: 0, size: { w: 0.83, h: 0.03, d: 0.33 }, mat: 'walnut' }, // 上层隔板（专辑放在这上面）
-      { shape: 'box', x: 0, y: 1.27, out: 0, size: { w: 0.9, h: 0.03, d: 0.34 }, mat: 'walnut' }, // 顶板
-      // 中层：一叠平放的唱片（装饰）+ 白色小花盆
-      ...(['navy', 'white', 'navy', 'silver'] as const).map((mat, i) => ({
-        shape: 'box' as const,
-        x: -0.2 + (i % 2) * 0.008,
-        y: 0.47 + i * 0.022,
-        out: 0.02,
-        size: { w: 0.32, h: 0.02, d: 0.3 },
-        mat,
-        rot: [0, i % 2 ? 3 : -2, 0] as [number, number, number],
-      })),
-      { shape: 'cylinder', x: 0.24, y: 0.47, out: 0.1, size: { w: 0.12, h: 0.12, d: 0.12 }, mat: 'white' }, // 花盆
-      { shape: 'cylinder', x: 0.24, y: 0.59, out: 0.09, size: { w: 0.14, h: 0.12, d: 0.14 }, mat: 'plant' }, // 绿植
-      // 下层：另一叠平放的唱片（装饰）
-      ...(['white', 'navy', 'white'] as const).map((mat, i) => ({
-        shape: 'box' as const,
-        x: 0.15 - (i % 2) * 0.01,
-        y: 0.06 + i * 0.022,
-        out: 0.02,
-        size: { w: 0.32, h: 0.02, d: 0.3 },
-        mat,
-        rot: [0, i % 2 ? -4 : 2, 0] as [number, number, number],
-      })),
+      { shape: 'box', x: -0.78, y: 0, out: 0, size: { w: 0.04, h: 0.75, d: 0.4 }, mat: 'walnut' }, // 左侧板
+      { shape: 'box', x: 0.78, y: 0, out: 0, size: { w: 0.04, h: 0.75, d: 0.4 }, mat: 'walnut' }, // 右侧板
+      { shape: 'box', x: 0, y: 0.06, out: 0, size: { w: 1.52, h: 0.65, d: 0.02 }, mat: 'walnut' }, // 背板
+      { shape: 'box', x: 0, y: 0.38, out: 0, size: { w: 1.52, h: 0.02, d: 0.38 }, mat: 'walnut' }, // 中间隔板（专辑放在这上面）
+      { shape: 'box', x: 0, y: 0.71, out: 0, size: { w: 1.6, h: 0.04, d: 0.4 }, mat: 'walnut' }, // 台面（唱片机放在这上面）
     ],
   },
   {
-    // 唱片机下面的胡桃木矮柜（只是家具，不能点；和唱片机分开，点唱片机时镜头只推近唱片机）
-    id: 'record-cabinet',
-    name: '矮柜',
-    model: 'assets/models/record-cabinet.glb',
-    scale: 1,
-    offset: [0, 0, 0],
-    rotation: [0, 0, 0],
-    wall: 'left',
-    clickable: false,
-    shape: 'box',
-    mat: 'walnut',
-    x: -0.35, // 柜子比唱片机宽：右边是电视墙
-    y: 0,
-    out: 0,
-    size: { w: 1.0, h: 0.6, d: 0.45 },
-    parts: [
-      { shape: 'box', x: 0, y: 0.6, out: 0, size: { w: 1.02, h: 0.02, d: 0.47 }, mat: 'walnut' }, // 柜面
-      { shape: 'box', x: -0.22, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' }, // 柜门把手
-      { shape: 'box', x: 0.22, y: 0.29, out: 0.45, size: { w: 0.012, h: 0.12, d: 0.015 }, mat: 'silver' },
-      { shape: 'box', x: 0, y: 0.58, out: 0.45, size: { w: 1.0, h: 0.008, d: 0.004 }, mat: 'silver' }, // 柜面银边
-    ],
-  },
-  {
-    // 黑胶唱片机：白色机身，放在上面的矮柜上。
-    // 会动的部分（黑胶唱片、中间贴封面的标签、唱臂）由 recordshop 模块按文件前面 TURNTABLE 的位置加上去。
-    // 所以换正式模型时，模型里只要机身，不要带唱片和唱臂。
+    // 黑胶唱片机：放在专辑柜台面正中。模型里的 platter（唱盘）、record（黑胶）跟着音乐转，tonearm（唱臂）绕它自己的原点
+    // 抬起、落下；黑胶中间盖一张贴封面的圆标签（程序画的，模型的 record 没有贴图坐标）。
+    // 没有模型时，黑胶、标签、唱臂都由 recordshop 模块按文件前面 TURNTABLE 的位置画出来。
     id: 'record-player',
     name: '黑胶唱片机',
-    model: 'assets/models/record-player.glb',
+    model: 'assets/models/turntable.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [-3.133, 0, 0.75], rotZ: 90 },
     wall: 'left',
     clickable: true,
     module: 'recordshop',
     shape: 'box', // 唱片机机身
     mat: 'white',
-    x: -0.4,
-    y: 0.62,
-    out: 0.04,
+    x: 0,
+    y: 0.75,
+    out: 0.2,
     size: { w: 0.5, h: 0.1, d: 0.38 },
     parts: [
       // 唱盘底座（银色）：黑胶唱片放在它上面
@@ -616,23 +584,19 @@ export const OBJECTS: SceneObject[] = [
       },
       // 唱臂底座
       { shape: 'cylinder', x: 0.18, y: 0.1, out: 0.08 - 0.025, size: { w: 0.05, h: 0.03, d: 0.05 }, mat: 'silver' },
-      // 转速旋钮
-      { shape: 'cylinder', x: 0.19, y: 0.1, out: 0.3, size: { w: 0.045, h: 0.014, d: 0.045 }, mat: 'silver' },
     ],
   },
   {
-    // 电视墙：7 台旧电视堆成的小金字塔（下 4、中 2、上 1），小蛙店长就住在这些屏幕里（像素动画）。
-    // 屏幕画面由 frog 模块画：它会找名字以 screen_ 开头的部件（这里的占位叫 screen_01…screen_07，
-    // 正式模型里的屏幕也要这样命名，见 docs/SCENE_SPEC.md 第 5 节）。模型里有 speaker_cone_ 开头的喇叭，
-    // 放唱片时会跟着音量前后弹。点任意一块屏幕：镜头不动（noFocus），小蛙说一条语音。
-    // 整体 1.4 宽 × 1.6 高 × 0.5 深：最外面这块看不见的盒子就是这个范围（正式模型会缩放到刚好装进它），
-    // 也让电视之间的缝隙能点到。
+    // 电视墙：7 台旧电视叠在左角（斜着朝向房间），中间夹两只小音箱，顶上有蕨类，旁边靠一个电影胶片盘。
+    // 小蛙店长住在每块屏幕里（screen_01…screen_07，frog 模块画像素小蛙）；音箱的 speaker_cone_01 / 02 跟着音乐弹。
+    // 点任意一块屏幕：镜头不动（noFocus），小蛙说一条语音。黑化剧情的变红、雪花、裂纹也画在这些屏幕上。
     id: 'tvwall',
     name: '电视墙',
     model: 'assets/models/tvwall.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [-2.633, -1.55, 0], rotZ: 128 },
     wall: 'left',
     clickable: true,
     module: 'frog',
@@ -641,47 +605,64 @@ export const OBJECTS: SceneObject[] = [
     mat: 'hidden',
     x: TVWALL_X,
     y: 0,
-    out: 0,
+    out: 0.05,
     size: { w: TVWALL.w, h: TVWALL.h, d: TVWALL.d },
     parts: TVWALL_PARTS,
   },
   {
-    // 装饰：深蓝丝绒小凳，放在专辑架左边（原来的位置让给了电视墙）
-    id: 'velvet-stool',
-    name: '丝绒小凳',
-    model: 'assets/models/velvet-stool.glb',
-    scale: 1,
-    offset: [0, 0, 0],
-    rotation: [0, 0, 0],
-    wall: 'left',
-    clickable: false,
-    shape: 'cylinder',
-    mat: 'navy',
-    x: -2.25,
-    y: 0,
-    out: 0.06,
-    size: { w: 0.36, h: 0.45, d: 0.36 },
-  },
-  {
+    // 落地信箱：米白烤漆 + 银边，投信口和半开的柜门里塞满信，脚边散着几封。纯装饰：不能点、悬停不发光
     id: 'mailbox',
     name: '信件和信箱',
     model: 'assets/models/mailbox.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [-2.665, 1.58, 0], rotZ: 62 },
     wall: 'left',
-    clickable: false, // 只陈列：不发光、不显示名字、点了没反应（和杂志一样）
-    // 挂在墙上的信箱，在矮柜左半边的上方（圆舷窗左下）。以后有「信箱-远看」图，就换成按图片比例贴墙的薄片
+    clickable: false,
     shape: 'box',
     mat: 'white',
-    x: -0.75,
-    y: 1.0,
+    x: 1.85,
+    y: 0,
+    out: 0.08,
+    size: { w: 0.45, h: 1.2, d: 0.4 },
+  },
+  {
+    // 舷窗：左墙正中的大圆舷窗（拉丝银窗圈 + 一圈螺栓），玻璃 window_glass 由程序换成透明，后面是窗外星空。
+    // 暂时不能点；以后做舷窗彩蛋时改 clickable / module（剧情进行中别响应：story 模块的 isStoryActive()）
+    id: 'porthole',
+    name: '舷窗',
+    model: 'assets/models/porthole.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    blender: { at: [-3.43, 0, 1.72], rotZ: 90 },
+    wall: 'left',
+    clickable: false,
+    shape: 'box',
+    mat: 'hidden',
+    x: 0,
+    y: 1.27,
     out: 0,
-    size: { w: 0.32, h: 0.42, d: 0.16 },
-    parts: [
-      { shape: 'box', x: 0, y: 0.3, out: 0.02, size: { w: 0.24, h: 0.14, d: 0.02 }, mat: 'paper' }, // 露出来的信
-      { shape: 'box', x: 0, y: 0.28, out: 0.16, size: { w: 0.22, h: 0.02, d: 0.01 }, mat: 'silver' }, // 投信口
-    ],
+    size: { w: 0.9, h: 0.9, d: 0.13 },
+  },
+  {
+    // 左墙装饰：上半墙的白色四角星浮雕（左右各两颗）。纯装饰：不能点、悬停不发光
+    id: 'leftdecor',
+    name: '左墙装饰',
+    model: 'assets/models/leftdecor.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
+    wall: 'left',
+    clickable: false,
+    shape: 'box',
+    mat: 'hidden',
+    x: 0,
+    y: 1.3,
+    out: 0,
+    size: { w: 3.8, h: 0.6, d: 0.05 },
   },
 
   // ================================================================ 后墙
@@ -718,6 +699,9 @@ export const OBJECTS: SceneObject[] = [
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    // 正式模型（猫 + 猫碗 + 猫粮，素材收集/blender/黑猫-网页用.blend）原样放在后墙猫角：
+    // 和占位猫碗同一个位置（沿墙 0.65 米），猫脸朝房间、尾巴朝墙。没有模型时用下面的占位猫碗 + 代码画的猫
+    blender: { at: [-0.579, -2.534, 0], rotZ: 170.9 },
     wall: 'back',
     clickable: true,
     module: 'cat',

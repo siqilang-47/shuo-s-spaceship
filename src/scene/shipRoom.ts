@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { applyLookLights, applyLookMaterials } from './look';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   PERIMETER,
   WALL_CENTER_S,
+  arcAt,
+  thetaToward,
   domePoint,
   inwardNormal,
   isInside,
@@ -11,7 +14,7 @@ import {
   wallPoint,
 } from './cabin';
 import { OBJECTS, type MatId, type Part, type Picture, type SceneObject, type Shape, type Size, type WallId } from './objects';
-import { findPart, findParts, placeModel, roomModel } from './models';
+import { findPart, findParts, objectModel, placeModel, placeModelAt, roomModel } from './models';
 import { objectPicture, roomTexture, type RoomTextureName } from './roomTextures';
 import type { ViewContent } from './viewController';
 import {
@@ -82,6 +85,7 @@ const PORTHOLES: Opening[] = (['left', 'right'] as const).map((w) => ({
 const OPENINGS = [COCKPIT, ...PORTHOLES];
 
 export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
+  applyLookLights(); // public/content/look.json 的灯光亮度
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(STARFIELD.sky);
 
@@ -108,6 +112,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   const stars = buildStarfield(scene);
   const objects = buildObjects(scene);
   addLights(scene);
+  applyLookMaterials(scene); // public/content/look.json 的材质微调（比如黑猫的毛别泛白）
 
   // 每个视角要看全的东西：这面墙 + 这面墙上的物件
   const viewContent = {} as Record<WallId, ViewContent>;
@@ -512,13 +517,8 @@ function buildCockpitWindow(scene: THREE.Scene): void {
   scene.add(frameRing(COCKPIT, 0, 0.022, w.frameDepth + 0.006, silver, roomTexture('metal')?.size ?? 0.6));
 }
 
-/**
- * 房间壳模型（docs/SCENE_SPEC.md 第 6 节）：原点在地板中心，按真实尺寸放进来，不缩放。
- * 舷窗玻璃（名字叫 window_glass 的部件）换成几乎透明的玻璃，后面就是窗外星空。
- */
-function addRoomShell(scene: THREE.Scene, source: THREE.Object3D): void {
-  const shell = source.clone(true);
-  shell.name = 'room-shell';
+/** 模型里叫 window_glass 的部件换成几乎透明的玻璃（房间壳、左墙舷窗都用）。返回找到的玻璃 */
+function makeGlassClear(root: THREE.Object3D): THREE.Object3D[] {
   const glass = new THREE.MeshBasicMaterial({
     color: '#dfe8ff',
     transparent: true,
@@ -526,7 +526,7 @@ function addRoomShell(scene: THREE.Scene, source: THREE.Object3D): void {
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const panes = findParts(shell, 'window_glass');
+  const panes = findParts(root, 'window_glass');
   for (const pane of panes) {
     pane.traverse((c) => {
       if (c instanceof THREE.Mesh) {
@@ -535,6 +535,17 @@ function addRoomShell(scene: THREE.Scene, source: THREE.Object3D): void {
       }
     });
   }
+  return panes;
+}
+
+/**
+ * 房间壳模型（docs/SCENE_SPEC.md 第 6 节）：原点在地板中心，按真实尺寸放进来，不缩放。
+ * 舷窗玻璃（名字叫 window_glass 的部件）换成几乎透明的玻璃，后面就是窗外星空。
+ */
+function addRoomShell(scene: THREE.Scene, source: THREE.Object3D): void {
+  const shell = source.clone(true);
+  shell.name = 'room-shell';
+  const panes = makeGlassClear(shell);
   if (panes.length === 0) {
     console.warn('[模型] 房间壳里没有叫 window_glass 的部件，舷窗可能是不透明的，看不到窗外星空');
   }
@@ -1039,6 +1050,25 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       continue;
     }
 
+    if (def.blender && objectModel(def.id)) {
+      // 按 Blender 里的位置原样放：group 就是模型根物体（Blender 的 X, Y, Z → 网页的 X, Z, −Y）
+      const [bx, by, bz] = def.blender.at;
+      group.position.set(bx, bz, -by);
+      group.rotation.y = THREE.MathUtils.degToRad(def.blender.rotZ);
+      scene.add(group);
+      const model = placeModelAt(def, group) ?? undefined;
+      if (model) {
+        applyModelPictures(def, model);
+        if (findParts(model, 'window_glass').length) makeGlassClear(model);
+      }
+      // 镜头推近时正对它前面那段墙
+      group.updateMatrixWorld(true);
+      const c = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+      const tw = thetaToward(c.x, c.z);
+      placed.push({ def, group, bounds: new THREE.Box3(), anchor: { point: wallPoint(arcAt(tw), c.y), normal: inwardNormal(tw) }, model });
+      continue;
+    }
+
     // 物件的“墙坐标系”：原点在这一小段墙的墙脚，x 沿墙向右，z 朝房间里
     const holder = new THREE.Group();
     holder.position.copy(wallPoint(s, 0));
@@ -1266,12 +1296,6 @@ function addLights(scene: THREE.Scene): void {
   scene.add(bar);
   for (const dx of [-0.85, 0.85]) buildPendant(scene, wallSpot(bp.wall, bp.x + dx, bp.y + 0.05, bp.out));
 
-  // 唱片角落：落地灯
-  const fl = LIGHTS.floorLamp;
-  const floor = warmLight(fl.intensity, fl.distance);
-  floor.position.copy(wallSpot(fl.wall, fl.x, fl.y, fl.out));
-  scene.add(floor);
-  buildFloorLamp(scene, fl.wall, fl.x, fl.out);
 
   // 照片墙：从穹顶打下来的射灯
   const ps = LIGHTS.photoSpot;
@@ -1297,28 +1321,3 @@ function buildPendant(scene: THREE.Scene, at: THREE.Vector3): void {
   scene.add(cord, shade, bulb);
 }
 
-/** 唱片角落的银色落地灯：圆底座、细灯杆、弯过来的灯罩 */
-function buildFloorLamp(scene: THREE.Scene, wall: WallId, x: number, out: number): void {
-  const s = WALL_CENTER_S[wall] + x + 0.25;
-  const holder = new THREE.Group();
-  orientOnWall(holder, s, 0, out - 0.1);
-  const silver = material('silver');
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 32), silver);
-  base.position.y = 0.015;
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 8), silver);
-  pole.position.y = 0.8;
-  // 灯杆顶上横伸出去一小段，挂一个朝下的灯罩（伸向左边，唱片机方向）
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 8), silver);
-  arm.rotation.z = Math.PI / 2;
-  arm.position.set(-0.1, 1.6, 0);
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.13, 0.15, 32, 1, true),
-    Object.assign(material('silver'), { side: THREE.DoubleSide }),
-  );
-  shade.position.set(-0.2, 1.53, 0);
-  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), new THREE.MeshBasicMaterial({ color: PALETTE.warmLight }));
-  bulb.rotation.x = Math.PI / 2;
-  bulb.position.set(-0.2, 1.47, 0);
-  holder.add(base, pole, arm, shade, bulb);
-  scene.add(holder);
-}
