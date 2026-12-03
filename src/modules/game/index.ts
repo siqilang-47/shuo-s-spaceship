@@ -15,7 +15,7 @@ import { getProgress, hasAll, hasCleared, onProgress } from './save';
  *   sprites.ts     色块小图（像素图还没有时的代替品）和色板
  *   paint.ts       按像素格画画、读像素图（game.json 里的路径）、灰色轮廓、画主角
  *
- * 调试：网址加 ?debug=1，游戏里按 U 一键拿到全部收藏；小游戏里按 S 直接算成功。
+ * 调试：网址加 ?debug=1，游戏里按 U（或按 D 点调试面板里的「一键点亮 5 个收藏」）拿到全部收藏；小游戏里按 S 直接算成功。
  */
 
 /** 在 parent 里开始游戏（电脑桌面的游戏窗口调用） */

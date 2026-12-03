@@ -10,7 +10,8 @@ export { setLetterVisible } from './desktop';
  * 点电脑 → 镜头推近 → 展示层里出现「电脑桌面」（desktop.ts）
  *   影视：播放器小窗口（player.ts），播 computer.json 的 video.src
  *   Shuo's adventure：现在提示「即将开放」，以后接像素小游戏
- *   信：先隐藏，小游戏 5 个收藏全亮后出现（调试：网址加 ?letter=1，或控制台 shuoDebug.showLetter()）
+ *   信：小游戏 5 个收藏没集齐时是灰的、带小锁，点了只提示；全亮后能点：先播撕信封的像素动画（envelope.ts），
+ *       再显示 letter.json 的信纸，太长可以滚动（调试：网址加 ?letter=1，或 ?debug=1 在小游戏里按 D 一键点亮）
  * 关掉电脑时视频会停。
  *
  * 文字、壁纸、视频路径都在 public/content/computer.json 里。
@@ -22,6 +23,7 @@ interface ComputerContent {
     menuTitle?: string;
     apps?: { video?: string; game?: string; letter?: string };
     comingSoon?: string;
+    letterLocked?: string;
   };
 }
 
@@ -50,6 +52,7 @@ const module: FocusModule = {
         letter: text(c.desktop?.apps?.letter, '信'),
       },
       comingSoon: text(c.desktop?.comingSoon, '即将开放'),
+      letterLocked: text(c.desktop?.letterLocked, '集齐 5 个收藏后才能拆开'),
       video: { src: url(c.video?.src), poster: url(c.video?.poster), title: text(c.video?.title, '影视') },
     });
   },

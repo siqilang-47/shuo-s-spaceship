@@ -1,5 +1,6 @@
 import { getContent } from '../../content/loadContent';
 import { isCollectionComplete, onCollectionChange, startGame } from '../game';
+import { playEnvelope } from './envelope';
 import { VideoPlayer } from './player';
 
 /**
@@ -7,13 +8,16 @@ import { VideoPlayer } from './player';
  *   白色显示器边框（和飞船里那台 CRT 一样） → 里面是壁纸
  *   顶部菜单栏：左边「Shuo's Spaceship」，右边当前日期和时间
  *   底部毛玻璃图标栏：影视（播放器）、Shuo's adventure（像素小游戏窗口）、
- *                     信（小游戏 5 个收藏全亮后才出现；点开显示 letter.json 的文字，撕信封动画以后再做）
+ *                     信（小游戏 5 个收藏没集齐时是灰的、带小锁，点了只提示；全亮后点开：
+ *                         撕信封的像素动画 → letter.json 的信纸，太长可以滚动）
  */
 export interface DesktopOptions {
   wallpaper?: string;
   menuTitle: string;
   labels: { video: string; game: string; letter: string };
   comingSoon: string;
+  /** 收藏没集齐时点「信」的提示 */
+  letterLocked: string;
   video: { src?: string; poster?: string; title: string };
 }
 
@@ -22,11 +26,13 @@ const TAG = '[电脑]';
 // ------------------------------------------------------------ 「信」图标的开关
 
 /**
- * 「信」图标：小游戏 5 个收藏全亮后出现（读小游戏的存档，拿齐的那一刻自动出现）。
- * 调试时想先看看它，有三种办法：
+ * 「信」图标：一直在桌面上；小游戏 5 个收藏全亮后才能点开（读小游戏的存档，拿齐的那一刻自动解锁，
+ * 「放弃」拿到的收藏也算）。没集齐时是灰的、带一把小锁，点了只提示 letterLocked。
+ * 调试时想直接解锁，有四种办法：
  *   1. 网址后面加 ?letter=1（比如 http://localhost:5173/?letter=1）
- *   2. 打开浏览器控制台，输入 shuoDebug.showLetter()（再输入 shuoDebug.showLetter(false) 隐藏）
- *   3. 网址加 ?debug=1，在小游戏里按 U 一键拿到全部收藏
+ *   2. 打开浏览器控制台，输入 shuoDebug.showLetter()（再输入 shuoDebug.showLetter(false) 锁回去）
+ *   3. 网址加 ?debug=1，在小游戏里按 D，点调试面板里的「一键点亮 5 个收藏」
+ *   4. 网址加 ?debug=1，在小游戏里按 U
  */
 let letterVisible = new URLSearchParams(location.search).get('letter') === '1';
 const letterListeners = new Set<(v: boolean) => void>();
@@ -40,7 +46,7 @@ export function setLetterVisible(visible: boolean): void {
   ...((window as unknown as { shuoDebug?: Record<string, unknown> }).shuoDebug ?? {}),
   showLetter: (v = true) => {
     setLetterVisible(v);
-    return v ? '已显示「信」图标（重新点开电脑也会保持）' : '已隐藏「信」图标';
+    return v ? '「信」已解锁（重新点开电脑也会保持）' : '「信」已锁回去（集齐 5 个收藏时还是会解锁）';
   },
 };
 
@@ -84,10 +90,11 @@ export class Desktop {
   private player: VideoPlayer | null = null;
   private gameWin: AppWindow | null = null;
   private letterWin: AppWindow | null = null;
+  private unlocked = false;
   private offCollection: () => void = () => {};
   private clockTimer = 0;
   private toastTimer = 0;
-  private readonly onLetter = (v: boolean) => (this.letterIcon.hidden = !v);
+  private readonly onLetter = (v: boolean) => this.setUnlocked(v || isCollectionComplete(), true);
 
   constructor(parent: HTMLElement, private readonly opt: DesktopOptions) {
     // 白色显示器外壳
@@ -114,13 +121,16 @@ export class Desktop {
     const dock = div('pc-dock');
     const video = this.app('video', opt.labels.video, () => this.openVideo());
     const game = this.app('game', opt.labels.game, () => this.openGame());
-    this.letterIcon = this.app('letter', opt.labels.letter, () => this.openLetter());
-    this.letterIcon.hidden = !(letterVisible || isCollectionComplete());
+    this.letterIcon = this.app('letter', opt.labels.letter, () => (this.unlocked ? this.openLetter() : this.showToast(opt.letterLocked)));
+    const lock = document.createElement('span');
+    lock.className = 'pc-app-lock';
+    lock.setAttribute('aria-hidden', 'true');
+    lock.innerHTML = '<svg viewBox="0 0 10 12"><path d="M2 5V3.5a3 3 0 0 1 6 0V5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="0.5" y="5" width="9" height="6.5" rx="1.2" fill="currentColor"/></svg>';
+    this.letterIcon.appendChild(lock);
+    this.setUnlocked(letterVisible || isCollectionComplete(), false);
     letterListeners.add(this.onLetter);
-    // 小游戏里拿齐 5 个收藏的那一刻，「信」图标出现
-    this.offCollection = onCollectionChange((complete) => {
-      if (complete) setLetterVisible(true);
-    });
+    // 小游戏里拿齐 5 个收藏的那一刻，「信」图标解锁（跳一下提醒）
+    this.offCollection = onCollectionChange((complete) => this.setUnlocked(complete || letterVisible, true));
     dock.append(video, game, this.letterIcon);
 
     this.toast = div('pc-toast');
@@ -199,10 +209,24 @@ export class Desktop {
     this.gameWin = win;
   }
 
-  /** 信：先直接显示 letter.json 里的文字（撕开信封的动画以后再做）。Esc 先关这个窗口 */
+  /** 「信」图标锁上 / 解锁。animate：刚解锁时图标跳一下 */
+  private setUnlocked(on: boolean, animate: boolean): void {
+    const was = this.unlocked;
+    this.unlocked = on;
+    this.letterIcon.classList.toggle('is-locked', !on);
+    this.letterIcon.setAttribute('aria-label', on ? this.opt.labels.letter : `${this.opt.labels.letter}（${this.opt.letterLocked}）`);
+    if (on && !was && animate) {
+      this.letterIcon.classList.remove('is-new');
+      void this.letterIcon.offsetWidth;
+      this.letterIcon.classList.add('is-new');
+    }
+  }
+
+  /** 信：先播撕信封的像素动画（点一下可跳过），再显示 letter.json 的信纸。Esc 先关这个窗口 */
   private openLetter(): void {
     if (this.letterWin) return;
     this.gameWin?.close();
+    this.player?.close();
     let letter: { title?: unknown; paragraphs?: unknown; signature?: unknown } = {};
     try {
       letter = (getContent().letter as typeof letter | null) ?? {};
@@ -211,9 +235,12 @@ export class Desktop {
     }
     const win = new AppWindow(this.screen, this.opt.labels.letter, 'pc-window-letter', () => (this.letterWin = null), true);
     const paper = div('pc-letter');
+    paper.tabIndex = 0; // 能用键盘上下键滚动
+    paper.setAttribute('aria-label', '信的内容');
     const h = document.createElement('h3');
     h.className = 'pc-letter-title';
-    h.textContent = typeof letter.title === 'string' ? letter.title : '';
+    // 开头固定是「To 神秘人」（letter.json 的 title；没写就用它）
+    h.textContent = typeof letter.title === 'string' && letter.title.trim() ? letter.title : 'To 神秘人';
     paper.appendChild(h);
     const paras = Array.isArray(letter.paragraphs) ? letter.paragraphs : [];
     if (!paras.length) console.warn(`${TAG} letter.json 里没有 paragraphs（信的正文）`);
@@ -227,8 +254,16 @@ export class Desktop {
     sign.className = 'pc-letter-sign';
     sign.textContent = typeof letter.signature === 'string' ? letter.signature : '';
     paper.appendChild(sign);
-    win.body.appendChild(paper);
     this.letterWin = win;
+    // 先撕信封，撕完信纸再出现（窗口关掉了就不再显示）
+    paper.hidden = true;
+    void playEnvelope(win.body).then(() => {
+      if (this.letterWin !== win) return;
+      win.body.appendChild(paper);
+      paper.hidden = false;
+      paper.classList.add('is-in');
+      paper.focus({ preventScroll: true });
+    });
   }
 
   private tick(): void {

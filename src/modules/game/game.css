@@ -443,3 +443,22 @@
 .gm-debug[hidden] {
   display: none;
 }
+
+/* ?debug=1 时 D 面板里的按钮（面板本身不挡鼠标，按钮要能点） */
+.gm-debug-btn {
+  display: block;
+  margin-top: 0.8cqw;
+  padding: 0.6cqw 1.2cqw;
+  border: 0;
+  background: #f4f5f7;
+  box-shadow: 0 0 0 0.3cqw #5b6584;
+  color: #12204a;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.gm-debug-btn:hover {
+  background: #ffe14d;
+}

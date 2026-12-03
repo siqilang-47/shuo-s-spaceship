@@ -78,6 +78,7 @@ export class ShuoGame {
   private givingUp: { veil: HTMLElement; frame: number } | null = null;
   /** 按 D 打开的调试面板 */
   private readonly debugEl = div('gm-debug');
+  private readonly debugTextEl = div('gm-debug-text');
   private debugText = '';
   private readonly cleanups: Array<() => void> = [];
 
@@ -95,6 +96,21 @@ export class ShuoGame {
     this.canvas.setAttribute('aria-label', this.content.title);
     this.toastEl.hidden = true;
     this.debugEl.hidden = true;
+    this.debugEl.appendChild(this.debugTextEl);
+    if (DEBUG) {
+      // 只有网址带 ?debug=1 时才有：一键点亮 5 个收藏（和按 U 一样），测结局信用
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'gm-debug-btn';
+      all.textContent = '一键点亮 5 个收藏';
+      all.addEventListener('click', (e) => {
+        e.stopPropagation();
+        completeAll(this.content.levels);
+        this.toast(this.content.ui.debugAll);
+        this.renderDebug();
+      });
+      this.debugEl.appendChild(all);
+    }
     this.el.append(this.canvas, this.overlay, this.toastEl, this.debugEl);
     if (matchMedia('(pointer: coarse)').matches) this.input.mountTouch(this.el);
     parent.appendChild(this.el);
@@ -421,7 +437,7 @@ export class ShuoGame {
     const textOut = lines.join('\n');
     if (textOut !== this.debugText) {
       this.debugText = textOut;
-      this.debugEl.textContent = textOut;
+      this.debugTextEl.textContent = textOut;
     }
   }
 

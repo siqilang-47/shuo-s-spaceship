@@ -549,6 +549,110 @@
 .pc-letter p {
   margin: 0 0 1.4cqw;
   text-indent: 2em;
+  white-space: pre-line; /* 一段里面写了 \n 也会换行 */
+}
+
+.pc-letter:focus {
+  outline: none;
+}
+
+/* 撕完信封以后信纸淡入、轻轻往上落定 */
+.pc-letter.is-in {
+  animation: pc-letter-in 0.35s ease-out both;
+}
+
+@keyframes pc-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5cqw);
+  }
+}
+
+/* 撕信封的像素动画：小画布放大，像素保持方块 */
+.pc-envelope {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #12204a;
+  cursor: pointer;
+}
+
+.pc-envelope canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.pc-envelope-skip {
+  position: absolute;
+  right: 1.6cqw;
+  bottom: 1.2cqw;
+  color: rgba(244, 245, 247, 0.55);
+  font-size: max(10px, 1.6cqw);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+/* 「信」图标没解锁：灰一点、右下角一把小锁 */
+.pc-app-lock {
+  position: absolute;
+  right: -0.4cqw;
+  bottom: -0.4cqw;
+  display: none;
+  width: 3.2cqw;
+  height: 3.2cqw;
+  padding: 0.55cqw 0.65cqw 0.65cqw;
+  border-radius: 50%;
+  background: #12204a;
+  color: #f4f5f7;
+  box-shadow: 0 0.2cqw 0.5cqw rgba(5, 6, 11, 0.35);
+  box-sizing: border-box;
+}
+
+.pc-app-lock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pc-app.is-locked .pc-app-lock {
+  display: block;
+}
+
+.pc-app.is-locked svg:first-child {
+  filter: grayscale(0.85) brightness(0.92);
+  opacity: 0.7;
+}
+
+/* 刚解锁：跳两下 */
+.pc-app.is-new {
+  animation: pc-app-unlock 0.9s ease-out;
+}
+
+@keyframes pc-app-unlock {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-2.2cqw) scale(1.15);
+  }
+  40% {
+    transform: none;
+  }
+  60% {
+    transform: translateY(-1.1cqw) scale(1.08);
+  }
+  80% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-letter.is-in,
+  .pc-app.is-new {
+    animation: none;
+  }
 }
 
 .pc-letter .pc-letter-sign {

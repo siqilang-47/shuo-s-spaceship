@@ -40,6 +40,7 @@ export const CONTENT_FILES = {
             'menuTitle?': 'text', // 桌面顶部菜单栏左边的字
             'apps?': { fields: { 'video?': 'text', 'game?': 'text', 'letter?': 'text' } }, // 图标名字
             'comingSoon?': 'text', // 还没做好的图标点了以后的提示
+            'letterLocked?': 'text', // 小游戏 5 个收藏还没集齐时点「信」的提示
           },
         },
       },
