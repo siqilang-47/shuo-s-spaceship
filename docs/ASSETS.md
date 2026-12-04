@@ -67,8 +67,8 @@
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | game.player | `public/assets/game/player.png` | — | 正式 |
-| game.giveUp.steps[].sound | `public/assets/game/giveup-1.mp3` | — | 正式 |
-| game.giveUp.steps[].sound | `public/assets/game/giveup-2.mp3` | — | 正式 |
+| game.giveUp.times[].sound | `public/assets/game/giveup-1.mp3` | — | 正式 |
+| game.giveUp.times[].sound | `public/assets/game/giveup-2.mp3` | — | 正式 |
 
 ### 结局信件（`public/content/letter.json`）
 

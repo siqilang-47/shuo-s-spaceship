@@ -69,6 +69,7 @@ function lines(): Array<[group: string, rows: Row[]]> {
         ['通关的关卡', join(s.game.cleared.map(levelName))],
         ['拿到的收藏', `${s.game.items.length} / ${levels.length || 5}：${join(s.game.items.map(itemName))}`],
         ['靠「放弃」过的关', join(s.game.gaveUp.map(levelName))],
+        ['一共放弃过几次', String(s.game.giveUps)],
       ],
     ],
     [

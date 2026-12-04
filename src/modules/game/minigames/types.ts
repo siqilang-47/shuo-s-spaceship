@@ -33,6 +33,8 @@ export interface MiniGame {
    * 用 kit.ts 的 runMiniGame 写的小游戏自动就有；自己从头写的小游戏可以不实现（主体会把按键全部拦住）。
    */
   pause?(): void;
+  /** 暂停后又接着玩（「放弃」确认框里点了「再想想」）。kit 写的自动就有 */
+  resume?(): void;
 }
 
 /** 每个小游戏文件默认导出一个这样的函数 */

@@ -29,8 +29,8 @@ export interface SaveData {
   /** 进过飞船（老玩家）：开场页显示「继续旅程 →」 */
   visited: boolean;
   sound: { muted: boolean };
-  /** 像素小游戏：通关的关卡 id、拿到的收藏、靠「放弃」过的关卡 id */
-  game: { cleared: string[]; items: string[]; gaveUp: string[] };
+  /** 像素小游戏：通关的关卡 id、拿到的收藏、靠「放弃」过的关卡 id、一共放弃过几次（决定第几次放弃有没有声音、按钮跳不跳） */
+  game: { cleared: string[]; items: string[]; gaveUp: string[]; giveUps: number };
   /** 结局信：看过没有、玩家写的祝福 */
   letter: { seen: boolean; wish: string };
   /** 黑化剧情：唱片开始播放了几首（红色等级由它算出来）、阶段、解法 */
@@ -60,7 +60,7 @@ function defaults(): SaveData {
     savedAt: 0,
     visited: false,
     sound: { muted: false },
-    game: { cleared: [], items: [], gaveUp: [] },
+    game: { cleared: [], items: [], gaveUp: [], giveUps: 0 },
     letter: { seen: false, wish: '' },
     story: { count: 0, phase: 'normal', solution: null },
     safe: { opened: false },
@@ -122,7 +122,12 @@ function normalize(raw: unknown): SaveData {
     savedAt: typeof r.savedAt === 'number' ? r.savedAt : 0,
     visited: bool(r.visited),
     sound: { muted: bool(obj(r.sound).muted) },
-    game: { cleared: strList(game.cleared), items: strList(game.items), gaveUp: strList(game.gaveUp) },
+    game: {
+      cleared: strList(game.cleared),
+      items: strList(game.items),
+      gaveUp: strList(game.gaveUp),
+      giveUps: typeof game.giveUps === 'number' && game.giveUps >= 0 ? Math.floor(game.giveUps) : 0,
+    },
     letter: { seen: bool(letter.seen), wish: typeof letter.wish === 'string' ? letter.wish : '' },
     story: {
       count,

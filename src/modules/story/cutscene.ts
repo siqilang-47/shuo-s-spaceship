@@ -38,12 +38,6 @@ const FACES_RIGHT = [false, false, false, false, false];
 /** 先画后排、再画前排 */
 const DRAW_ORDER = [0, 2, 4, 1, 3];
 
-export interface CutsceneText {
-  intro: string;
-  captions: string[];
-  outro: string;
-}
-
 interface Cast {
   npc: HTMLImageElement | null;
   item: HTMLImageElement | null;
@@ -98,17 +92,15 @@ function tint(frame: HTMLCanvasElement, amount: number): HTMLCanvasElement {
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (k: number) => k * k * (3 - 2 * k);
 
-/** 播放过场，播完 resolve。parent 里会放一块画布和字幕 */
-export async function playCutscene(parent: HTMLElement, text: CutsceneText): Promise<void> {
+/** 播放过场，播完 resolve。parent 里放一块画布；整段没有任何字（12/4 用户定） */
+export async function playCutscene(parent: HTMLElement): Promise<void> {
   const { cast, frog } = await loadCast();
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', '五个角色把黑化的小蛙关回笼子里');
-  const cap = document.createElement('p');
-  cap.className = 'st-cut-cap';
-  parent.append(canvas, cap);
+  parent.append(canvas);
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
@@ -116,9 +108,6 @@ export async function playCutscene(parent: HTMLElement, text: CutsceneText): Pro
   const tints = [1, 0.8, 0.6, 0.42, 0.25, 0].map((a) => frog.map((f) => tint(f, a)));
   const stars = Array.from({ length: 40 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % 90, p: i * 0.7 }));
   const total = INTRO + SLOT * 5 + OUTRO;
-  const setCap = (s: string) => {
-    if (cap.textContent !== s) cap.textContent = s;
-  };
 
   return new Promise((resolve) => {
     const start = performance.now();
@@ -199,7 +188,6 @@ export async function playCutscene(parent: HTMLElement, text: CutsceneText): Pro
         if (step === i && !outro && local >= 0.6 && local < 1.0 && held) ctx.drawImage(held, x - held.width + 6, y - 40);
       }
 
-      setCap(outro ? text.outro : step < 0 ? text.intro : text.captions[step] ?? '');
     };
     requestAnimationFrame(draw);
   });

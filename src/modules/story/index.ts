@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
 import { onlyAllow, setBeacon, setHidden, ship } from '../../scene/interaction';
 import { findPart } from '../../scene/models';
+import { getSave } from '../../state/save';
 import { attachMusic, breakMusic, fadeMusic } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
 import { setAutoPopup } from '../computer';
@@ -50,9 +51,9 @@ interface StoryContent {
   tipMax: number;
   cracks: Array<{ song: number; amount: number }>;
   tips: string[];
-  sub: { solution1: string; solution2: string[]; solution2Final: string; calling: string; noAudio: string };
+  sub: { solution1: string; solution2: string[]; solution2Final: string; calling: string; noAudio: string; tryOther: string; tryOtherSeconds: number };
   letter: { title: string; text: string; button: string };
-  cutscene: { video: string; intro: string; captions: string[]; outro: string };
+  cutscene: { video: string };
   phoneAudio: string;
   /** 电话音频的字幕：start / end 是音频里第几秒（end 之后这句一直留着，直到下一句或黑屏） */
   phoneCaptions: Array<{ start: number; end: number; text: string }>;
@@ -101,6 +102,8 @@ function readContent(): StoryContent {
       solution1: str(r.subtitles?.solution1, '他们好像有话要告诉你，去电脑前看看吧'),
       solution2: strs(r.subtitles?.solution2, ['怎么办', '……电话？', '接电话……？', '接电话！']),
       solution2Final: str(r.subtitles?.solution2Final, '接电话！！！'),
+      tryOther: typeof r.subtitles?.tryOther === 'string' ? r.subtitles.tryOther.trim() : '点击右上角重新开始按钮，试试另一个剧情吧',
+      tryOtherSeconds: typeof r.subtitles?.tryOtherSeconds === 'number' ? r.subtitles.tryOtherSeconds : 7,
       calling: str(r.subtitles?.calling, '通话中……'),
       noAudio: str(r.subtitles?.noAudio, '（电话那头还没有声音）'),
     },
@@ -111,9 +114,6 @@ function readContent(): StoryContent {
     },
     cutscene: {
       video: typeof r.cutscene?.video === 'string' ? r.cutscene.video.trim() : '',
-      intro: str(r.cutscene?.intro, '小蛙失控了！'),
-      captions: strs(r.cutscene?.captions, []),
-      outro: str(r.cutscene?.outro, ''),
     },
     phoneAudio: typeof r.phoneAudio === 'string' ? r.phoneAudio.trim() : '',
     phoneCaptions: (Array.isArray(r.phoneCaptions) ? r.phoneCaptions : [])
@@ -333,7 +333,7 @@ async function runCutscene(): Promise<void> {
   void ship.exitFocus().then(() => ship.turnTo('left'));
   try {
     if (c.cutscene.video) await playMedia(layer, assetUrl(c.cutscene.video));
-    else await playCutscene(layer, c.cutscene);
+    else await playCutscene(layer);
   } catch (err) {
     console.error(`${TAG} 过场动画出错了，直接跳到结尾：`, err);
   }
@@ -580,6 +580,23 @@ function finish(): void {
   running = false;
   setActive(false);
   console.info(`${TAG} 剧情完成。之后放歌不再触发（?reset=1 可以重来）`);
+  suggestOther();
+}
+
+/**
+ * 剧情走完：另一条线还没走过（看成就存档：解法 1 = 我想活很多次，解法 2 = 电话那头）就提示去重新开始试试。
+ * 成就「重新开始」不清，所以两条都走过以后不再提示。文字在 story.json 的 subtitles.tryOther。
+ */
+function suggestOther(): void {
+  const s = getStory();
+  if (!c.sub.tryOther || !s.solution) return;
+  const other = s.solution === 1 ? 'phone-call' : 'live-again';
+  if (other in getSave().achievements.unlocked) return;
+  window.setTimeout(() => {
+    if (isStoryActive()) return;
+    caption(c.sub.tryOther);
+    window.setTimeout(() => caption(null), Math.max(2, c.sub.tryOtherSeconds) * 1000);
+  }, 800);
 }
 
 // ---------------------------------------------- 调试

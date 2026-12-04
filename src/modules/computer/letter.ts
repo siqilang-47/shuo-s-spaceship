@@ -22,7 +22,8 @@ import { commitSave, getSave } from '../../state/save';
  *   angry        很快弹进来，写完的字一直轻轻抖（暴躁）
  *   strike       先在上一行画一道手写删除线，再整句一下子出现
  *   finale       每个角色的字体各写一个 text（「生日快乐」），同时出现在信纸空白处，大小角度各不相同
- * 点一下屏幕直接跳到全部写完。系统开了“减少动态效果”时直接显示写完的样子。
+ * 点一下屏幕只跳过当前这个角色的这一段（这一行和紧跟着的同一角色的行一下子写完），接着按正常速度写下一个角色（12/4 用户定）。
+ * 系统开了“减少动态效果”、或者点了「写上去」时直接显示全部写完的样子。
  *
  * 玩家祝福存在全站存档（src/state/save.ts 的 letter.wish），下次打开还在、可以改；「重新开始」会清掉。
  */
@@ -511,6 +512,10 @@ export class LetterView {
   private readonly abort = new AbortController();
   private readonly ro: ResizeObserver;
   private skipped = false;
+  /** 正在写（或者停顿之后马上要写）的是第几行；写祝福时 = lines.length */
+  private cur = 0;
+  /** 点了一下：到第几行为止都一下子写完（同一角色连着的几行） */
+  private fastUntil = -1;
   private wakers = new Set<() => void>();
   private finaleShown = false;
   private strikeShown = false;
@@ -571,7 +576,7 @@ export class LetterView {
     this.scroller.append(this.b.paper, compose);
     this.tip = document.createElement('p');
     this.tip.className = 'lt-tip';
-    this.tip.textContent = '点一下跳到写完';
+    this.tip.textContent = '点一下跳过这一段';
 
     // 手机上不能分享时：直接显示图片，长按保存
     this.viewer = document.createElement('div');
@@ -588,7 +593,7 @@ export class LetterView {
       'click',
       (e) => {
         if ((e.target as HTMLElement).closest('button, textarea, .lt-viewer')) return;
-        this.skip();
+        this.skipSegment();
       },
       sig,
     );
@@ -640,18 +645,21 @@ export class LetterView {
     let built = 0;
     for (let i = 0; i < this.c.lines.length; i++) {
       if (this.closed) return;
+      this.cur = i;
       const def = this.c.lines[i];
       if (def.style === 'finale') {
-        this.showFinale(!this.skipped);
+        this.showFinale(!this.fast());
         await this.wait(900);
       } else {
         const line = this.b.lines[built++];
         if (def.style === 'strike') await this.strike(line);
         else await this.writeTokens(line.tokens, def.speed);
       }
+      this.cur = i + 1; // 停顿的时候点一下 = 跳过下一个角色
       if (i < this.c.lines.length - 1) await this.wait(this.c.pause);
     }
     if (this.wish && !this.closed) {
+      this.cur = this.c.lines.length;
       await this.wait(this.c.pause);
       await this.writeTokens(this.b.wishTokens, this.c.wish.speed);
     }
@@ -668,7 +676,7 @@ export class LetterView {
   private async writeTokens(tokens: Token[], speed: number): Promise<void> {
     for (const t of tokens) {
       if (this.closed) return;
-      if (this.skipped) {
+      if (this.fast()) {
         t.el.classList.add('on', 'is-instant');
         continue;
       }
@@ -682,12 +690,12 @@ export class LetterView {
   private async strike(line: BuiltLine): Promise<void> {
     this.strikeShown = true;
     const svg = this.b.strikeSvg;
-    if (this.skipped) svg.classList.add('is-instant');
+    if (this.fast()) svg.classList.add('is-instant');
     else this.follow(line.el);
     svg.classList.add('is-drawn');
-    if (!this.skipped) await this.wait(240 + this.b.strikes.length * 260);
-    for (const t of line.tokens) t.el.classList.add('on', ...(this.skipped ? ['is-instant'] : []));
-    if (!this.skipped) this.follow(line.el);
+    if (!this.fast()) await this.wait(240 + this.b.strikes.length * 260);
+    for (const t of line.tokens) t.el.classList.add('on', ...(this.fast() ? ['is-instant'] : []));
+    if (!this.fast()) this.follow(line.el);
     await this.wait(300);
   }
 
@@ -705,7 +713,7 @@ export class LetterView {
   }
 
   private wait(ms: number): Promise<void> {
-    if (this.skipped || ms <= 0) return Promise.resolve();
+    if (this.fast() || ms <= 0) return Promise.resolve();
     return new Promise((resolve) => {
       const done = () => {
         window.clearTimeout(t);
@@ -715,6 +723,24 @@ export class LetterView {
       const t = window.setTimeout(done, ms);
       this.wakers.add(done);
     });
+  }
+
+  /** 现在这一行要不要一下子写完（全部跳过了，或者点一下跳过了这一段） */
+  private fast(): boolean {
+    return this.skipped || this.cur <= this.fastUntil;
+  }
+
+  /** 点一下屏幕：只把当前这个角色的这一段一下子写完（连着的同一角色的行一起），后面照常写 */
+  private skipSegment(): void {
+    if (this.skipped || this.el.classList.contains('is-done') || !this.el.classList.contains('is-ready')) return;
+    const lines = this.c.lines;
+    let end = this.cur;
+    if (end < lines.length) {
+      const role = lines[end].role;
+      while (role && end + 1 < lines.length && lines[end + 1].role === role && lines[end + 1].style !== 'finale') end++;
+    }
+    this.fastUntil = Math.max(this.fastUntil, end);
+    [...this.wakers].forEach((w) => w());
   }
 
   /** 跳到全部写完 */

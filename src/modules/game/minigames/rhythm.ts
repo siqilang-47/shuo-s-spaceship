@@ -196,6 +196,10 @@ const play: MiniGameFactory = (host) =>
           audio.pause(); // 放弃了：音乐停下（背景音乐会自己回来）
         },
 
+        resume() {
+          if (kit.phase() === 'play' && audioOk && !audio.ended) void audio.play().catch(noAudio);
+        },
+
         destroy() {
           audio.pause();
           detach?.();

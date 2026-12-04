@@ -69,18 +69,19 @@ export interface GiveUpConfig {
   /** 沙漏图（public/ 下的路径）；文件不在就用代码画的像素沙漏 */
   hourglass: string;
   /**
-   * 一步一步拦着玩家放弃：第 n 次点「放弃」后按钮变成 steps[n-1].label，有 sound 就放（放的时候点不动），
-   * move = 按钮往旁边跳开。点完所有 steps 再点一次才真的放弃。空数组 = 用 needConfirm / confirmLabel 的老规则。
+   * 按「这是第几次放弃」（整个游戏累计，存档里记着）加点花样：times[n-1] = 第 n 次放弃时——
+   * sound 放一段声音（不挡操作，沙漏照常倒数）；move = 按钮先往旁边跳一下（很快）；
+   * confirm = 再弹「确认要放弃吗？」确认框（点「放弃」才出沙漏）。没写到的次数就是普通放弃。
    */
-  steps: GiveUpStep[];
-  /** 多少秒没再点就从头来（steps 用） */
-  resetSeconds: number;
+  times: GiveUpTime[];
+  /** times 里 confirm 那一次弹的确认框的字 */
+  confirmDialog: { text: string; yes: string; no: string };
 }
 
-export interface GiveUpStep {
-  label: string;
+export interface GiveUpTime {
   sound: string;
   move: boolean;
+  confirm: boolean;
 }
 
 export interface GameContent {
@@ -181,12 +182,16 @@ function readGiveUp(v: unknown): GiveUpConfig {
     seconds,
     label: text(g.label, '放弃'),
     confirmLabel: text(g.confirmLabel, '确定放弃？'),
-    needConfirm: bool(g.needConfirm, true),
+    needConfirm: bool(g.needConfirm, false),
     hourglass: typeof g.hourglass === 'string' ? g.hourglass.trim() : 'assets/game/hourglass.png',
-    steps: (Array.isArray(g.steps) ? g.steps : []).map((x) => {
+    times: (Array.isArray(g.times) ? g.times : []).map((x) => {
       const st = obj(x);
-      return { label: text(st.label, '确定放弃？'), sound: path(st.sound), move: st.move === true };
+      return { sound: path(st.sound), move: st.move === true, confirm: st.confirm === true };
     }),
-    resetSeconds: typeof g.resetSeconds === 'number' && g.resetSeconds > 0 ? g.resetSeconds : 6,
+    confirmDialog: {
+      text: text(obj(g.confirmDialog).text, '确认要放弃吗？'),
+      yes: text(obj(g.confirmDialog).yes, '放弃'),
+      no: text(obj(g.confirmDialog).no, '再想想'),
+    },
   };
 }

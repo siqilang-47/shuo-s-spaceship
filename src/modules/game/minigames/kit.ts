@@ -42,6 +42,8 @@ export interface Kit {
 export interface Play {
   /** 被「放弃」暂停时：停声音（画面和按键 kit 会自己停） */
   pause?(): void;
+  /** 「放弃」确认框里点了「再想想」：接着玩，把声音接上 */
+  resume?(): void;
   /** 倒计时结束、正式开始的那一刻 */
   start?(): void;
   /** 每一帧（只在正式开始后、结束前调用）；dt 是这一帧过了多少秒 */
@@ -88,6 +90,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
   let played = 0; // 正式开始后过了多久
   let endTimer = 0;
   let paused = false;
+  let ended: boolean | null = null; // 已经分出输赢（结束动画还没放完）
 
   const kit: Kit = {
     host,
@@ -103,6 +106,7 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
     end(success, delay = 0) {
       if (phase === 'over') return;
       phase = 'over';
+      ended = success;
       endTimer = window.setTimeout(() => host.finish(success), delay * 1000);
     },
     num(key, fallback) {
@@ -167,6 +171,16 @@ export function runMiniGame(host: MiniGameHost, make: (kit: Kit) => Play, opt: R
       paused = true;
       window.clearTimeout(endTimer);
       play.pause?.();
+    },
+    resume() {
+      if (!paused) return;
+      paused = false;
+      last = performance.now();
+      play.resume?.();
+      if (phase === 'over' && ended !== null) {
+        const success = ended;
+        endTimer = window.setTimeout(() => host.finish(success), 300);
+      }
     },
     destroy() {
       cancelAnimationFrame(frame);

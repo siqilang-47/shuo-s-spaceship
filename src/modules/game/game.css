@@ -393,12 +393,12 @@
 .gm-giveup.is-moved {
   --hop: -130%;
   translate: var(--hop) 0;
-  animation: gm-giveup-hop 0.45s steps(5) both;
+  animation: gm-giveup-hop 0.3s steps(4) both;
 }
 .gm-btn-giveup.is-moved {
   --hop: 60%;
   translate: var(--hop) 0;
-  animation: gm-giveup-hop 0.45s steps(5) both;
+  animation: gm-giveup-hop 0.3s steps(4) both;
 }
 @keyframes gm-giveup-hop {
   0% { translate: 0 0; }

@@ -2,34 +2,31 @@
   "title": "Shuo's adventure",
   "player": "assets/game/player.png",
   "giveUp": {
-    "说明": "「放弃」按钮。enabled：要不要这个按钮（true / false）；seconds：放弃后沙漏倒数几秒；label：按钮上的字；confirmLabel：点一次后变成的字（3 秒内再点才生效）；needConfirm：要不要点两次（false = 点一次就生效）；hourglass：沙漏图片，文件不在就用代码画的像素沙漏。放弃过的关卡和真赢的完全一样算通关。 steps：一步一步拦着玩家放弃——第 n 次点「放弃」后按钮变成第 n 行的 label；有 sound 就放这段声音（放的时候按钮点不动）；move: true 时按钮往旁边跳开。点完所有 steps 再点一次才真的放弃。resetSeconds 秒没再点就从头来。steps 空着 = 用旧的 needConfirm / confirmLabel。",
+    "说明": "「放弃」按钮。enabled：要不要这个按钮；seconds：放弃后沙漏倒数几秒（倒数完自动通关，和赢了一样）；label：按钮上的字；needConfirm：要不要点两次（false = 点一下就放弃；true 时第一次点变成 confirmLabel，3 秒内再点才生效）；hourglass：沙漏图片，文件不在就用代码画的像素沙漏。times：按「整个游戏第几次放弃」加花样，第 n 行 = 第 n 次：sound 放一段声音（沙漏照常倒数），move: true 按钮先往旁边跳一下；confirm: true 再弹确认框；{} = 普通放弃。现在：第 1、2 次普通，第 3 次放 giveup-1，第 4 次普通，第 5 次按钮跳一下 + 放 giveup-2 + 弹 confirmDialog 确认框（点「放弃」才出沙漏，点「再想想」接着玩、这次不算），之后都普通。",
     "enabled": true,
     "seconds": 5,
     "label": "放弃",
     "confirmLabel": "确定放弃？",
-    "needConfirm": true,
+    "needConfirm": false,
     "hourglass": "assets/game/hourglass.png",
-    "steps": [
+    "times": [
+      {},
+      {},
       {
-        "label": "确定放弃？"
-      },
-      {
-        "label": "真的要放弃吗？"
-      },
-      {
-        "label": "再想想嘛……",
         "sound": "assets/game/giveup-1.mp3"
       },
+      {},
       {
-        "label": "真的真的？"
-      },
-      {
-        "label": "好吧，确定放弃",
         "sound": "assets/game/giveup-2.mp3",
-        "move": true
+        "move": true,
+        "confirm": true
       }
     ],
-    "resetSeconds": 6
+    "confirmDialog": {
+      "text": "确认要放弃吗？",
+      "yes": "放弃",
+      "no": "再想想"
+    }
   },
   "ui": {
     "selectTitle": "选择一段旅程",

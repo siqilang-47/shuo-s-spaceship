@@ -12,6 +12,8 @@ export interface Progress {
   items: string[];
   /** 靠「放弃」过的关卡 id（只给调试面板看；通关、收藏和正常赢的完全一样） */
   gaveUp: string[];
+  /** 一共放弃过几次（第几次放弃有声音、按钮跳开，看 game.json 的 giveUp.times） */
+  giveUps: number;
 }
 
 const listeners = new Set<(p: Progress) => void>();
@@ -24,7 +26,7 @@ function save(): void {
 
 export function getProgress(): Progress {
   const p = progress();
-  return { cleared: [...p.cleared], items: [...p.items], gaveUp: [...p.gaveUp] };
+  return { cleared: [...p.cleared], items: [...p.items], gaveUp: [...p.gaveUp], giveUps: p.giveUps };
 }
 
 /**
@@ -44,7 +46,7 @@ export function completeLevel(levelId: string, item: string, gaveUp = false): vo
 
 /** 调试用：一次拿到全部（?debug=1 时游戏里按 U） */
 export function completeAll(levels: Array<{ id: string; reward: { item: string } }>): void {
-  getSave().game = { cleared: levels.map((l) => l.id), items: levels.map((l) => l.reward.item), gaveUp: [] };
+  getSave().game = { ...getSave().game, cleared: levels.map((l) => l.id), items: levels.map((l) => l.reward.item), gaveUp: [] };
   save();
 }
 
@@ -56,6 +58,14 @@ export function hasAll(items: string[]): boolean {
 /** 这些关是不是都通关了（levelIds = 全部关卡的英文 id） */
 export function hasCleared(levelIds: string[]): boolean {
   return levelIds.length > 0 && levelIds.every((id) => progress().cleared.includes(id));
+}
+
+/** 又放弃了一次：返回这是第几次（从 1 数） */
+export function countGiveUp(): number {
+  const p = progress();
+  p.giveUps += 1;
+  commitSave();
+  return p.giveUps;
 }
 
 export function onProgress(fn: (p: Progress) => void): () => void {

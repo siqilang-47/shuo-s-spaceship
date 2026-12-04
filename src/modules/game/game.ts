@@ -1,9 +1,9 @@
 import { assetUrl } from '../../content/loadContent';
-import { playEffect, type Effect } from '../../state/sound';
+import { playEffect } from '../../state/sound';
 import { TAG, readGameContent, type GameContent, type Level } from './content';
 import { GameInput, type GameKey } from './input';
 import { miniGameFor, type MiniGame } from './minigames';
-import { completeAll, completeLevel, getProgress, onProgress, type Progress } from './save';
+import { completeAll, completeLevel, countGiveUp, getProgress, onProgress, type Progress } from './save';
 import { Hourglass } from './hourglass';
 import { H, Painter, W, drawPlayer, drawStanding, gameImage, grayOutline, preloadImages } from './paint';
 import { ITEM_SPRITES, PALETTE as C, npcSprite, type Sprite } from './sprites';
@@ -80,6 +80,8 @@ export class ShuoGame {
   private cardRects: Array<{ x: number; y: number; w: number; h: number }> = [];
   /** 「放弃」生效后的沙漏倒计时（这期间所有操作都不响应） */
   private givingUp: { veil: HTMLElement; frame: number } | null = null;
+  /** 「确认要放弃吗？」开着（第 5 次放弃）：别的按键都不响应，Esc = 再想想 */
+  private asking: { cancel(): void } | null = null;
   /** 按 D 打开的调试面板 */
   private readonly debugEl = div('gm-debug');
   private readonly debugTextEl = div('gm-debug-text');
@@ -162,6 +164,10 @@ export class ShuoGame {
   private onKey(key: GameKey): void {
     // 沙漏倒计时期间：所有操作都不响应（不能跳过、不能退出）
     if (this.givingUp) return;
+    if (this.asking) {
+      if (key === 'escape') this.asking.cancel();
+      return;
+    }
     if (key === 'd') {
       this.debugEl.hidden = !this.debugEl.hidden;
       this.renderDebug();
@@ -276,6 +282,11 @@ export class ShuoGame {
         console.warn(`${TAG} 暂停小游戏时出错：`, err);
       }
       this.startGiveUp(level);
+    }, {
+      hold: () => game?.pause?.(),
+      release: () => {
+        if (!done) game?.resume?.();
+      },
     });
     if (giveUp) box.appendChild(giveUp.el);
     const panel: Panel = {
@@ -369,70 +380,106 @@ export class ShuoGame {
 
   /**
    * 做一个「放弃」按钮（game.json 的 giveUp 关掉时返回 null）。
-   * 有 steps 时一步一步拦着：第 n 次点后按钮换成 steps[n-1] 的字，有 sound 就放（放的时候按钮点不动），
-   * move 的那一步按钮往旁边跳开；点完所有 steps 再点一次才生效。resetSeconds 秒没再点就从头来。
-   * 没有 steps 时按老规则：needConfirm = 第一次点变成「确定放弃？」，3 秒内再点一次才生效。
+   * 点一下就放弃（needConfirm 时第一次点变成「确定放弃？」，3 秒内再点才生效）。
+   * 按「这是整个游戏第几次放弃」（存档 game.giveUps + 1）看 giveUp.times：
+   *   sound   → 放这段声音（不挡操作，沙漏照常倒数）
+   *   move    → 按钮先往旁边跳一下（约 0.3 秒）
+   *   confirm → 再弹一个确认框「确认要放弃吗？」：点「放弃」才出沙漏；点「再想想」接着玩（这次不算，下次放弃还是这一次）
+   * 现在的配置：第 1、2 次普通；第 3 次放 giveup-1；第 4 次普通；第 5 次跳一下 + 放 giveup-2 + 确认框；之后普通。
+   * hold / release：确认框开着时让小游戏暂停 / 接着玩。
    */
-  private giveUpButton(className: string, onConfirm: () => void): { el: HTMLButtonElement; dispose(): void } | null {
+  private giveUpButton(
+    className: string,
+    onConfirm: () => void,
+    hooks: { hold?(): void; release?(): void } = {},
+  ): { el: HTMLButtonElement; dispose(): void } | null {
     const cfg = this.content.giveUp;
     if (!cfg.enabled) return null;
-    const steps = cfg.steps.length ? cfg.steps : cfg.needConfirm ? [{ label: cfg.confirmLabel, sound: '', move: false }] : [];
-    const waitMs = cfg.steps.length ? cfg.resetSeconds * 1000 : 3000;
     const b = btn(`gm-btn ${className}`, cfg.label);
-    let clicks = 0;
+    let armed = false;
     let timer = 0;
-    let busy = false; // 正在放这一步的声音：点不动
-    let sound: Effect | null = null;
+    let going = false; // 已经点了、正在跳开 / 确认框开着：别再点
     const reset = () => {
-      clicks = 0;
-      busy = false;
+      armed = false;
+      going = false;
       window.clearTimeout(timer);
-      sound?.stop();
-      sound = null;
       b.textContent = cfg.label;
       b.classList.remove('is-armed', 'is-moved', 'is-busy');
     };
-    const waitThenReset = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(reset, waitMs);
+    const giveUp = () => {
+      const n = countGiveUp();
+      console.info(`[小游戏] 第 ${n} 次放弃`);
+      reset();
+      onConfirm();
     };
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (busy) return;
-      if (clicks >= steps.length) {
-        reset();
-        onConfirm();
+      if (going || this.givingUp) return;
+      if (cfg.needConfirm && !armed) {
+        armed = true;
+        b.textContent = cfg.confirmLabel;
+        b.classList.add('is-armed');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(reset, 3000);
         return;
       }
-      const step = steps[clicks];
-      clicks++;
-      b.textContent = step.label;
-      b.classList.add('is-armed');
-      if (step.move) {
-        b.classList.add('is-moved');
-        // 重新触发「跳开」的小动画
-        b.style.animation = 'none';
-        void b.offsetWidth;
-        b.style.animation = '';
-      }
       window.clearTimeout(timer);
-      if (step.sound) {
-        busy = true;
-        b.classList.add('is-busy');
-        const fx = playEffect(assetUrl(step.sound), { volume: 0.9 });
-        sound = fx;
-        void fx.done.then(() => {
-          if (sound !== fx) return; // 已经重来过了
-          sound = null;
-          busy = false;
+      const extra = cfg.times[getProgress().giveUps]; // 这是第 giveUps + 1 次
+      if (extra?.sound) playEffect(assetUrl(extra.sound), { volume: 0.9 }); // 不等它放完
+      if (!extra?.move && !extra?.confirm) {
+        giveUp();
+        return;
+      }
+      going = true;
+      if (extra.confirm) hooks.hold?.(); // 先停住小游戏，免得跳按钮 / 看确认框的时候输掉
+      if (extra.move) b.classList.add('is-moved', 'is-busy');
+      timer = window.setTimeout(
+        () => {
+          if (!extra.confirm) {
+            giveUp();
+            return;
+          }
           b.classList.remove('is-busy');
-          waitThenReset();
-        });
-      } else waitThenReset();
+          this.askGiveUp((yes) => {
+            if (yes) giveUp();
+            else {
+              reset();
+              hooks.release?.();
+            }
+          });
+        },
+        extra.move ? 380 : 0,
+      );
     });
     // 手机上手指按下时别让游戏把它当成点画面
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     return { el: b, dispose: reset };
+  }
+
+  /** 「确认要放弃吗？」确认框（像素风，盖在游戏画面上）。Esc = 再想想 */
+  private askGiveUp(done: (yes: boolean) => void): void {
+    const t = this.content.giveUp.confirmDialog;
+    const veil = div('gm-giveup-veil gm-giveup-ask');
+    const box = div('gm-popup gm-popup-ask');
+    const text = el('p', 'gm-popup-text', t.text);
+    const row = div('gm-dialog-options');
+    const yes = btn('gm-btn gm-btn-yes', t.yes);
+    const no = btn('gm-btn', t.no);
+    row.append(yes, no);
+    box.append(text, row);
+    veil.appendChild(box);
+    for (const type of ['pointerdown', 'click'] as const) veil.addEventListener(type, (e) => e.stopPropagation());
+    this.el.appendChild(veil);
+    no.focus({ preventScroll: true });
+    const finish = (answer: boolean) => {
+      if (!this.asking) return;
+      this.asking = null;
+      veil.remove();
+      done(answer);
+    };
+    this.asking = { cancel: () => finish(false) };
+    yes.addEventListener('click', () => finish(true));
+    no.addEventListener('click', () => finish(false));
   }
 
   /** 放弃生效：画面变暗、正中一个像素沙漏，倒数 seconds 秒（不能跳过），然后和赢了一样发收藏 */
@@ -482,6 +529,7 @@ export class ShuoGame {
       const how = !pr.cleared.includes(l.id) ? '未通关' : pr.gaveUp.includes(l.id) ? '通关（放弃）' : '通关';
       lines.push(`第 ${i + 1} 关 ${l.character}：${how}`);
     });
+    lines.push('', `一共放弃过：${getProgress().giveUps} 次（下一次是第 ${getProgress().giveUps + 1} 次）`);
     const textOut = lines.join('\n');
     if (textOut !== this.debugText) {
       this.debugText = textOut;
@@ -570,7 +618,6 @@ export class ShuoGame {
       this.text(`第 ${i + 1} 关`, x + cw / 2, y + 9, 6, C.gray, 'center');
       if (!drawStanding(this.p, lv.npcImage, x + cw / 2, y + 47, 32)) this.sprite(npcSprite(i), x + cw / 2 - 5, y + 28, 1);
       this.text(lv.character, x + cw / 2, y + 53, 7, C.white, 'center', 700);
-      this.text(lv.npc, x + cw / 2, y + 61, 5, C.gray, 'center');
       // 通关：右上角绿色小方块打勾
       if (this.progress.cleared.includes(lv.id)) {
         this.rect(x + cw - 12, y + 2, 10, 10, C.green);
@@ -601,7 +648,6 @@ export class ShuoGame {
         const spr = ITEM_SPRITES[it.item];
         if (spr) this.sprite(spr, x + 7, y + 7, 2, got ? undefined : C.dim);
       }
-      this.text(it.label, x + sw / 2, y + sw + 8, 6, got ? C.white : C.dimText, 'center');
     });
 
     this.text(ui.selectHint, W / 2, 173, 6, C.gray, 'center');

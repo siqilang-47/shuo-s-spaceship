@@ -59,11 +59,12 @@ export const CONTENT_FILES = {
             seconds: 'number',
             label: 'text',
             confirmLabel: 'text',
-            needConfirm: 'boolean', // true = 要点两次（3 秒内）才生效
+            needConfirm: 'boolean', // true = 要点两次（3 秒内）才生效；false = 点一下就放弃
             'hourglass?': 'text', // 沙漏图片路径；文件不在就用代码画的（所以不检查文件在不在）
-            // 一步一步拦着玩家放弃：第 n 次点后按钮变成第 n 行的 label；sound 放一段声音（放的时候点不动）；move 按钮跳开
-            'steps?': { list: { fields: { label: 'text', 'sound?': 'optionalAsset', 'move?': 'boolean' } } },
-            'resetSeconds?': 'number', // 多少秒没再点就从头来
+            // 第 n 行 = 整个游戏第 n 次放弃时：sound 放一段声音（沙漏照常倒数）、move 按钮先跳一下、confirm 再弹确认框；{} = 普通放弃
+            'times?': { list: { fields: { 'sound?': 'optionalAsset', 'move?': 'boolean', 'confirm?': 'boolean' } } },
+            // confirm 那一次的确认框：text 问句、yes「放弃」（点了出沙漏）、no「再想想」（接着玩，这次不算）
+            'confirmDialog?': { fields: { text: 'text', yes: 'text', no: 'text' } },
           },
         },
         // 界面上的固定文字（按钮、提示）；{reward} 会换成奖励的名字
@@ -446,11 +447,12 @@ export const CONTENT_FILES = {
             calling: 'text', // 点了电话、正在听
             noAudio: 'text', // phoneAudio 还没放进来时的提示
             'danmaku?': 'text', // 满屏弹幕的字（默认「接电话」）
+            'tryOther?': 'text', // 剧情走完、另一条线还没走过时弹的提示（空 = 不提示）
+            'tryOtherSeconds?': 'number', // 这句提示停几秒
           },
         },
         letter: { fields: { title: 'text', text: 'text', button: 'text' } }, // 解法 1 打开电脑弹出的信
-        // 解法 1 的像素过场：video 填了 mp4 / gif 就放它，空着用代码画；captions 依次是五个角色出场时的字
-        cutscene: { fields: { video: 'optionalAsset', intro: 'text', captions: { list: 'text' }, outro: 'text' } },
+        cutscene: { fields: { video: 'optionalAsset' } }, // 解法 1 的过场视频；空着放代码画的像素过场（整段没有字）
         phoneAudio: 'optionalAsset', // 解法 2：点红色电话放的音频（《声入人心》自我介绍）
         // 电话音频的字幕：start / end = 音频里第几秒
         'phoneCaptions?': { list: { fields: { start: 'number', 'end?': 'number', text: 'text' } } },

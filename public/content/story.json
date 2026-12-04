@@ -51,6 +51,8 @@
     ],
     "solution2Final": "接电话！！！",
     "danmaku": "接电话",
+    "tryOther": "点击右上角重新开始按钮，试试另一个剧情吧",
+    "tryOtherSeconds": 7,
     "calling": "通话中……",
     "noAudio": "（电话那头还没有声音：phoneAudio 还没放进来）"
   },
@@ -60,16 +62,7 @@
     "button": "继续"
   },
   "cutscene": {
-    "video": "",
-    "intro": "小蛙失控了！",
-    "captions": [
-      "1900：帽子罩住它！",
-      "微岚：钢笔画下封印。",
-      "小六：听我这一段！",
-      "程勃：看箭——网！",
-      "马特：积木，搭笼子。"
-    ],
-    "outro": "抓到了！小蛙冷静下来了。"
+    "video": ""
   },
   "phoneAudio": "assets/audio/phone.mp3",
   "phoneCaptions": [
