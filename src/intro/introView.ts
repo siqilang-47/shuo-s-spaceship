@@ -32,6 +32,8 @@ export class IntroView {
   private rafId = 0;
   private lastT = 0;
   private stars: Array<{ el: HTMLElement; x: number; y: number }> = [];
+  private continueBtn: HTMLButtonElement | null = null;
+  private onContinue: (() => void) | null = null;
 
   constructor() {
     this.applyStyleConstants();
@@ -79,17 +81,49 @@ export class IntroView {
     );
   }
 
-  onActivate(handler: () => void): void {
-    const fire = () => {
+  /** 点开场任意位置（或回车 / 空格）上船；skip = 点的是「继续旅程 →」（跳过推进圆窗动画） */
+  onActivate(handler: (skip: boolean) => void): void {
+    let done = false;
+    const fire = (skip: boolean) => {
+      if (done) return;
+      done = true;
       window.removeEventListener('keydown', onKey);
-      this.root.removeEventListener('click', fire);
-      handler();
+      this.root.removeEventListener('click', onClick);
+      handler(skip);
     };
+    const onClick = () => fire(false);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') fire();
+      if (e.key === 'Enter' || e.key === ' ') fire(document.activeElement === this.continueBtn);
     };
-    this.root.addEventListener('click', fire);
+    this.onContinue = () => fire(true);
+    this.root.addEventListener('click', onClick);
     window.addEventListener('keydown', onKey);
+  }
+
+  /** 老玩家：右下角显示「继续旅程 →」，点了跳过开场动画直接上船（第一次来 / 刚重新开始的人不调用） */
+  showContinue(label: string): void {
+    if (this.continueBtn || this.root.style.pointerEvents === 'none') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'intro-continue';
+    btn.textContent = label;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onContinue?.();
+    });
+    this.root.appendChild(btn);
+    this.continueBtn = btn;
+    window.setTimeout(() => btn.classList.add('on'), 1200); // 等标题浮上来以后再慢慢出现
+  }
+
+  /** 跳过开场：不推进圆窗，开场页直接淡出 */
+  playSkip(): Promise<void> {
+    this.parallaxOn = false;
+    this.root.style.pointerEvents = 'none';
+    this.continueBtn?.classList.remove('on');
+    return new Promise((resolve) => {
+      gsap.to(this.root, { opacity: 0, duration: 0.35, ease: 'power1.out', onComplete: resolve });
+    });
   }
 
   /**
@@ -99,6 +133,7 @@ export class IntroView {
   playEnter(): Promise<void> {
     this.parallaxOn = false;
     this.root.style.pointerEvents = 'none';
+    this.continueBtn?.classList.remove('on'); // 「继续旅程」跟着文字一起淡出
 
     if (this.reduced) {
       return new Promise((resolve) => {

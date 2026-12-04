@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
 import { setHidden } from '../../scene/interaction';
+import { commitSave, getSave } from '../../state/save';
 import { findPart } from '../../scene/models';
 import type { PlacedObject } from '../../scene/shipRoom';
 import { addDebugButton } from '../../ui/debugPanel';
@@ -20,7 +21,7 @@ import './cat.css';
  *                      绕铰链慢慢打开约 100° + 开门声 → 柜子里亮起暖光（safe3d.ts）。
  *                      点柜子里的证书 certificate → 全屏放大（可缩放），关掉回到保险柜前。
  *                      输错：密码盘抖、闪红灯、错误音，清空重来；连续错 3 次下面出现小提示（safe.json 的 hint）。
- *                      打开过一次就记住（localStorage shuo.safe.opened，刷新还在），以后点保险柜直接开门；?reset=1 清除。
+ *                      打开过一次就记住（全站存档 safe.opened，刷新还在），以后点保险柜直接开门；「重新开始」清除。
  *                      黑化剧情进行中保险柜不响应。调试面板（?debug=1）「保险柜」组有「重置保险柜」。
  * 文字、密码、证书图、音效路径都在 public/content/safe.json。
  */
@@ -33,19 +34,6 @@ interface SafeContent {
 }
 
 const TAG = '[黑猫角]';
-/** 保险柜打开过（存在浏览器里；state/index.ts 的 KEEP 里有它，刷新不清） */
-const OPENED_KEY = 'shuo.safe.opened';
-
-// 网址带 ?reset=1 时：保险柜关回去（顺便清掉以前版本留下的 shuo.cat.*）
-if (new URLSearchParams(location.search).get('reset') === '1') {
-  try {
-    for (const key of Object.keys(localStorage)) if (key === OPENED_KEY || key.startsWith('shuo.cat.')) localStorage.removeItem(key);
-    console.info(`${TAG} 网址带了 ?reset=1，保险柜已经关回去了`);
-  } catch {
-    // 浏览器不让用存储，没什么可清的
-  }
-}
-
 let kitty: Kitty | null = null;
 let door: SafeDoor | null = null;
 let session: SafeSession | null = null;
@@ -58,21 +46,14 @@ function content(): SafeContent {
   }
 }
 
+/** 保险柜打开过（全站存档 src/state/save.ts 的 safe.opened，刷新还在；「重新开始」清掉） */
 function isOpened(): boolean {
-  try {
-    return localStorage.getItem(OPENED_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return getSave().safe.opened;
 }
 
 function rememberOpened(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(OPENED_KEY, '1');
-    else localStorage.removeItem(OPENED_KEY);
-  } catch {
-    // 存不了也没关系，这次打开有效
-  }
+  getSave().safe.opened = on;
+  commitSave();
 }
 
 function certificateUrl(): string | null {

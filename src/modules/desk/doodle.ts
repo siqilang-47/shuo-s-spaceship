@@ -6,7 +6,7 @@ import { StrokeRenderer, type Stroke } from './pencil';
  * - 画布的“内部大小”就是大图原图的像素大小，屏幕上再按图片显示的大小缩放，
  *   所以无论窗口怎么缩放，画的内容都和台历图严丝合缝地对齐。
  * - 贴纸的位置、大小按“占图片的百分比”记，同样跟着图片一起缩放。
- * - 画的每一笔、每个贴纸都自动存进浏览器（localStorage），刷新、关掉再打开都还在。
+ * - 画的每一笔、每个贴纸都自动存进浏览器（全站存档 src/state/save.ts 的 desk.doodle），刷新、关掉再打开都还在。
  * - 「保存成图片」：台历 + 涂鸦 + 贴纸合成一张 PNG 下载。
  */
 export interface DoodleOptions {
@@ -16,8 +16,8 @@ export interface DoodleOptions {
   colors: Array<{ name: string; color: string }>;
   /** 贴纸：path 是 desk.json 里写的路径（存档用），url 是网页地址 */
   stickers: Array<{ path: string; url: string }>;
-  /** 存档用的名字（localStorage 的 key） */
-  storageKey: string;
+  /** 存档：读出上次的数据 / 写进去（返回 false = 没存进去）。由书桌模块接到全站存档 src/state/save.ts */
+  store: { load(): unknown; save(data: unknown): boolean };
   /** 下载的图片文件名 */
   fileName: string;
   title: string;
@@ -483,25 +483,18 @@ export class DoodleBoard {
     window.clearTimeout(this.saveTimer);
     if (!this.ready) return;
     const data: Saved = { v: 1, width: this.canvas.width, ...this.state };
-    try {
-      if (data.strokes.length === 0 && data.stickers.length === 0) localStorage.removeItem(this.opt.storageKey);
-      else localStorage.setItem(this.opt.storageKey, JSON.stringify(data));
-    } catch (err) {
-      console.warn(`${TAG} 自动保存失败（浏览器存储空间可能满了）：`, err);
+    const empty = data.strokes.length === 0 && data.stickers.length === 0;
+    if (!this.opt.store.save(empty ? null : data)) {
+      console.warn(`${TAG} 自动保存失败（浏览器存储空间可能满了）`);
       this.showToast('自动保存失败，可以先「保存成图片」');
     }
   }
 
   private load(): void {
-    let raw: string | null = null;
-    try {
-      raw = localStorage.getItem(this.opt.storageKey);
-    } catch {
-      return;
-    }
+    const raw = this.opt.store.load();
     if (!raw) return;
     try {
-      const data = JSON.parse(raw) as Saved;
+      const data = raw as Saved;
       if (data.v !== 1 || !Array.isArray(data.strokes) || !Array.isArray(data.stickers)) throw new Error('格式不对');
       // 换过不同大小的大图：旧笔画按比例缩放，位置还对得上
       const k = data.width ? this.canvas.width / data.width : 1;

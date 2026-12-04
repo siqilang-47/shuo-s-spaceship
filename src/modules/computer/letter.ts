@@ -1,5 +1,6 @@
 import './letter.css';
 import { assetUrl, getContent } from '../../content/loadContent';
+import { commitSave, getSave } from '../../state/save';
 
 /**
  * 结局信（PRD 4.3.2「结局信」）：撕完信封以后铺满屏幕的一张信纸。
@@ -23,11 +24,10 @@ import { assetUrl, getContent } from '../../content/loadContent';
  *   finale       每个角色的字体各写一个 text（「生日快乐」），同时出现在信纸空白处，大小角度各不相同
  * 点一下屏幕直接跳到全部写完。系统开了“减少动态效果”时直接显示写完的样子。
  *
- * 玩家祝福存在 localStorage 的 shuo.letter.wish，下次打开还在、可以改。
+ * 玩家祝福存在全站存档（src/state/save.ts 的 letter.wish），下次打开还在、可以改；「重新开始」会清掉。
  */
 
 const TAG = '[结局信]';
-const WISH_KEY = 'shuo.letter.wish';
 /** lines 里 font 写这个 = 每个角色的字体各写一遍（结尾的「生日快乐」） */
 const ALL_FONTS = '全部';
 /** 字体没加载上时用的系统楷体 */
@@ -490,30 +490,14 @@ function layoutExtras(b: Built, c: LetterContent): void {
 
 // ------------------------------------------------------------ 铺满屏幕的信
 
-// 网址带 ?reset=1：玩家写的祝福也清掉（平时刷新会留着）
-if (new URLSearchParams(location.search).get('reset') === '1') {
-  try {
-    localStorage.removeItem(WISH_KEY);
-  } catch {
-    // 浏览器不让用存储
-  }
-}
-
+// 玩家写的祝福存在全站存档 src/state/save.ts 的 letter.wish（刷新还在；「重新开始」清掉）
 function readWish(): string {
-  try {
-    return localStorage.getItem(WISH_KEY) ?? '';
-  } catch {
-    return '';
-  }
+  return getSave().letter.wish;
 }
 
 function saveWish(text: string): void {
-  try {
-    if (text) localStorage.setItem(WISH_KEY, text);
-    else localStorage.removeItem(WISH_KEY);
-  } catch {
-    console.warn(`${TAG} 浏览器不让存东西，祝福这次能看到，下次打开就没有了`);
-  }
+  getSave().letter.wish = text;
+  if (!commitSave()) console.warn(`${TAG} 浏览器不让存东西，祝福这次能看到，下次打开就没有了`);
 }
 
 export class LetterView {
@@ -537,6 +521,11 @@ export class LetterView {
   private writingWish = 0;
 
   constructor(private readonly c: LetterContent, private readonly onClose: () => void) {
+    // 记下「结局信看过了」（全站存档 letter.seen）
+    if (!getSave().letter.seen) {
+      getSave().letter.seen = true;
+      commitSave();
+    }
     this.el = document.createElement('div');
     this.el.className = 'lt-overlay';
     this.el.setAttribute('role', 'dialog');

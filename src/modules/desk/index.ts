@@ -1,3 +1,4 @@
+import { canSave, commitSave, getSave } from '../../state/save';
 import { assetUrl, getContent } from '../../content/loadContent';
 import type { FocusModule, ModuleContext } from '../types';
 import { DoodleBoard } from './doodle';
@@ -22,24 +23,12 @@ interface DeskContent {
 }
 
 const TAG = '[书桌]';
-/** 台历涂鸦存档在浏览器里的名字（key 前缀 shuo.） */
-const DOODLE_KEY = 'shuo.desk.calendarDoodle';
 /** 没写铅笔颜色时用这三支 */
 const DEFAULT_COLORS = [
   { name: '黑', color: '#2B2A33' },
   { name: '红', color: '#D8343F' },
   { name: '蓝', color: '#2F6FD6' },
 ];
-
-// 网址带 ?reset=1 时清掉书桌的存档（台历涂鸦）
-if (new URLSearchParams(location.search).get('reset') === '1') {
-  try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith('shuo.desk.')) localStorage.removeItem(key);
-    console.info(`${TAG} 网址带了 ?reset=1，已清掉台历涂鸦的存档`);
-  } catch {
-    // 浏览器不让用存储（比如无痕模式限制），没什么可清的
-  }
-}
 
 let viewer: PageViewer | null = null;
 let board: DoodleBoard | null = null;
@@ -94,7 +83,14 @@ function openCalendar(ctx: ModuleContext): void {
     imageUrl: assetUrl(path),
     colors: colors.length ? colors : DEFAULT_COLORS,
     stickers: stickers.map((p) => ({ path: p, url: assetUrl(p) })),
-    storageKey: DOODLE_KEY,
+    // 涂鸦存在全站存档 src/state/save.ts 的 desk.doodle（刷新还在；「重新开始」清掉）
+    store: {
+      load: () => getSave().desk.doodle,
+      save: (data) => {
+        getSave().desk.doodle = data;
+        return commitSave() || !canSave();
+      },
+    },
     fileName: '修树台历涂鸦.png',
     title: ctx.objectName,
   });

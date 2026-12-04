@@ -241,3 +241,40 @@
     opacity: calc(var(--twinkle-max) * 0.5);
   }
 }
+
+/* 老玩家：右下角「继续旅程 →」（跳过开场动画） */
+.intro-continue {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 3;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 241, 214, 0.38);
+  border-radius: 999px;
+  background: rgba(11, 26, 63, 0.4);
+  color: var(--cream);
+  font-family: 'LXGW WenKai Intro', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.8s ease, transform 0.8s ease, background 0.2s, border-color 0.2s;
+}
+.intro-continue.on {
+  opacity: 0.85;
+  transform: none;
+}
+.intro-continue:hover,
+.intro-continue:focus-visible {
+  opacity: 1;
+  background: rgba(255, 241, 214, 0.16);
+  border-color: rgba(255, 241, 214, 0.7);
+}
+.intro-continue:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: 3px;
+}

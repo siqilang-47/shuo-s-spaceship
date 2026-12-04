@@ -28,7 +28,7 @@ import { alarm, black, caption, shout, tip } from './ui';
  *                     → 音频放完画面黑 1.5 秒，淡回来一切恢复
  *   做完以后 story.done，之后放歌不再触发；红色电话可以点了重听（story.json 的 allowReplay）。
  *
- * 一次性 + 刷新：进度存 localStorage 的 shuo.story（刷新后接着算），?reset=1 清掉；
+ * 一次性 + 刷新：进度存在全站存档 src/state/save.ts 的 story（刷新后接着算），「重新开始」按钮或，?reset=1 清掉；
  * 剧情进行中刷新，回到警告阶段重新走一遍同一个解法。
  * 调试：?debug=1 时按 K 把计数跳到 11（再放一首就触发）；右下角调试面板也有按钮。
  * 舷窗彩蛋等别的模块：isStoryActive() / onStoryActiveChange() 判断剧情是不是正在进行（进行中不响应）。

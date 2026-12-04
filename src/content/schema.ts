@@ -407,6 +407,31 @@ export const CONTENT_FILES = {
       },
     },
   },
+  save: {
+    label: '存档（右上角「重新开始」按钮、开场「继续旅程」）',
+    rule: {
+      fields: {
+        resetButton: {
+          fields: {
+            enabled: 'boolean', // false = 不显示「重新开始」按钮
+            tooltip: 'text', // 鼠标悬停时显示的字
+            title: 'text', // 确认框第一行（大字）
+            message: 'text', // 确认框说明
+            wishNote: 'text', // 玩家写过结局信祝福时多出来的一行小字
+            cancel: 'text', // 「再想想」
+            confirm: 'text', // 「重新开始」
+            'storyBusy?': 'text', // 黑化剧情进行中按钮变灰时，悬停显示的字
+          },
+        },
+        continueJourney: {
+          fields: {
+            enabled: 'boolean', // false = 老玩家开场也不显示「继续旅程」
+            label: 'text', // 开场右下角的字
+          },
+        },
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;

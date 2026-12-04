@@ -1,4 +1,5 @@
 import { getAudioContext } from '../audio';
+import { commitSave, getSave } from './save';
 
 /**
  * 全站声音管家：网站里所有会出声的东西都通过它来放。
@@ -32,7 +33,6 @@ const DUCK_FADE = 0.25;
 const BGM_FADE_IN = 2;
 const BGM_FADE_OUT = 0.8;
 const BGM_RETURN_DELAY = 1.2;
-const MUTE_KEY = 'shuo.sound.muted';
 const TAG = '[声音]';
 
 interface Track {
@@ -352,14 +352,18 @@ export function isMuted(): boolean {
 /** 静音 / 取消静音（所有声音一起），状态存在浏览器里 */
 export function setMuted(on: boolean): void {
   muted = on;
-  try {
-    localStorage.setItem(MUTE_KEY, on ? '1' : '0');
-  } catch {
-    // 浏览器不让存（无痕模式等），这次有效就行
-  }
+  getSave().sound.muted = on; // 全站存档（「重新开始」不清它，那是这台设备的设置）
+  commitSave();
   for (const t of tracks.values()) apply(t);
   for (const el of effects) el.muted = on;
   for (const fn of muteListeners) fn(on);
+}
+
+/** 「重新开始」用：所有音乐（含背景音乐）在 seconds 秒内淡到无声，短音效直接静音。不改静音开关、不存档 */
+export function fadeOutAll(seconds = 0.9): void {
+  window.clearTimeout(bgmTimer);
+  for (const t of tracks.values()) fadeTrack(t, 0, seconds);
+  for (const el of effects) el.muted = true;
 }
 
 export function onMuteChange(fn: (muted: boolean) => void): () => void {
@@ -368,11 +372,7 @@ export function onMuteChange(fn: (muted: boolean) => void): () => void {
 }
 
 function readMuted(): boolean {
-  try {
-    return localStorage.getItem(MUTE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return getSave().sound.muted;
 }
 
 // ------------------------------------------------------------ 内部：音量

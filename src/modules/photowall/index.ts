@@ -30,7 +30,7 @@ import './photowall.css';
  *               按着相框时暂停转视角；拖动不算点击
  *   绳子        星星月亮一直轻轻摆；点亮越多越亮，全亮时星星微微发光（不能点）
  *   小字        照片墙右下角「已点亮 x / 总数」（photos.json 的 counter.enabled 可以关掉）
- * 点亮和顺序存在浏览器里（shuo.photowall.state，刷新还在），网址加 ?reset=1 恢复初始样子。
+ * 点亮和顺序存在浏览器里（全站存档 src/state/save.ts 的 photowall，刷新还在），「重新开始」按钮或网址加 ?reset=1 恢复初始样子。
  * 加照片 / 改场次信息：见 CLAUDE.md「照片墙」一节。
  */
 

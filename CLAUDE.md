@@ -11,7 +11,7 @@
 - three.js（3D 场景、LoadingManager、Raycaster）
 - GSAP（相机补间、界面动画）
 - 后续模块按 PRD：Howler.js（音频）、MediaPipe tasks-vision（手势）、Canvas 2D（小游戏）
-- 纯前端，无后端；存档用 localStorage，key 前缀 `shuo.`
+- 纯前端，无后端；存档统一在 `src/state/save.ts`（localStorage 的一个键 `shuo.save`，见下面「存档」）
 
 ## 目录约定
 ```
@@ -22,7 +22,7 @@ src/
   scene/             three.js：舞台、星空、视差、加载管理器、飞船场景
   modules/           交互模块，每个一个文件夹：
                      desk computer game fireworks recordshop cat photowall bar
-  state/             localStorage 存档、声音管家 sound.ts
+  state/             全站存档 save.ts、声音管家 sound.ts
   ui/                界面层（开场、进度条、按钮、聚焦态遮罩等）
 public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
@@ -46,6 +46,17 @@ docs/style/          概念图（参考用）
 - **所有声音都走声音管家 `src/state/sound.ts`**（背景音乐、唱片/视频这类音乐、短音效、静音开关），不要自己 `new Audio()` 直接播。
 - **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
 
+## 存档（`src/state/save.ts`）+「重新开始」按钮
+- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`desk.doodle`（台历涂鸦）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
+- 用法：`getSave().xxx` 读 / 改，改完马上 `commitSave()`；页面关闭、切到后台时 save.ts 自己再存一次。`main.ts` 第一个 import 它（先读存档再初始化模块）。
+- **以后加功能要存档：一律加到 `save.ts`**——在 `SaveData` 加字段、`defaults()` 写默认值、`normalize()` 加一行读取（类型不对就用默认值），再在 `src/ui/saveViewer.ts` 的 `lines()` 加一行中文显示。**不要自己 `localStorage.setItem`**，这样「重新开始」按钮会自动一起清掉。
+- 版本号 `SAVE_VERSION`：加字段不用改；旧存档缺的字段自动补默认值，认不出的字段原样保留。**绝不因为版本变了就清空存档**；字段意思变了才 +1 并在 `migrate()` 里转换。旧版本分散的键（`shuo.game.progress`、`shuo.story`…）第一次打开会自动搬进来。存档 JSON 坏了：备份到 `shuo.save.broken`，从头开始。
+- localStorage 用不了（无痕、App 内置浏览器）：照常能玩，只是不存，`commitSave()` 返回 false，不报错。
+- **「重新开始」按钮**（`src/ui/resetButton.ts` + `.css`）：右上角小喇叭左边的弯箭头，悬停显示「重新开始」；手机 44×44。点了弹网站风格确认框（写过祝福多一行小字）→「重新开始」= `resetSave()`（清空所有进度，**只保留静音开关**）→ 淡出到黑 → 刷新回开场。黑化剧情进行中（`isStoryActive()`）变灰不可点。文字 / 开关在 `public/content/save.json` 的 `resetButton`。
+- **老玩家「继续旅程 →」**：存档里 `visited` 为真时开场右下角出现，点了跳过推进圆窗动画（`introView.ts` 的 `showContinue / playSkip`）；第一次来、刚重新开始的人不显示。文字 / 开关在 `save.json` 的 `continueJourney`。
+- `?reset=1`（调试用）：清空全部存档（包括静音），然后用 `history.replaceState` 马上把它从地址栏去掉（不刷新），避免链接被收藏 / 转发后每次都清。`?debug=1` 不影响存档。
+- 调试：`?debug=1` 右下角面板「存档」组的「查看存档」用中文列出当前存了什么。
+
 ## 像素小游戏的「放弃」功能（所有关卡都要有，包括以后做的第 4、5 关）
 - 小游戏进行中右上角有像素风「放弃」按钮（手机上至少 44×44 像素，不和右下角操作键重叠）；失败弹窗里「再来一次 / 退出」旁边也有。
 - 防误触：第一次点变成「确定放弃？」，3 秒内再点才生效，否则变回原样。
@@ -58,7 +69,7 @@ docs/style/          概念图（参考用）
 - 流程：电脑窗口里播撕信封像素动画（`src/modules/computer/envelope.ts`）→ 铺满屏幕的信纸（`src/modules/computer/letter.ts` + `letter.css`）一行一行手写出来 → 最后每个角色的字体各写一个「生日快乐」散在空白处。点一下屏幕跳到写完。
 - **改信的文字**：`public/content/letter.json` 的 `lines`，每行 `role`（只给代码看，不显示）/ `font`（字体表的 name；结尾「生日快乐」填 `全部`）/ `text` / `style`（title normal normal-fast ancient rush angry strike finale）/ `speed`（每字毫秒）。`pause` = 每行写完停多久。
 - **改完文字或换字体后必须运行 `npm run fonts:letter`**（用 fonttools 的 pyftsubset 按信里用到的字裁剪，每个字体几十 KB；需要 `pip install fonttools brotli`）。原始字体在 `_fonts/`（不进仓库，没有会按 `source` 自动下载）。字体许可证在 `public/assets/fonts/licenses/`，只用 OFL 免费可商用字体。
-- 信纸下面的输入框（`wish`）：玩家祝福用霞鹜文楷（`common: true`，收 GB2312 常用字，约 1.6 MB，打开输入框才加载，失败用系统楷体），存 localStorage `shuo.letter.wish`。
+- 信纸下面的输入框（`wish`）：玩家祝福用霞鹜文楷（`common: true`，收 GB2312 常用字，约 1.6 MB，打开输入框才加载，失败用系统楷体），存在全站存档的 `letter.wish`（打开过信记 `letter.seen`）。
 - 「保存到相册」：在屏幕外按 540 宽排一张写完的信，画成 1080 宽竖版 PNG。手机（`pointer: coarse`）走系统分享面板，不支持就显示图片 + 「长按图片保存」；电脑直接下载。图片在信写完时就预先画好（iPhone 要求点击后马上分享）。
 - 调试：`?debug=1` 进小游戏按 D，有「一键点亮 5 个收藏」和「重播信件」（发 `shuo:letter-replay` 消息，桌面从撕信封开始再放一遍）。
 - 旧的 `npm run fonts`（`scripts/subset-fonts.mjs`）只管开场页的字，和结局信无关。
@@ -69,7 +80,7 @@ docs/style/          概念图（参考用）
   - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。
   - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → 全屏「接电话！！！」→ 红色电话（右墙物件 `redphone`）发光、抖、响铃，只有它能点 → 播 `phoneAudio`（只放声音；空着显示 `noAudio` 文案）→ 黑屏 1.5 秒后一切恢复。`allowReplay` = 结束后电话还能点了重听；否则电话藏起来。
 - 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
-- 一次性：存档 `shuo.story`（`count / phase / solution`），刷新不清（和 `shuo.sound.muted`、`shuo.letter.wish` 一起在 `src/state/index.ts` 的 KEEP 里）；剧情进行到一半刷新会从警报重新开始。`?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
+- 一次性：存在全站存档的 `story`（`count / phase / solution`；红色等级、裂纹由 count 算出来，不单独存），刷新不清；剧情进行到一半刷新会从警报重新开始。「重新开始」按钮或 `?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
 - 可点物件现在一共 12 个（多了红色电话）；左墙舷窗是隐藏彩蛋，不算在内。
@@ -95,7 +106,7 @@ docs/style/          概念图（参考用）
 - **配方 / 文案全在 `public/content/drinks.json`**：`options` 三排东西（name / color / shape 代码画成什么样 / image 替换图）；`recipes` 有序数组，**从上到下第一个命中的就是结果**，每条 `id`（存档用，别改）/ `name` / `base` / `mixer` / `fruit`（写选项名、几选一 `["可乐", "牛奶"]`、`"任意"`，或 `{"not": [...]}` = 除了这些都行）/ `image` / `color` / `description` / `hidden`；`ui` 界面文字；`shake`（seconds / sound / volume）；`locked` 问号卡图。
 - 图片：酒的图是 `assets/drinks/<id>.webp`（12/4 已放正式图：收件箱里透明底 3:4 竖版 png，转成高 800 的 webp；「xx 2.png」的 2 只是和角色图区分），`locked.png`、`plain.png` 放进去就自动用，没有就代码画（酒的颜色用配方的 `color`，杯沿水果按配方的水果）。架子上的东西放 `assets/drinks/items/<中文名>.png`。声音 `shake.mp3`（摇酒）/ `pour.mp3`（倒）/ `plop.mp3`（水果）在就放文件，不在就代码合成（走 `sound.ts` 的 `playSynth`）。
 - **改完配方运行 `npm run test:drinks`**：216 种组合全跑一遍，列出每款酒几种组合和概率、「普通的一杯」几种（用户要求每种组合都对应一个角色，有「普通的一杯」测试就报错）、调不出来的酒及原因（只报告，不改配方），外加 4 组指定验证。试别的配方文件：`npm run test:drinks -- 路径.json`。
-- 存档 `shuo.bar.unlocked`（解锁过的 id 列表），在 `src/state/index.ts` 的 KEEP 里，刷新还在；`?reset=1` 清空。调试：`?debug=1` 右下角面板「吧台调酒」组有「解锁全部酒」「清空酒单」。
+- 存档：全站存档的 `bar.unlocked`（解锁过的 id 列表），刷新还在；「重新开始」或 `?reset=1` 清空。调试：`?debug=1` 右下角面板「吧台调酒」组有「解锁全部酒」「清空酒单」。
 - 面板打开时 Esc 先关上面的收藏卡 / 菜单，再按一次才退出吧台。手机（宽 ≤ 640）架子在上、杯子在下（杯子左、按钮右），不用滚动；架子上的东西 `touch-action: none`，拖的时候页面不会跟着滚。
 
 ## 保险柜（PRD 4.6，`src/modules/cat`）
@@ -103,7 +114,7 @@ docs/style/          概念图（参考用）
 - 输对（`safe.json` 的 `code`，默认 1211）：指示灯亮绿 +「叮咚」→ 把手 `handle` 转一圈 → 柜门 `door` 绕铰链慢慢开约 100° + 开门声 → 柜内一盏小暖光亮起（`safe3d.ts`，`OPEN_DEG / OPEN_TIME / INNER_LIGHT`）。点柜内的 `certificate` → 全屏证书大图（滚轮 / 双指 / 双击 / 右下角 + − 缩放，放大后可拖；× / 空白处 / Esc 关闭，回到保险柜前）。
 - 输错：密码盘左右抖 + 指示灯闪红 +「嘟嘟」，清空重来；门上的 3D 小密码盘 `keypad` 也闪红。连续错 `hintAfter`（默认 3）次，下面出现 `hint`（默认「提示：一个特别的日子」）。
 - 部件名按正式模型：`door`（轴心在铰链边）、`handle`、`keypad`、`certificate`。模型里有 `door` 就全用模型的部件，没有就代码拼同名占位。模型门的开向不对时改 `safe3d.ts` 的 `DIR`（1 / −1）。
-- 打开过就记 `shuo.safe.opened`（在 `src/state/index.ts` 的 KEEP 里，刷新还在），以后点保险柜直接开门；`?reset=1` 清除。黑化剧情进行中（`isStoryActive()`）保险柜不能点（`setHidden('safe')`），正推近着会自动退出。调试面板「保险柜」组：「重置保险柜」。
+- 打开过就记在全站存档的 `safe.opened`（刷新还在），以后点保险柜直接开门；「重新开始」或 `?reset=1` 清除。黑化剧情进行中（`isStoryActive()`）保险柜不能点（`setHidden('safe')`），正推近着会自动退出。调试面板「保险柜」组：「重置保险柜」。
 - 文案 / 密码 / 证书 / 音效在 `public/content/safe.json`（`sounds` 的 click / ok / wrong / open / purr，空着用代码合成）。证书图 `public/assets/safe/certificate.jpg`（≤ 500 KB）。
 
 ## 照片墙（PRD 4.6，`src/modules/photowall`）
@@ -113,7 +124,7 @@ docs/style/          概念图（参考用）
   - 点相框：点亮 / 取消（**只有相框**慢慢亮起暖白光，晃一下，很轻的「叮」）。照片本身和周围墙面都不发光，照片一直是彩色的，点不点亮都不变（12/4 定）。正式模型里的 `glow_XX` 会被藏起来，只让 `frame_XX` 自己发光。
   - 拖相框（电脑按住拖，手机长按 0.4 秒再拖）到另一个相框上松手 → 两张飞过去交换。按着相框时暂停转视角（`interaction.ts` 的 `ship.holdTurn`）；拖动不算点击。
   - 绳子和星星月亮一直轻轻摆；点亮越多星星月亮越亮，全部点亮时星星周围一圈微光。照片墙右下角小字「已点亮 x / 总数」（`counter.enabled` / `counter.text`）。
-- 存档 `shuo.photowall.state`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；在 KEEP 里，刷新还在），`?reset=1` 清除。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
+- 存档：全站存档的 `photowall`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；刷新还在），「重新开始」或 `?reset=1` 清除。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
 - **加 / 换照片和场次信息**：照片（文件名开头六位日期，比如 `260912上海南墙.jpg`，可放子文件夹，heic 也行）放 `_inbox` → 「整理收件箱」，自动压成长边 1600、≤ 400 KB 的 webp 并写进 `photos.json`。场次信息写在照片旁边的 `照片清单.txt`，每行 `编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的数字；和清单同一文件夹的照片文件名开头也可以是 01 这样的清单编号；照片墙按清单顺序挂）。只改文字直接改 `photos.json` 每条的 `show / date / venue / note / orientation`（"横" / "竖"，决定占位相框形状）。
 
 ## 整理收件箱（用户说“整理收件箱”时）

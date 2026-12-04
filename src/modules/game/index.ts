@@ -10,7 +10,7 @@ import { getProgress, hasAll, hasCleared, onProgress } from './save';
  *   game.ts        游戏主体：关卡选择、收藏栏、横版关卡、对话、小游戏的进出、奖励
  *   minigames/     五关的小游戏，一关一个文件（balance / jump / rhythm / archery / blocks），可以单独换成真玩法
  *   content.ts     读 public/content/game.json（台词、规则、奖励都在那里改）
- *   save.ts        进度存档（通关了哪几关、拿到哪些收藏；?reset=1 清空）
+ *   save.ts        进度存档（通关了哪几关、拿到哪些收藏；存在全站存档 src/state/save.ts）
  *   input.ts       键盘 + 手机按钮
  *   sprites.ts     色块小图（像素图还没有时的代替品）和色板
  *   paint.ts       按像素格画画、读像素图（game.json 里的路径）、灰色轮廓、画主角

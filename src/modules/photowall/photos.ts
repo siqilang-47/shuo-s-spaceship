@@ -1,4 +1,5 @@
 import { assetUrl, getContent } from '../../content/loadContent';
+import { commitSave, getSave } from '../../state/save';
 
 /**
  * 读 public/content/photos.json，以及照片墙的存档（点亮了哪几张、照片挂在哪个位置）。
@@ -28,17 +29,6 @@ export interface WallConfig {
 }
 
 export const TAG = '[照片墙]';
-const SAVE_KEY = 'shuo.photowall.state';
-
-// 网址带 ?reset=1 时：照片的顺序和点亮都恢复成初始样子
-if (new URLSearchParams(location.search).get('reset') === '1') {
-  try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith('shuo.photowall.')) localStorage.removeItem(key);
-    console.info(`${TAG} 网址带了 ?reset=1，照片墙恢复成初始样子了`);
-  } catch {
-    // 浏览器不让用存储，没什么可清的
-  }
-}
 
 function raw(): Record<string, unknown> {
   try {
@@ -103,21 +93,17 @@ export interface SavedState {
   order: string[];
 }
 
+/** 存在全站存档 src/state/save.ts 的 photowall（刷新还在；「重新开始」清掉） */
 export function loadState(): SavedState {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as Partial<SavedState>;
-    return { lit: s.lit && typeof s.lit === 'object' ? s.lit : {}, order: Array.isArray(s.order) ? s.order : [] };
-  } catch {
-    return { lit: {}, order: [] };
-  }
+  const s = getSave().photowall;
+  return { lit: { ...s.lit }, order: [...s.order] };
 }
 
 export function saveState(state: SavedState): void {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch {
-    // 存不了（无痕模式等），这次打开有效就行
-  }
+  const lit: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(state.lit)) if (v) lit[k] = true;
+  getSave().photowall = { lit, order: [...state.order] };
+  commitSave();
 }
 
 /**

@@ -1,4 +1,4 @@
-import './state'; // 必须第一个：每次打开先清掉上次的存档，再让各模块读存档
+import './state/save'; // 必须第一个：先读存档（?reset=1 也在这里处理），再让各模块初始化
 import '@fontsource/gochi-hand/400.css';
 import './style.css';
 import './intro/intro.css';
@@ -23,10 +23,13 @@ import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
 import { VIEWS } from './scene/views';
+import { isReturning, markVisited } from './state/save';
 import { startBgm } from './state/sound';
 import { FocusUi } from './ui/focusUi';
 import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
+import { mountResetButton } from './ui/resetButton';
+import { mountSaveViewer } from './ui/saveViewer';
 import { mountSoundToggle } from './ui/soundToggle';
 
 /**
@@ -70,25 +73,41 @@ void contentReady
   .then(() => Promise.all([texturesReady, modelsReady]))
   .finally(() => (contentDone = true));
 
+mountSaveViewer(); // ?debug=1 调试面板里的「查看存档」
 const intro = new IntroView();
 const loading = new LoadingView();
 void intro.show();
 // 开场页显示期间，后台把加载页的三张图准备好
 const loadingArtReady = preloadLoadingArt();
 
-intro.onActivate(() => {
+intro.onActivate((skip) => {
   if (state !== 'intro') return;
   unlockAudio(); // 这次点击同时解锁浏览器声音
   void parallax.requestGyroPermission(); // iOS 陀螺仪权限（飞船里用），拿不到就算了
-  void enterLoading();
+  void enterLoading(skip);
 });
 
-async function enterLoading(): Promise<void> {
+// 老玩家（存档里进过飞船）：开场右下角显示「继续旅程 →」，点了跳过推进圆窗动画。
+// 第一次来的人、刚点过「重新开始」的人不显示。文字和开关在 public/content/save.json 的 continueJourney
+void contentReady.then(() => {
+  if (!isReturning() || state !== 'intro') return;
+  let cfg: { enabled?: unknown; label?: unknown } | undefined;
+  try {
+    cfg = (getContent().save as { continueJourney?: typeof cfg } | null)?.continueJourney;
+  } catch {
+    cfg = undefined;
+  }
+  if (cfg?.enabled === false) return;
+  intro.showContinue(typeof cfg?.label === 'string' && cfg.label.trim() ? cfg.label : '继续旅程 →');
+});
+
+async function enterLoading(skip = false): Promise<void> {
   state = 'loading';
   // LoadingManager 的“全部完成”要从这一刻开始等
   void waitForLoads().then(() => (loadsDone = true));
 
-  await intro.playEnter(); // 推进圆窗，结束时满屏暖光（减少动态效果时直接淡出）
+  // 推进圆窗，结束时满屏暖光（减少动态效果时直接淡出）；「继续旅程」直接淡出
+  await (skip ? intro.playSkip() : intro.playEnter());
   await loadingArtReady; // 一般早就下好了
 
   loading.mount();
@@ -131,6 +150,8 @@ function enterShip(): void {
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
   mountSoundToggle(); // 右上角小喇叭：静音 / 恢复
+  mountResetButton(); // 小喇叭左边：「重新开始」（清空存档回到开场）
+  markVisited(); // 存档记下「来过」，下次开场显示「继续旅程 →」
   startBackgroundMusic();
 }
 
