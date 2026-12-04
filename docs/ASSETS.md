@@ -4,7 +4,7 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（14 / 22 已换成正式模型）
+## 一、3D 模型（18 / 23 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
@@ -30,10 +30,11 @@
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 装饰 | 正式 |
 | 舷窗 | `porthole` | `public/assets/models/porthole.glb` | 能 | 正式 |
 | 左墙装饰 | `leftdecor` | `public/assets/models/leftdecor.glb` | 装饰 | 正式 |
-| 照片墙 | `photo-wall` | `public/assets/models/photo-wall.glb` | 能 | 占位（文件还没放） |
+| 照片墙 | `photo-wall` | `public/assets/models/photowall.glb` | 能 | 正式 |
 | 黑猫和猫粮盆 | `cat` | `public/assets/models/cat.glb` | 能 | 正式 |
-| 猫窝 | `cat-bed` | `public/assets/models/cat-bed.glb` | 装饰 | 占位（文件还没放） |
-| 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 占位（文件还没放） |
+| 猫窝 | `cat-bed` | `public/assets/models/catcorner.glb` | 装饰 | 正式 |
+| 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 正式 |
+| 后墙装饰 | `backdecor` | `public/assets/models/backdecor.glb` | 装饰 | 正式 |
 | 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 占位（文件还没放） |
 | 红色电话 | `redphone` | `public/assets/models/redphone.glb` | 能 | 占位（文件还没放） |
 
@@ -141,27 +142,46 @@
 
 **只改文字**：直接改 `public/content/photos.json` 里每张的 `show`（剧名）/ `date` / `venue`（城市剧场）/ `note`（备注，悬停字幕第二行小字）。`counter.enabled` 关掉右下角「已点亮 x / 总数」。
 
+**照片比相框多**：正式模型 `photowall.glb` 有几个相框（`photo_slot_XX`）就按 photos.json 的顺序挂前几张，多的先不挂（右下角「已点亮 x / 总数」的总数也是相框数）。横竖不一样时照片按比例铺满相框、多的居中裁掉。要全挂上就让 Codex 在模型里加相框。
+
+**换了照片墙模型以后**（相框位置 / 数量变了）：把 `src/modules/photowall/index.ts` 里的 `LAYOUT` 改个新名字（比如带上日期），老玩家拖过的顺序会清掉一次、改用新模型里的位置，点亮的照片保留。
+
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | 照片墙点亮时的「叮」（留空 = 代码合成） | （空） | mp3，很短、很轻 | 占位（还没填） |
 | 照片墙「南京粉来」2025-12-21 | `public/assets/photos/251221.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海面试」2026-01-09 | `public/assets/photos/260109.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海面试」2026-01-10 | `public/assets/photos/260110.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「演出」2026-01-14 | `public/assets/photos/260114.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海黑猫」2026-01-25 | `public/assets/photos/260125.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「福建春晚」2026-02-17 | `public/assets/photos/260217.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「广州黑猫」2026-03-16 | `public/assets/photos/260316.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「王梓庭音乐会」2026-03-02 | `public/assets/photos/260302.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「广州黑猫」2026-03-15 | `public/assets/photos/260315.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「粉丝来信」2026-04-09 | `public/assets/photos/260409.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「粉丝来信」2026-04-10 | `public/assets/photos/260410.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海海钢」2026-04-11 | `public/assets/photos/260411.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海海钢」2026-04-12 | `public/assets/photos/260412.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「有点东西大会」2026-05-17 | `public/assets/photos/260517.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海赵孤」2026-05-27 | `public/assets/photos/260527.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「赵氏孤儿」2026-05-28 | `public/assets/photos/260528.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「厦门粉来」2026-06-19 | `public/assets/photos/260619.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「厦门粉来」2026-06-20 | `public/assets/photos/260620.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「深圳粉来」2026-06-26 | `public/assets/photos/260626.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「深圳粉来」2026-06-27 | `public/assets/photos/260627.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「北京黑猫」2026-07-11 | `public/assets/photos/260711.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「双城之战」2026-08-02 | `public/assets/photos/260802.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海南墙」2026-09-09 | `public/assets/photos/260909.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海南墙」2026-09-12 | `public/assets/photos/260912.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「上海南墙」2026-09-13 | `public/assets/photos/260913.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「重庆南墙」2026-09-19 | `public/assets/photos/260919.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「重庆南墙」2026-09-20 | `public/assets/photos/260920.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「零跑一日店长」2026-10-24 | `public/assets/photos/261024.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海买手店」2026-10-30 | `public/assets/photos/261030.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海买手店」2026-10-31 | `public/assets/photos/261031.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「南京音乐买手店」2026-11-07 | `public/assets/photos/261107.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 | 照片墙「戏剧大赏」2026-11-26 | `public/assets/photos/261126.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海海钢」2026-11-27 | `public/assets/photos/261127.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「上海海钢」2026-12-28 | `public/assets/photos/261228.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
 
 ### 书桌（台历、手稿、杂志封面）（`public/content/desk.json`）
 
@@ -190,6 +210,10 @@
 ### 黑猫和保险柜（密码、证书、提示、音效）（`public/content/safe.json`）
 
 **换证书**：把新图放到下面 `certificate` 的路径（同名覆盖，jpg 压到 500 KB 以内），或改 `public/content/safe.json`。密码 `code`、输错 3 次后的提示 `hint` 也在那里。
+
+**改密码**：改 `public/content/safe.json` 的 `code`（默认 `1211`，4 位数字），提示文字跟着改 `hint`；连续错几次出提示改 `hintAfter`。已经打开过保险柜的设备会直接开门，想重新体验点右上角「重新开始」或网址加 `?reset=1`。
+
+**证书的位置**：正式模型 `safe.glb` 里柜内立着的 `certificate` 那一面贴这张图（竖版，A4 比例 210:297 最合适）；开门后点它看全屏大图。
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |

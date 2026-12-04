@@ -8,6 +8,39 @@
     "stringLights": 0.9
   },
   "materials": [
-    { "name": "黑猫", "sheen": 0.15 }
+    {
+      "name": "黑猫",
+      "sheen": 0.15
+    },
+    {
+      "name": "猫角 · 深蓝织物",
+      "color": "#20304D",
+      "sheen": 0.15
+    },
+    {
+      "name": "猫窝 · 上油胡桃木",
+      "color": "#774D2F"
+    },
+    {
+      "name": "绿植 · 叶色",
+      "color": "#587A29"
+    },
+    {
+      "name": "猫角 · 海军蓝滚边",
+      "sheen": 0.15
+    },
+    {
+      "name": "内衬 · 午夜蓝绒面",
+      "sheen": 0.15
+    },
+    {
+      "name": "银色 · 缎面拉丝",
+      "brightness": 0.42,
+      "roughness": 0.45
+    },
+    {
+      "name": "银色 · 抛光边缘",
+      "brightness": 0.75
+    }
   ]
 }

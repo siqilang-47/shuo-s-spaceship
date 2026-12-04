@@ -1007,7 +1007,8 @@ function buildObjects(scene: THREE.Scene): PlacedObject[] {
       continue;
     }
 
-    if (def.followWall || def.shape === 'patch') {
+    // 有 Blender 位置又有正式模型的（包括照片墙）走下面的「原样放」，不再铺占位
+    if ((def.followWall || def.shape === 'patch') && !(def.blender && objectModel(def.id))) {
       // 每一块都各自贴着弧形墙放（照片墙）：group 留在原点，每块有自己的“墙坐标系”
       scene.add(group);
       if (def.shape === 'patch') {

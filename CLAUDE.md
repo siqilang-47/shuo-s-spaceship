@@ -85,12 +85,12 @@ docs/style/          概念图（参考用）
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
 - 可点物件现在一共 12 个（多了红色电话）；左墙舷窗是隐藏彩蛋，不算在内。
 
-## 左墙正式模型 / Blender 摆放（12/3）
-- **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；黑猫：`黑猫-网页用.blend`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳从同一个文件导「房间.001」，不带「旧-左墙」集合。
-- `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor，外加 cat。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3 和第 5 节。
+## 左墙 / 后墙正式模型 / Blender 摆放（左墙 12/3，后墙 12/4）
+- **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。
+- `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor；后墙：safe（`safe.glb`）、photo-wall（`photowall.glb`）、cat-bed（`catcorner.glb` 猫窝 + 猫垫）、backdecor（`backdecor.glb` 四角星 + 绿植，只陈列）、cat（在猫垫上）。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3、4.4 和第 5 节；还要 Codex 改的模型问题记在 4.4。照片墙这类 `followWall` / `patch` 物件有 blender 位置和模型时也原样摆，不再铺占位（`shipRoom.ts`）。Blender 和网页同角度对比图在 `docs/compare/`。
 - 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。mailbox / porthole / leftdecor 只陈列（`clickable: false`，不发光）。
 - 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
-- **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness，比如黑猫的毛绒光泽调到 0.15，不然在网页里发灰）。实现在 `src/scene/look.ts`。
+- **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness / color，比如黑猫、猫垫的绒毛光泽调到 0.15，不然在网页里发灰；保险柜银色 brightness 0.42 才和 Blender 一样是深枪灰；`color` 是临时给程序化材质（导出会变白）补颜色，Codex 改成纯色后可以删掉）。实现在 `src/scene/look.ts`。
 
 ## 舷窗传送门彩蛋（左墙，`src/modules/easter`）
 - 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。可点物件仍算 12 个，舷窗不算。
@@ -118,13 +118,13 @@ docs/style/          概念图（参考用）
 - 文案 / 密码 / 证书 / 音效在 `public/content/safe.json`（`sounds` 的 click / ok / wrong / open / purr，空着用代码合成）。证书图 `public/assets/safe/certificate.jpg`（≤ 500 KB）。
 
 ## 照片墙（PRD 4.6，`src/modules/photowall`）
-- 「手工穿起来的绳子相框串」：绳子 `rope_XX` 上挂星星月亮（一组 `charms`，不能点）和相框；每张照片一个槽位 `photo_slot_XX`（原点在挂夹处），里面 `frame_XX` 相框、`photo_XX` 照片面、`glow_XX` 发光层。正式模型 `assets/models/photo-wall.glb` 里有 `photo_slot_01` 就直接用模型的槽位，没有就按 `photos.ts` 的排版代码拼同结构的占位（`wall3d.ts`）。照片按比例铺满 `photo_XX`，多的居中裁掉。
+- 「手工穿起来的绳子相框串」：绳子 `rope_XX` 上挂星星月亮（一组 `charms`，不能点）和相框；每张照片一个槽位 `photo_slot_XX`（原点在挂夹处），里面 `frame_XX` 相框、`photo_XX` 照片面、`glow_XX` 发光层。正式模型 `assets/models/photowall.glb` 里有 `photo_slot_01` 就直接用模型的槽位，没有就按 `photos.ts` 的排版代码拼同结构的占位（`wall3d.ts`）。照片按比例铺满 `photo_XX`，多的居中裁掉。照片比相框多时按 photos.json 顺序挂前几张（12/4：33 张照片、模型 25 个相框，已请 Codex 加到 33 个）。
 - **不推镜头**：物件 `photo-wall` 标了 `ownPointer`（主程序不发光、不显示名字、不推镜头），在后视角里直接玩，全在 `index.ts`：
   - 悬停相框：屏幕下方渐入字幕「剧名 · 日期 · 城市剧场」，有备注再一行小字；相框以挂夹为轴晃一下。手机：第一次点先出字幕（3.5 秒后淡出），字幕是这张时再点才点亮。
   - 点相框：点亮 / 取消（**只有相框**慢慢亮起暖白光，晃一下，很轻的「叮」）。照片本身和周围墙面都不发光，照片一直是彩色的，点不点亮都不变（12/4 定）。正式模型里的 `glow_XX` 会被藏起来，只让 `frame_XX` 自己发光。
   - 拖相框（电脑按住拖，手机长按 0.4 秒再拖）到另一个相框上松手 → 两张飞过去交换。按着相框时暂停转视角（`interaction.ts` 的 `ship.holdTurn`）；拖动不算点击。
   - 绳子和星星月亮一直轻轻摆；点亮越多星星月亮越亮，全部点亮时星星周围一圈微光。照片墙右下角小字「已点亮 x / 总数」（`counter.enabled` / `counter.text`）。
-- 存档：全站存档的 `photowall`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；刷新还在），「重新开始」或 `?reset=1` 清除。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
+- 存档：全站存档的 `photowall`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；刷新还在），「重新开始」或 `?reset=1` 清除。存档里还有 `layout`：和 `index.ts` 的 `LAYOUT` 常量不一样时 order 清掉一次（用新模型的位置），点亮保留——**换了照片墙模型（相框位置 / 数量变了）就把 `LAYOUT` 改个新名字**。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
 - **加 / 换照片和场次信息**：照片（文件名开头六位日期，比如 `260912上海南墙.jpg`，可放子文件夹，heic 也行）放 `_inbox` → 「整理收件箱」，自动压成长边 1600、≤ 400 KB 的 webp 并写进 `photos.json`。场次信息写在照片旁边的 `照片清单.txt`，每行 `编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的数字；和清单同一文件夹的照片文件名开头也可以是 01 这样的清单编号；照片墙按清单顺序挂）。只改文字直接改 `photos.json` 每条的 `show / date / venue / note / orientation`（"横" / "竖"，决定占位相框形状）。
 
 ## 整理收件箱（用户说“整理收件箱”时）

@@ -1,3 +1,4 @@
+import { commitSave, getSave } from '../../state/save';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { isObjectAllowed, ship } from '../../scene/interaction';
@@ -59,6 +60,7 @@ function attach(shipCtx: ShipContext): void {
   photos = readPhotos();
   cfg = readConfig();
   state = loadState();
+  forgetOldOrder();
   const area = { x: obj.def.x, w: obj.def.size.w, y: obj.def.y, h: obj.def.size.h };
   wall = new PhotoWall3D(obj, shipCtx.camera, area);
   if (!photos.length) return;
@@ -83,6 +85,21 @@ function attach(shipCtx: ShipContext): void {
     wall!.setTextures(textures);
     hangAll();
   });
+}
+
+/**
+ * 这套相框的名字。换相框模型（比如 Codex 加相框）时改一下它：旧的拖动顺序是按旧相框排的，清掉一次，
+ * 照片按 photos.json 的顺序挂到新模型的 photo_01…；点亮的保留（按图片路径记，不受影响）
+ */
+const LAYOUT = 'photowall.glb@2026-12-04';
+
+function forgetOldOrder(): void {
+  const saved = getSave().photowall;
+  if (saved.layout === LAYOUT) return;
+  if (saved.order.length) console.info(`${TAG} 相框换成了新模型，之前拖动的顺序是占位相框时的，清掉一次，按 photos.json 的顺序挂`);
+  state.order = [];
+  getSave().photowall = { ...saved, order: [], layout: LAYOUT };
+  commitSave();
 }
 
 /** 按 order 把照片挂到各个槽位上 */

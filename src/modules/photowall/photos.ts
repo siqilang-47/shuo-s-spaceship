@@ -102,7 +102,7 @@ export function loadState(): SavedState {
 export function saveState(state: SavedState): void {
   const lit: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(state.lit)) if (v) lit[k] = true;
-  getSave().photowall = { lit, order: [...state.order] };
+  getSave().photowall = { ...getSave().photowall, lit, order: [...state.order] };
   commitSave();
 }
 

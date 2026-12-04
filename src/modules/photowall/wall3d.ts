@@ -259,6 +259,12 @@ export class PhotoWall3D {
 
   /** 照片墙右下角（「已点亮 x / 总数」那行小字的位置），世界坐标 */
   counterAnchor(): THREE.Vector3 {
+    if (this.fromModel && this.slots.length) {
+      // 正式模型：按所有相框在屏幕上的右下角算（从房间里看后墙，右边是世界 −X）
+      const box = new THREE.Box3();
+      for (const s of this.slots) for (const h of s.hit) box.expandByObject(h);
+      return new THREE.Vector3(box.min.x + 0.02, box.min.y - 0.035, box.min.z);
+    }
     return this.wallSpot(this.area.w / 2 - 0.12, this.area.y - 0.035, 0.01);
   }
 
@@ -422,7 +428,10 @@ export class PhotoWall3D {
         this.charmMats.push(m);
       }
     });
-    charms?.children.forEach((c, i) => this.charms.push({ pivot: c, phase: hash(i * 3 + 1) * 6, halo: null }));
+    // 每颗星星月亮是单独的子物体时才一颗颗摆；模型里是一整块（只有压缩时生成的 xxx_mesh）就不摆，
+    // 不然整块会绕原点（房间中心）晃一大圈
+    const pieces = charms?.children.filter((c) => !/_mesh$/.test(c.name)) ?? [];
+    pieces.forEach((c, i) => this.charms.push({ pivot: c, phase: hash(i * 3 + 1) * 6, halo: null }));
     console.info(`${TAG} 用正式模型的 ${this.slots.length} 个相框槽位`);
   }
 

@@ -10,10 +10,12 @@ import { LIGHTS } from './views';
  *                 sheen       绒毛光泽的强度倍数（0 = 关掉；黑猫的毛在网页里会泛白，调小它）
  *                 brightness  颜色深浅倍数（<1 变暗，>1 变亮）
  *                 roughness   直接改粗糙度（0 光滑反光 ~ 1 完全哑光）
+ *                 color       直接换颜色（"#774D2F"）。给 Blender 里用程序化节点（噪声 → 颜色渐变）上色、
+ *                             导出后变成纯白的材质临时补颜色；模型修好后删掉这一条
  */
 interface LookFile {
   lights?: Partial<Record<'ambient' | 'environment' | 'ceilingLamp' | 'barPendant' | 'photoSpot' | 'stringLights', number>>;
-  materials?: { name: string; sheen?: number; brightness?: number; roughness?: number }[];
+  materials?: { name: string; sheen?: number; brightness?: number; roughness?: number; color?: string }[];
 }
 
 function readLook(): LookFile {
@@ -50,6 +52,7 @@ export function applyLookMaterials(root: THREE.Object3D): void {
       if (!rule) continue;
       done.add(m);
       const std = m as THREE.MeshPhysicalMaterial;
+      if (rule.color && std.color) std.color.set(rule.color);
       if (rule.sheen !== undefined && 'sheen' in std) std.sheen *= rule.sheen;
       if (rule.brightness !== undefined && std.color) std.color.multiplyScalar(rule.brightness);
       if (rule.roughness !== undefined && 'roughness' in std) std.roughness = rule.roughness;

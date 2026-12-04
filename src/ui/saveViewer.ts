@@ -90,6 +90,7 @@ function lines(): Array<[group: string, rows: Row[]]> {
       [
         ['点亮的照片', `${litList.length} 张：${join(litList.map(photoName))}`],
         ['顺序', s.photowall.order.length ? '调换过（按存档的顺序挂）' : '默认顺序'],
+        ['相框版本', s.photowall.layout || '（还没进过飞船）'],
       ],
     ],
     ['吧台', [['解锁的酒', `${s.bar.unlocked.length} / ${recipes.length}：${join(s.bar.unlocked.map(drinkName))}`]]],

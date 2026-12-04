@@ -379,7 +379,7 @@ export const CONTENT_FILES = {
           },
         },
         // 按材质名（包含这几个字就算）微调模型：sheen 绒毛光泽倍数、brightness 颜色深浅倍数、roughness 粗糙度 0~1
-        'materials?': { list: { fields: { name: 'text', 'sheen?': 'number', 'brightness?': 'number', 'roughness?': 'number' } } },
+        'materials?': { list: { fields: { name: 'text', 'sheen?': 'number', 'brightness?': 'number', 'roughness?': 'number', 'color?': 'color' } } },
       },
     },
   },

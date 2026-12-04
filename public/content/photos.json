@@ -32,6 +32,14 @@
       "orientation": "竖"
     },
     {
+      "image": "assets/photos/260114.webp",
+      "show": "演出",
+      "date": "2026-01-14",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
       "image": "assets/photos/260125.webp",
       "show": "上海黑猫",
       "date": "2026-01-25",
@@ -48,12 +56,44 @@
       "orientation": "竖"
     },
     {
-      "image": "assets/photos/260316.webp",
+      "image": "assets/photos/260302.webp",
+      "show": "王梓庭音乐会",
+      "date": "2026-03-02",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/260315.webp",
       "show": "广州黑猫",
-      "date": "2026-03-16",
+      "date": "2026-03-15",
       "venue": "",
       "note": "",
       "orientation": "横"
+    },
+    {
+      "image": "assets/photos/260409.webp",
+      "show": "粉丝来信",
+      "date": "2026-04-09",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/260410.webp",
+      "show": "粉丝来信",
+      "date": "2026-04-10",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/260411.webp",
+      "show": "上海海钢",
+      "date": "2026-04-11",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
     },
     {
       "image": "assets/photos/260412.webp",
@@ -72,6 +112,14 @@
       "orientation": "竖"
     },
     {
+      "image": "assets/photos/260527.webp",
+      "show": "上海赵孤",
+      "date": "2026-05-27",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
       "image": "assets/photos/260528.webp",
       "show": "赵氏孤儿",
       "date": "2026-05-28",
@@ -80,9 +128,25 @@
       "orientation": "竖"
     },
     {
+      "image": "assets/photos/260619.webp",
+      "show": "厦门粉来",
+      "date": "2026-06-19",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
       "image": "assets/photos/260620.webp",
       "show": "厦门粉来",
       "date": "2026-06-20",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/260626.webp",
+      "show": "深圳粉来",
+      "date": "2026-06-26",
       "venue": "",
       "note": "",
       "orientation": "竖"
@@ -110,6 +174,14 @@
       "venue": "",
       "note": "",
       "orientation": "横"
+    },
+    {
+      "image": "assets/photos/260909.webp",
+      "show": "上海南墙",
+      "date": "2026-09-09",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
     },
     {
       "image": "assets/photos/260912.webp",
@@ -144,9 +216,57 @@
       "orientation": "竖"
     },
     {
+      "image": "assets/photos/261024.webp",
+      "show": "零跑一日店长",
+      "date": "2026-10-24",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/261030.webp",
+      "show": "上海买手店",
+      "date": "2026-10-30",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/261031.webp",
+      "show": "上海买手店",
+      "date": "2026-10-31",
+      "venue": "",
+      "note": "",
+      "orientation": "横"
+    },
+    {
+      "image": "assets/photos/261107.webp",
+      "show": "南京音乐买手店",
+      "date": "2026-11-07",
+      "venue": "",
+      "note": "",
+      "orientation": "横"
+    },
+    {
       "image": "assets/photos/261126.webp",
       "show": "戏剧大赏",
       "date": "2026-11-26",
+      "venue": "",
+      "note": "",
+      "orientation": "竖"
+    },
+    {
+      "image": "assets/photos/261127.webp",
+      "show": "上海海钢",
+      "date": "2026-11-27",
+      "venue": "",
+      "note": "",
+      "orientation": "横"
+    },
+    {
+      "image": "assets/photos/261228.webp",
+      "show": "上海海钢",
+      "date": "2026-12-28",
       "venue": "",
       "note": "",
       "orientation": "竖"

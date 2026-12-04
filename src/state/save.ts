@@ -37,8 +37,11 @@ export interface SaveData {
   story: { count: number; phase: StoryPhase; solution: 1 | 2 | null };
   /** 保险柜打开过没有 */
   safe: { opened: boolean };
-  /** 照片墙：每张点亮没有（按图片路径）、每个位置挂哪张 */
-  photowall: { lit: Record<string, boolean>; order: string[] };
+  /**
+   * 照片墙：每张点亮没有（按图片路径）、每个位置挂哪张；layout = 这份 order 是按哪套相框排的。
+   * 换了相框模型（photowall 模块的 LAYOUT 变了）时 order 清掉一次，用新模型里的位置当初始位置，点亮保留
+   */
+  photowall: { lit: Record<string, boolean>; order: string[]; layout: string };
   /** 吧台：解锁过的酒 id */
   bar: { unlocked: string[] };
   /** 书桌台历涂鸦（笔画和贴纸，格式见 desk/doodle.ts；null = 没画） */
@@ -55,7 +58,7 @@ function defaults(): SaveData {
     letter: { seen: false, wish: '' },
     story: { count: 0, phase: 'normal', solution: null },
     safe: { opened: false },
-    photowall: { lit: {}, order: [] },
+    photowall: { lit: {}, order: [], layout: '' },
     bar: { unlocked: [] },
     desk: { doodle: null },
   };
@@ -117,7 +120,7 @@ function normalize(raw: unknown): SaveData {
       solution: story.solution === 1 || story.solution === 2 ? story.solution : null,
     },
     safe: { opened: bool(obj(r.safe).opened) },
-    photowall: { lit, order: strList(photo.order) },
+    photowall: { lit, order: strList(photo.order), layout: typeof photo.layout === 'string' ? photo.layout : '' },
     bar: { unlocked: strList(obj(r.bar).unlocked) },
     desk: { doodle: obj(r.desk).doodle ?? d.desk.doodle },
   };

@@ -689,14 +689,16 @@ export const OBJECTS: SceneObject[] = [
     // 这块看不见的薄片标出挂照片的范围，也挡住后面的东西。
     // 照片由 photowall 模块按 photos.json 自动挂上：几根绳子（rope_XX）横着串过墙面，每张照片一个槽位
     // photo_slot_XX（原点在挂夹处），里面是相框 frame_XX、照片面 photo_XX、发光层 glow_XX；绳子上挂星星月亮（charms）。
-    // 正式模型 photo-wall.glb 按这些部件名做，代码会直接用模型里的槽位。
+    // 正式模型 photowall.glb（12/4，后墙-完整模型.blend 的集合「照片墙」，25 个槽位）按 Blender 位置原样放，
+    // 代码直接用模型里的槽位；没有模型时用下面这块看不见的薄片 + 代码拼的占位。
     // 不推镜头（ownPointer）：在飞船里直接悬停看字幕、点亮、拖动换位置，全由模块自己处理。
     id: 'photo-wall',
     name: '照片墙',
-    model: 'assets/models/photo-wall.glb',
+    model: 'assets/models/photowall.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 }, // 集合没有根物体，部件都按世界坐标导出
     wall: 'back',
     clickable: true,
     module: 'photowall',
@@ -720,9 +722,9 @@ export const OBJECTS: SceneObject[] = [
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
-    // 正式模型（猫 + 猫碗 + 猫粮，素材收集/blender/黑猫-网页用.blend）原样放在后墙猫角：
-    // 和占位猫碗同一个位置（沿墙 0.65 米），猫脸朝房间、尾巴朝墙。没有模型时用下面的占位猫碗 + 代码画的猫
-    blender: { at: [-0.579, -2.534, 0], rotZ: 170.9 },
+    // 正式模型（猫 + 猫碗 + 猫粮，后墙-完整模型.blend 的集合「黑猫」）原样放在猫角的猫垫上（12/4 从墙边挪过来，
+    // 高 0.046 = 猫垫厚度）。没有模型时用下面的占位猫碗 + 代码画的猫
+    blender: { at: [0.94, -2.085, 0.046], rotZ: -81 },
     wall: 'back',
     clickable: true,
     module: 'cat',
@@ -759,13 +761,15 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
-    // 装饰：猫碗旁边的圆形猫窝（白色外圈 + 深蓝丝绒软垫 + 银色细边）
+    // 装饰：猫角（胡桃木圆角猫窝 + 深蓝圆猫垫，黑猫趴在猫垫上）。正式模型 catcorner.glb
+    // （后墙-完整模型.blend 的集合「猫角」，没有根物体，按世界坐标导出）。没有模型时画一个白色圆猫窝占位
     id: 'cat-bed',
     name: '猫窝',
-    model: 'assets/models/cat-bed.glb',
+    model: 'assets/models/catcorner.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
     wall: 'back',
     clickable: false,
     shape: 'cylinder', // 白色外圈
@@ -780,15 +784,16 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
-    // 保险柜：矮墩墩的复古保险柜，深海军蓝烤漆，四只银色小脚，前面是空的。
-    // 柜门（带银色转盘和把手，能单独转开）和里面卷起来的纸由 cat 模块按 SAFE 的尺寸加上去。
-    // 换正式模型时：模型只做柜身，不要带柜门。
+    // 保险柜：银色拉丝金属保险柜。正式模型 safe.glb（后墙-完整模型.blend 的集合「保险柜」）按 Blender 位置原样放，
+    // 部件 door（轴心在铰链边）/ handle、keypad（挂在 door 下面）/ certificate 由 cat 模块拿来开门、贴证书。
+    // 没有模型时：下面的深蓝占位柜身 + cat 模块按 SAFE 的尺寸拼的同名占位柜门。
     id: 'safe',
     name: '保险柜',
     model: 'assets/models/safe.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [-1.263, -2.495, 0], rotZ: 160.13 },
     wall: 'back',
     clickable: true,
     module: 'cat',
@@ -818,6 +823,26 @@ export const OBJECTS: SceneObject[] = [
         })),
       ),
     ],
+  },
+
+  {
+    // 后墙装饰：上半墙的白色四角星浮雕 + 右边的白色盆栽（后墙-完整模型.blend 的集合「后墙装饰」）。纯装饰：不能点、悬停不发光
+    id: 'backdecor',
+    name: '后墙装饰',
+    model: 'assets/models/backdecor.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
+    wall: 'back',
+    clickable: false,
+    notInView: true,
+    shape: 'box',
+    mat: 'hidden',
+    x: 0,
+    y: 1.3,
+    out: 0,
+    size: { w: 3.8, h: 0.6, d: 0.05 },
   },
 
   // ================================================================ 右墙
