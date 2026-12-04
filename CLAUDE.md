@@ -77,28 +77,35 @@ docs/style/          概念图（参考用）
 ## 小蛙黑化剧情（PRD 4.8，`src/modules/story`）
 - 计数：唱片机每**开始**播一首（`recordshop` 的 `onTrackStart`）算一首。第 1–3 首如常；第 4 首起（`tips.startAt`）播放中从小蛙电视上方冒小气泡（每首开始 `firstSeconds` 秒冒第一个，之后每 `minSeconds~maxSeconds` 秒，越往后越频繁；电视不在画面里就随机位置）；第 5–11 首（`thresholds.warm`～`warn-1`）每首红一级（叠层 + 灯光偏红 + 电视小蛙变红、偶尔闪雪花）；裂纹按 `cracks`（默认第 5 / 9 / 12 首）分级加深。
 - 第 12 首（`thresholds.warn`）：红到满 → 音乐失真中断（`sound.ts` 的 `breakMusic`）→ 震屏 + 警报音（**不要旋转红光**）+ 屏幕约 4 秒裂满夹雪花 → 读 `isGameCleared()`（放弃拿到的也算）：
-  - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。
+  - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。过场站位（12/4）：小游戏五个角色的像素图都**面朝左**，所以小蛙在画面左边，角色从右边缘依次走进来、在右半边错落站两排（`SPOTS`，前排往下站 `FRONT_DROP`），道具效果都从右往左飞；以后换成朝右的图就把 `FACES_RIGHT` 对应项改 true（自动水平翻转）。
   - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → 全屏「接电话！！！」→ 红色电话（右墙物件 `redphone`）发光、抖、响铃，只有它能点 → 播 `phoneAudio`（只放声音；空着显示 `noAudio` 文案）→ 黑屏 1.5 秒后一切恢复。`allowReplay` = 结束后电话还能点了重听；否则电话藏起来。
 - 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
 - 一次性：存在全站存档的 `story`（`count / phase / solution`；红色等级、裂纹由 count 算出来，不单独存），刷新不清；剧情进行到一半刷新会从警报重新开始。「重新开始」按钮或 `?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
-- 可点物件现在一共 12 个（多了红色电话）；左墙舷窗是隐藏彩蛋，不算在内。
+- 可点物件现在一共 13 个（多了红色电话、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内。
 
 ## 左墙 / 后墙正式模型 / Blender 摆放（左墙 12/3，后墙 12/4）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。
 - `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor；后墙：safe（`safe.glb`）、photo-wall（`photowall.glb`）、cat-bed（`catcorner.glb` 猫窝 + 猫垫）、backdecor（`backdecor.glb` 四角星 + 绿植，只陈列）、cat（在猫垫上）。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3、4.4 和第 5 节；还要 Codex 改的模型问题记在 4.4。照片墙这类 `followWall` / `patch` 物件有 blender 位置和模型时也原样摆，不再铺占位（`shipRoom.ts`）。Blender 和网页同角度对比图在 `docs/compare/`。
-- 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。mailbox / porthole / leftdecor 只陈列（`clickable: false`，不发光）。
+- 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。leftdecor 只陈列（`clickable: false`，不发光）；mailbox 12/4 起能点（见下面「信箱」），porthole 是隐藏彩蛋。
 - 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
 - **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness / color，比如黑猫、猫垫的绒毛光泽调到 0.15，不然在网页里发灰；保险柜银色 brightness 0.42 才和 Blender 一样是深枪灰；`color` 是临时给程序化材质（导出会变白）补颜色，Codex 改成纯色后可以删掉）。实现在 `src/scene/look.ts`。
 
 ## 舷窗传送门彩蛋（左墙，`src/modules/easter`）
-- 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。可点物件仍算 12 个，舷窗不算。
+- 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。舷窗不算在可点物件数里。
 - 玻璃 `window_glass` 换成 `portal.ts` 的 shader：平时缓慢漂移的星空；点一下绿色漩涡从中心展开（`back.out` 稍微弹一下），旁边一块叠加发光面片（光晕）+ 一盏绿色点光（照亮墙面，一直开着只改亮度，免得开关灯卡一下）。`stayOpenSeconds` 后或再点一下收回。
 - 音效 `sfx.ts`：`sound` 文件在就放文件，不在就合成「嗡——」；收回时合成一个短「呼」。都走 `sound.ts`。
 - 素材：`assets/easter/portal.mp4`（优先）或 `portal.png`（会转）存在就代替代码画的漩涡（运行时 HEAD 检查，视频第一次开门才加载）；没有不报错。不用任何剧中角色、logo、原声。
 - 参数：`public/content/easter.json` 的 `porthole`（enabled / openSeconds / stayOpenSeconds / closeSeconds / spinSpeed / colors / glow / light / image / video / sound / volume）。
 - 黑化剧情进行中（`isStoryActive()`）点了没反应，剧情开始时开着的门马上收回。
+
+## 左墙信箱（12/4 起能点，`src/modules/mailbox`）
+- 物件 `mailbox`：`clickable + noFocus`（镜头不推近），悬停发光、显示名字和别的可点物件一样。
+- 点一下：信箱以底部为轴左右晃（`wobbleSeconds` 默认 0.8 秒、第一下 `wobbleDegrees` 度，越来越小）+ 很轻的金属「叮当」（`sound` 文件在就放，不在由 `sfx.ts` 合成，走 `sound.ts`）。
+- 每次晃有 `chance`（默认 0.3）的概率从投信口或半开的小门里掉出一封信：先往外弹一点，再翻着、左右飘着落到信箱前面的地上，平躺不动。信封是代码画的 12×8 厘米米白薄片（`letter.ts`，颜色取自模型里地上那些信）。出口位置、落地范围在 `index.ts` 的 `EXITS / FLOOR`（信箱模型自己的坐标）。
+- 地上最多 `maxLetters`（默认 8）封，满了就不再掉；**不存档**，刷新就没了。掉出来的信不能点（`raycast` 关掉）。
+- 黑化剧情进行中（`isStoryActive()`）点了没反应。参数全在 `public/content/mailbox.json`。
 
 ## 吧台调酒（PRD 4.7，`src/modules/bar`）
 - 点吧台（右墙物件 `bar`，正式模型明天到，现在是代码拼的占位）→ 调酒面板：左边三层胡桃木架子（基酒 / 饮料 / 水果各 6 样），右边一个空杯子。**按住拖进杯子**（鼠标、手指都行；只点不拖会晃一下并提示「按住它，拖进杯子里」；键盘回车 / 空格直接放进去）。酒和饮料：瓶子飞到杯口歪过来倒，杯里一层层满上来；水果掉到杯沿上。每样只能放一个，再拖同类的就换掉；杯子下面每样旁边的 × 拿出来，「倒掉重来」全清。松手那一刻就算放进去了（`choice`，清单和按钮马上更新）；杯子画面（`shown`）的倒酒动画排队慢慢跟上，**动画永远不挡操作**：倒的时候也能拖下一样、点 ×、点「制作完成」（会等最多 3 秒让最后一样倒完再摇）；每段动画超过 8 秒自动跳过，做完一杯 `round` +1，旧动画不再往杯子里画。放到右边整块杯子区（杯子、清单、按钮）都算放进杯子。声音文件查不到最多等 1.5 秒就用合成声，摇酒不等声音。三样齐了点「制作完成」→ 摇酒壶摇 `shake.seconds`（默认 1.5 秒）→ 收藏卡（图、酒名、介绍），杯子同时倒空。命中配方就解锁进「菜单」；都不命中是「普通的一杯」（`plain`），不进菜单。菜单格子数 = 配方条数（现在 11 款，12/4 取消了马特、黑猫朔；216 种组合全部对应角色，「普通的一杯」只是保底），没解锁是问号卡，右上角「已收集 x / 11」；隐藏款（`hidden: true`，现在是奶娃朔）解锁后带闪光。

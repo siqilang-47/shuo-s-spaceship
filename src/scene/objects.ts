@@ -24,7 +24,7 @@ import { COCKPIT_WINDOW } from './views';
  */
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
-export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story' | 'easter';
+export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story' | 'easter' | 'mailbox';
 /**
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）
@@ -624,7 +624,8 @@ export const OBJECTS: SceneObject[] = [
     parts: TVWALL_PARTS,
   },
   {
-    // 落地信箱：米白烤漆 + 银边，投信口和半开的柜门里塞满信，脚边散着几封。纯装饰：不能点、悬停不发光
+    // 落地信箱：米白烤漆 + 银边，投信口和半开的柜门里塞满信，脚边散着几封。
+    // 能点（src/modules/mailbox，12/4 起）：镜头不动（noFocus），信箱左右晃一下 +「叮当」，有时掉出一封信
     id: 'mailbox',
     name: '信件和信箱',
     model: 'assets/models/mailbox.glb',
@@ -633,7 +634,9 @@ export const OBJECTS: SceneObject[] = [
     rotation: [0, 0, 0],
     blender: { at: [-2.665, 1.58, 0], rotZ: 62 },
     wall: 'left',
-    clickable: false,
+    clickable: true,
+    module: 'mailbox',
+    noFocus: true,
     shape: 'box',
     mat: 'white',
     x: 1.85,

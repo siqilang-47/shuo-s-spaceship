@@ -7,6 +7,7 @@ import easter from './easter';
 import fireworks from './fireworks';
 import frog from './frog';
 import game from './game';
+import mailbox from './mailbox';
 import photowall from './photowall';
 import recordshop from './recordshop';
 import story from './story';
@@ -28,6 +29,7 @@ export const MODULES: Record<ModuleId, FocusModule> = {
   bar,
   story,
   easter,
+  mailbox,
 };
 
 /**

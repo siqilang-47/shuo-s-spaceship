@@ -407,6 +407,20 @@ export const CONTENT_FILES = {
       },
     },
   },
+  mailbox: {
+    label: '左墙信箱（点了晃一下、有时掉出一封信）',
+    rule: {
+      fields: {
+        enabled: 'boolean', // false = 点信箱没反应（悬停照样发光）
+        chance: 'number', // 每次晃动掉出一封信的概率 0~1（0.3 = 30%）
+        maxLetters: 'number', // 地上最多攒几封，攒满就不再掉（刷新页面清掉）
+        wobbleSeconds: 'number', // 晃多久（秒）
+        wobbleDegrees: 'number', // 第一下晃多大（度），之后越来越小
+        sound: 'optionalAsset', // 碰到信箱的金属声；文件不在就用代码合成的「叮当」
+        volume: 'number', // 音量 0~1
+      },
+    },
+  },
   save: {
     label: '存档（右上角「重新开始」按钮、开场「继续旅程」）',
     rule: {

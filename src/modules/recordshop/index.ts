@@ -20,7 +20,7 @@ export { currentDeck, onTrackStart } from './deck';
  *   黑胶唱片机 record-player 点它：镜头推近唱片机，点唱片机 = 暂停 / 继续（这里不出现专辑）
  *     → 离开这面墙歌也继续放，屏幕左下角有「正在播放」小条和暂停按钮
  *   小蛙店长              住在左边电视墙的屏幕里，归 frog 模块管（src/modules/frog）；这里推近时也能点电视墙
- *   信件和信箱 mailbox     只陈列，不能点
+ *   信件和信箱 mailbox     能点：晃一下、有时掉信（src/modules/mailbox，不归这里管）
  *
  * 加新专辑：封面和音频放进 public/assets/albums/，再在 public/content/albums.json 里按顺序加一条。
  * 声音统一走 src/state/sound.ts（声音管家）。
