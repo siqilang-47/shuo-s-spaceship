@@ -77,13 +77,16 @@ docs/style/          概念图（参考用）
 
 ## 小蛙黑化剧情（PRD 4.8，`src/modules/story`）
 - 计数：唱片机每**开始**播一首（`recordshop` 的 `onTrackStart`）算一首。第 1–3 首如常；第 4 首起（`tips.startAt`）播放中从小蛙电视上方冒小气泡（每首开始 `firstSeconds` 秒冒第一个，之后每 `minSeconds~maxSeconds` 秒，越往后越频繁；电视不在画面里就随机位置）；第 5–11 首（`thresholds.warm`～`warn-1`）每首红一级（叠层 + 灯光偏红 + 电视小蛙变红、偶尔闪雪花）；裂纹按 `cracks`（默认第 5 / 9 / 12 首）分级加深。
+- 气泡文字在 `story.json` 的 `tips.list`（12/4 删掉了「声线 偏红」）。
 - 第 12 首（`thresholds.warn`）：红到满 → 音乐失真中断（`sound.ts` 的 `breakMusic`）→ 震屏 + 警报音（**不要旋转红光**）+ 屏幕约 4 秒裂满夹雪花 → 读 `isGameCleared()`（放弃拿到的也算）：
   - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。过场站位（12/4）：小游戏五个角色的像素图都**面朝左**，所以小蛙在画面左边，角色从右边缘依次走进来、在右半边错落站两排（`SPOTS`，前排往下站 `FRONT_DROP`），道具效果都从右往左飞；以后换成朝右的图就把 `FACES_RIGHT` 对应项改 true（自动水平翻转）。
-  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → 全屏「接电话！！！」→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）→ 听筒放回→ 黑屏 1.5 秒后一切恢复。`allowReplay` = 结束后电话还能点了重听（同样先拿起听筒）；否则电话藏起来。
+  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → **满屏「接电话」弹幕**（`ui.ts` 的 `danmaku`，字在 `subtitles.danmaku`：一行一行从左往右飘、循环不停，不挡鼠标，12/4 起**不会自己退出**）→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 点了弹幕和字幕一下子全部消失 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）：字幕按 `phoneCaptions`（音频里第几秒出哪句：0–3.6 秒是两声嘟、4.5 秒接起，5.3「我叫徐均朔」/ 7.1「今年六月份刚刚毕业于上海音乐学院音乐戏剧系」/ 11.0「声部是男高音」，之前显示「通话中……」），红色跟着音频慢慢退（放完时还剩 `phoneEnd.redAtEnd`（0.45），剩下的趁黑屏退掉；数越大退得越慢），最后 `phoneEnd.fadeOutSeconds`（1.2）秒淡出（`sound.ts` 的 `fadeMusic`）→ 听筒放回 → 黑屏 `phoneEnd.blackSeconds`（3）秒（比解法 1 的结尾停得久）后一切恢复。`allowReplay` = 结束后电话还能点了重听（同样先拿起听筒）；否则电话藏起来。
 - 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
 - 一次性：存在全站存档的 `story`（`count / phase / solution`；红色等级、裂纹由 count 算出来，不单独存），刷新不清；剧情进行到一半刷新会从警报重新开始。「重新开始」按钮或 `?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
+- 名字（12/4）：电视墙在网页上叫「小蛙」（`objects.ts` 的 name）；黑猫 `cat` 标了 `noLabel`（悬停照样发光、能点，只是不显示名字）；电脑桌面「信」图标显示 `computer.json` 的 `apps.letterIcon`（「？？？」），打开的信窗口标题还是 `apps.letter`；吧台面板标题是 `drinks.json` 的 `ui.title`（「黑猫星际酒吧」）。
+- 像素小游戏关卡（12/4 缩短）：`game.ts` 的 `NPC_X` 190、`WORLD` 480、`SPEED` 80，进关卡走 2 秒左右就碰到 NPC。
 - 可点物件现在一共 13 个（多了红色电话、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内。
 
 ## 左墙 / 后墙 / 右墙正式模型 / Blender 摆放（左墙 12/3，后墙、右墙 12/4）
@@ -113,7 +116,7 @@ docs/style/          概念图（参考用）
 - 黑化剧情进行中（`isStoryActive()`）点了没反应。参数全在 `public/content/mailbox.json`。
 
 ## 驾驶舱手势烟花（PRD 4.4，`src/modules/fireworks`）
-- 点驾驶舱窗（物件 `cockpit-window`，`focus: 'window'`）→ 镜头穿出窗外满屏星空 → 烟花界面。右上角「返回」（在「重新开始」和小喇叭左边；烟花界面里左上角的「返回飞船」藏起来，`body.fw-open`）。进来时背景音乐压低（`sound.ts` 的 `duck()`），出去恢复。
+- 点驾驶舱窗（物件 `cockpit-window`，`focus: 'window'`）→ 镜头穿出窗外满屏星空 → 烟花界面。右上角「返回」（在「重新开始」和小喇叭左边；烟花界面里左上角的「返回飞船」藏起来，`body.fw-open`）。进来就**循环播放 `music.src`**（12/4：《星宿》全曲 `assets/audio/xingxiu.mp3`，约 3 分 37 秒；走 `sound.ts` 的 `attachMusic('fireworks')`，背景音乐自动淡出、出去再回来）；`music.src` 空着就只把背景音乐压低（`duck()`）。
 - 左下角面板选「按键 / 手势」，默认按键：
   - 按键：空格随机位置发射；点击在点的位置发射；移动鼠标 = 仙女棒（停 0.3 秒收起）。手机：点一下发射、手指滑动 = 仙女棒。
   - 手势：先弹说明「摄像头只在你的设备上识别手势，不会上传、不会录像」，点「打开摄像头」才请求权限；同时加载 MediaPipe，显示「正在准备手势识别…」。握拳 = 蓄力（掌心位置 = 发光准星，2 秒蓄满，越久越大）→ 张开 = 发射（蓄力越久越大，power 0.6~1.4；**蓄满必出图案烟花**，`fullChargeShape`）；只伸食指 = 仙女棒跟着指尖。右下角小窗（镜像）**默认不显示摄像头画面、看不到脸**，只画手的骨架（21 个点 + 连线，颜色随姿势变）；`showCameraVideo: true` 才显示真实画面（视频元素一直在跑给识别用，只是透明）。手离开画面 0.7 秒取消蓄力。识别每秒最多 `gestureFps`（默认 20）次，姿势连续两次一样才算。
@@ -122,12 +125,13 @@ docs/style/          概念图（参考用）
 - 粒子（`engine.ts`）：一张铺满屏幕的透明 WebGL 画布（自己的 three.js 渲染器，屏幕像素坐标），所有粒子在预先分配的数组里，全场上限 `particles.max`（手机 × `mobileFactor`），满了就少放。形状烟花（`shapes.ts`）：图片缩到 220 像素找白色像素，挑 `shapeMin~shapeMax` 个点，粒子从爆点飞过去拼成形状 → 停 `shapeHoldSeconds` 秒 → 慢慢下沉消失。每发 `shapeChance`（40%）是形状，其余是普通球形（颜色从 `palette` 挑 1–2 个）。
 - **没人操作时自动放**（`auto`）：停手 `idleSeconds`（1.5）秒后，每 `minSeconds~maxSeconds`（0.6~1.3）秒在随机位置放一发（也按 40% 出图案；有圣诞树时随机位置在树的左右两边和树顶上方，`index.ts` 的 `randomSpot`）。点击、空格、移动鼠标 / 手指、手势握拳 / 指 / 发射都算操作；蓄力、仙女棒、弹窗、黑化剧情时不自动放。
 - **生日系列更大更常见**：`shapes` 每行可写 `scale`（大小倍数，默认 1；生日系列 1.3、蛋糕 1.35）、`weight` 调高（生日系列 2~3）；放大后超出屏幕会自动缩小、炸在边上会整体往里挪。还有一个**文字形状**「生日快乐」：`{ "name": "生日快乐", "text": "生日快乐", ... "weight": 5, "scale": 1.6 }`——`text` 代替 `image`，用系统粗体中文字现场画出来再采样（粒子数 × 2.2，实心笔画要多点才清楚）。现在图案烟花里一半多是生日系列。
-- 声音（`sfx.ts`）：升空哨声 + 爆炸声，`sounds.launch / burst` 有文件就放，空着用代码合成（`playSynth`，同时最多 8 个声音）。
+- 声音（`sfx.ts`）：**只在炸开时有声音**（12/4），升空哨声默认关（`sounds.launchSound: false`，改 true 才响）；`sounds.launch / burst` 有文件就放，空着用代码合成（`playSynth`，同时最多 8 个声音）。合成的炸开声（12/4 改）= 柔和低音「噗」+ 一串清脆的高音小铃（`bell()`，五声音阶 `BELL_NOTES`，**不用噪声**，用户觉得噪声噼啪像电流声）。拨动亮闪闪小星（仙女棒、拨树、点一下）时放 `playTinkle` 的几声轻「叮」：点一下每次都响，划动 / 拨树最快每 0.16 秒一次（`index.ts` 的 `onSparkle`）。
 - **加新形状**：`烟花-名字.png` 放 `_inbox` 说「整理收件箱」（自动转 512 以内灰度 png + 在 fireworks.json 加一行），或自己把 png 放进 `public/assets/fireworks/` 再在 `shapes` 加一行 `{ name, image, colors(1–2 个), weight }`。图片黑底白线或透明底白线。详细说明在 `docs/ASSETS.md`「手势烟花」。
 - 黑化剧情进行中（`isStoryActive()`）点击、空格、手势都不响应（剧情开始时也会自动退出聚焦）。
 - 调试：`?debug=1` 进烟花界面顶部显示 FPS 和粒子数；调试面板「手势烟花」组：「连发 5 发（看 FPS）」（5 发蓄满力的形状烟花同时炸，顶部多显示「连发中最低 FPS」）、「放一个形状（轮流）」。控制台 `fireworksDebug.shape('黑猫1')` 直接在屏幕中间炸指定形状、`fireworksDebug.salvo()` 连发。不在烟花界面时会先自动推镜头进去。
 - 文字在 `public/content/fireworks.json` 的 `ui`。
 - **烟花种类**（`engine.ts` 的 `explode`）：double 双层、ring 光环、willow 金柳（拖尾下垂）、glitter 满天星（闪烁）、crossette 分裂（炸开再分四瓣）、heart 爱心、shape 图案；普通发射按 `burstTypes` 权重挑（12/4 用户要求所有烟花都是这些花样，普通球形 peony 权重 0）。`burstSize`（0.7）= 每发烟花的大小倍数，图案也跟着缩。
+- **亮闪闪小星**（12/4，`engine.ts` 的 `glint / sparkleAt`）：仙女棒一路撒下一闪一闪的小亮星；拨圣诞树时被拨开的粒子偶尔冒亮星；点一下 / 手势张开发射时，那个位置先闪一小圈（蓄得越久越多）。颜色 `GLINT_COLORS`。
 - **圣诞树粒子**（没有按钮，12/4 起一进烟花界面 0.5 秒后自动出现、一直留着；`tree.enabled: false` 关掉；树没了会自动再聚拢）：粒子旋转收拢成 3D 圣诞树（屏幕正中偏下，`engine.ts` 的 `treeBox`）（树叶、金色灯串、彩球、顶上五角星、底下雪），绕竖轴转（`tree.spin`），鼠标 / 手指 / 仙女棒能把粒子拨开，松开弹回去。第一次出现时提示 `ui.treeHint`。参数 `tree`。
 - 调试面板还有「圣诞树散开再聚拢」；控制台 `fireworksDebug.tree() / burst('glitter')`。
 - 12/4 做过一版跟着《星宿》节奏放的「烟花秀」，用户决定不要，已删掉（以后别再加回来，除非用户再提）。

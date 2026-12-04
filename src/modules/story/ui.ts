@@ -5,7 +5,7 @@ import './story.css';
  *   caption    屏幕下方的字幕
  *   tip        随机位置飘出来的小提示（「音准 +3」）
  *   alarm      轻微震屏（警报那几秒）
- *   shout      铺满全屏的红色大字（「接电话！！！」）
+ *   danmaku    满屏「接电话」弹幕（从左往右飘，一直不停，调用返回的函数才一下子全部消失）
  *   black      全屏变黑 / 淡回来
  */
 
@@ -74,27 +74,41 @@ export async function alarm(seconds: number): Promise<void> {
   stage?.classList.remove('st-shake');
 }
 
-// ------------------------------------------------------------ 全屏大字
+// ------------------------------------------------------------ 满屏弹幕
 
-/** 铺满全屏的红色大字 + 一圈感叹号，seconds 秒后收起 */
-export async function shout(text: string, seconds: number): Promise<void> {
-  const s = el('st-shout');
-  s.setAttribute('role', 'alert');
-  const big = el('st-shout-text', s);
-  big.textContent = text;
-  for (let i = 0; i < 14; i++) {
-    const m = el('st-shout-mark', s);
-    m.textContent = '！';
-    const a = (i / 14) * Math.PI * 2;
-    m.style.left = `${50 + Math.cos(a) * (34 + Math.random() * 10)}%`;
-    m.style.top = `${50 + Math.sin(a) * (32 + Math.random() * 10)}%`;
-    m.style.fontSize = `${6 + Math.random() * 7}vmin`;
-    m.style.animationDelay = `${Math.random() * 0.4}s`;
-    m.style.setProperty('--tilt', `${(Math.random() - 0.5) * 50}deg`);
+/**
+ * 满屏「接电话」弹幕：一行一行从左往右飘，循环不停（12/4 用户要求：不要自己退出，
+ * 让玩家在弹幕里找红色电话点）。弹幕不挡鼠标，点得到下面的电话。
+ * 返回「收起」函数：调用后全部一下子消失。
+ */
+export function danmaku(text: string): () => void {
+  const layer = el('st-danmaku');
+  layer.setAttribute('role', 'alert');
+  layer.setAttribute('aria-label', text);
+  const rowH = Math.max(44, Math.min(window.innerHeight, window.innerWidth) * 0.1);
+  const rows = Math.max(5, Math.floor(window.innerHeight / rowH));
+  for (let r = 0; r < rows; r++) {
+    // 每行字号、速度不一样；一行里的几条错开出发，前后至少隔一条的长度（不叠在一起，透过空隙看得到电话）。
+    // 负的延迟 = 一打开就已经铺满屏幕
+    const size = Math.round(rowH * (0.55 + Math.random() * 0.3));
+    const itemW = size * (text.length + 2); // 大约一条有多宽（字 + 平均两个感叹号）
+    const n = Math.max(1, Math.floor((window.innerWidth + itemW) / (itemW * 2.2)));
+    const dur = (window.innerWidth + itemW) / (90 + Math.random() * 70); // 每秒 90~160 像素
+    const offset = Math.random();
+    for (let i = 0; i < n; i++) {
+      const item = el('st-danmaku-item', layer);
+      item.setAttribute('aria-hidden', 'true');
+      item.textContent = text + '！'.repeat(Math.floor(Math.random() * 4));
+      item.style.top = `${((r + 0.5) / rows) * 100}%`;
+      item.style.fontSize = `${size}px`;
+      item.style.animationDuration = `${dur.toFixed(2)}s`;
+      item.style.animationDelay = `${(-((i + offset) / n) * dur).toFixed(2)}s`;
+      item.style.setProperty('--x', `${((i + offset) / n) * 100}vw`); // 「减少动态效果」时静止摆放的位置
+      const tone = Math.random();
+      item.classList.add(tone < 0.45 ? 'is-white' : tone < 0.8 ? 'is-pink' : 'is-red');
+    }
   }
-  await sleep(seconds * 1000);
-  s.classList.add('is-out');
-  window.setTimeout(() => s.remove(), 400);
+  return () => layer.remove();
 }
 
 // ------------------------------------------------------------ 变黑

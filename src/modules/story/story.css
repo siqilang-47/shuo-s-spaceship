@@ -138,50 +138,59 @@
 
 /* ---------------------------------------------- 全屏「接电话！！！」 */
 
-.st-shout {
+/* 满屏「接电话」弹幕：不挡鼠标，玩家要在弹幕里点红色电话 */
+.st-danmaku {
   position: fixed;
   inset: 0;
   z-index: 45;
-  display: grid;
-  place-items: center;
   overflow: hidden;
-  background: rgba(160, 0, 8, 0.92);
+  background: rgba(120, 0, 6, 0.16);
   pointer-events: none;
-  animation: st-shout-in 0.25s ease-out both;
 }
 
-.st-shout.is-out {
-  animation: st-shout-in 0.35s ease-in reverse both;
+.st-danmaku-item {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  font-weight: 900;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  translate: -100% -50%;
+  text-shadow:
+    0 0 14px rgba(255, 80, 70, 0.55),
+    3px 3px 0 #5a0006;
+  animation: st-danmaku linear infinite;
+  will-change: transform;
 }
 
-@keyframes st-shout-in {
+.st-danmaku-item.is-white {
+  color: #fff;
+}
+
+.st-danmaku-item.is-pink {
+  color: #ffd6cf;
+}
+
+.st-danmaku-item.is-red {
+  color: #ff4a42;
+}
+
+/* 从屏幕左边外面飘到右边外面 */
+@keyframes st-danmaku {
   from {
-    opacity: 0;
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw + 100%));
   }
 }
 
-.st-shout-text {
-  color: #fff;
-  font: 900 clamp(48px, 13vmin, 140px) / 1.1 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
-  letter-spacing: 0.06em;
-  text-align: center;
-  text-shadow:
-    0 0 24px rgba(255, 220, 200, 0.6),
-    6px 6px 0 #5a0006;
-  animation: st-throb 0.5s ease-in-out infinite;
-}
-
-.st-shout-mark {
-  position: absolute;
-  color: #ffd6cf;
-  font-weight: 900;
-  transform: translate(-50%, -50%) rotate(var(--tilt));
-  animation: st-throb 0.45s ease-in-out infinite;
-}
-
-@keyframes st-throb {
-  50% {
-    scale: 1.08;
+@media (prefers-reduced-motion: reduce) {
+  .st-danmaku-item {
+    animation: none;
+    transform: translateX(var(--x));
+    translate: -50% -50%;
   }
 }
 
@@ -238,6 +247,12 @@
 
 /* ---------------------------------------------- 解法 1：像素过场 */
 
+@keyframes st-shout-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .st-cutscene {
   position: fixed;
   inset: 0;
@@ -284,8 +299,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .st-tip,
-  .st-shout-text,
-  .st-shout-mark,
   .st-caption.is-alarm {
     animation: none;
   }

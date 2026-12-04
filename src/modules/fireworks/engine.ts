@@ -68,6 +68,8 @@ const SPARKLER_COLORS = ['#ffd27a', '#ffe6b8', '#ffb347', '#fff3d6'].map((c) => 
 const ROCKET_COLOR = new THREE.Color('#ffe6b8');
 const WILLOW_GOLD = new THREE.Color('#ffc65c');
 const GLITTER_COLORS = ['#ffffff', '#e8f0ff', '#fff3d6', '#ffe6b8'].map((c) => new THREE.Color(c));
+/** 互动时冒的亮闪闪小星（白、淡金、淡粉、淡蓝） */
+const GLINT_COLORS = ['#ffffff', '#fff3d6', '#ffe6b8', '#ffd6e8', '#dff0ff'].map((c) => new THREE.Color(c));
 
 /** 爱心的轮廓点（只算一次） */
 const HEART: ShapePoints = (() => {
@@ -137,6 +139,11 @@ export class FireworksEngine {
   readonly canvas: HTMLCanvasElement;
   /** 每颗烟花炸开时调用（放爆炸声） */
   onBurst: (b: BurstInfo) => void = () => {};
+  /**
+   * 冒亮闪闪小星时（index.ts 用它放清脆的「叮」）。tap = 点一下 / 发射（每次都响）；
+   * 否则是仙女棒、拨圣诞树这种连续的（index.ts 自己控制多久响一次）。strength 0~1
+   */
+  onSparkle: (strength: number, tap: boolean) => void = () => {};
   /** 每发升空时调用（放哨声），seconds = 飞多久 */
   onLaunch: (seconds: number) => void = () => {};
 
@@ -302,6 +309,22 @@ export class FireworksEngine {
   setSparkler(p: { x: number; y: number } | null): void {
     if (!p) this.sparklerLast = null;
     this.sparkler = p;
+  }
+
+  /** 点一下 / 发射时，手指或鼠标那里炸开一小圈亮闪闪的星点（互动反馈） */
+  sparkleAt(x: number, y: number, count = 14): void {
+    this.onSparkle(Math.min(1, count / 24), true);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2 + Math.random() * 0.4;
+      const s = 50 + Math.random() * 90;
+      this.glint(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.7 + Math.random() * 0.6);
+    }
+  }
+
+  /** 一颗会一闪一闪的小亮星（慢慢飘、几乎不往下掉） */
+  private glint(x: number, y: number, vx: number, vy: number, life: number): void {
+    const i = this.spark(x, y, vx, vy, life, 3.2 + Math.random() * 3, GLINT_COLORS[(Math.random() * GLINT_COLORS.length) | 0], 3, 18);
+    if (i >= 0) this.fx[i] = FX_STROBE;
   }
 
   /** 会拨开圣诞树粒子的点（鼠标 / 手指 / 指尖）；null = 没有 */
@@ -794,6 +817,11 @@ export class FireworksEngine {
             const s = (1 - d / pushR) * 9000;
             ax += (dx / d) * s;
             ay += (dy / d) * s;
+            // 被拨开的粒子偶尔冒一颗亮闪闪的小星（离得越近越多）
+            if (lowLoad && Math.random() < 0.06 * (1 - d / pushR)) {
+              this.glint(this.x[i], this.y[i], (dx / d) * 40 + (Math.random() - 0.5) * 30, (dy / d) * 40 - 20, 0.5 + Math.random() * 0.5);
+              this.onSparkle(0.4 + 0.6 * (1 - d / pushR), false);
+            }
           }
         }
         const damp = Math.exp(-(3 + 5 * g) * dt);
@@ -879,6 +907,13 @@ export class FireworksEngine {
         this.spark(x, y, (Math.random() - 0.5) * 14, Math.random() * 10, 0.8 + Math.random() * 0.6, 2.6 + Math.random() * 1.6, c, 2, 45);
       }
     }
+    // 一路撒下一闪一闪的小亮星（动得越快越多），留在空中慢慢飘散
+    const g = Math.min(8, dist * 0.1 + (Math.random() < 0.5 ? 1 : 0));
+    if (dist > 2) this.onSparkle(Math.min(1, dist / 40), false);
+    for (let k = 0; k < g; k++) {
+      const t = Math.random();
+      this.glint(from.x + (p.x - from.x) * t + (Math.random() - 0.5) * 18, from.y + (p.y - from.y) * t + (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 24, -8 - Math.random() * 16, 0.7 + Math.random() * 0.7);
+    }
     // 亮亮的棒头
     this.spark(p.x, p.y, 0, 0, 0.06, 7, SPARKLER_COLORS[3], 0, 0);
   }
@@ -921,6 +956,13 @@ export class FireworksEngine {
         }
       } else if (m === SPARK) {
         a = 1 - age / life;
+        if (fx === FX_STROBE) {
+          // 亮闪闪的小星：一亮一暗地眨，亮的时候变大一点，刚出来时闪一下白
+          const tw = Math.sin(this.seed[i] * 7 + age * (16 + (this.seed[i] % 7)));
+          a *= tw > 0 ? 1 : 0.25;
+          size *= 1 + Math.max(0, tw) * 0.7;
+          flash = Math.max(0, 1 - age / 0.1);
+        }
       } else if (m === FORM) {
         // 前面的亮、大，后面的暗、小，看起来是立体的；彩灯和星星会闪
         const z = this.ax[i];

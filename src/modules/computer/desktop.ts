@@ -26,7 +26,8 @@ export interface AutoPopup {
 export interface DesktopOptions {
   wallpaper?: string;
   menuTitle: string;
-  labels: { video: string; game: string; letter: string };
+  /** letterIcon = 桌面上「信」图标下面 / 悬停时显示的名字（12/4 改成「？？？」，打开的信窗口标题还是 letter） */
+  labels: { video: string; game: string; letter: string; letterIcon: string };
   comingSoon: string;
   /** 收藏没集齐时点「信」的提示 */
   letterLocked: string;
@@ -143,7 +144,7 @@ export class Desktop {
     const dock = div('pc-dock');
     const video = this.app('video', opt.labels.video, () => this.openVideo());
     const game = this.app('game', opt.labels.game, () => this.openGame());
-    this.letterIcon = this.app('letter', opt.labels.letter, () => (this.unlocked ? this.openLetter() : this.showToast(opt.letterLocked)));
+    this.letterIcon = this.app('letter', opt.labels.letterIcon, () => (this.unlocked ? this.openLetter() : this.showToast(opt.letterLocked)));
     const lock = document.createElement('span');
     lock.className = 'pc-app-lock';
     lock.setAttribute('aria-hidden', 'true');
@@ -257,7 +258,7 @@ export class Desktop {
     const was = this.unlocked;
     this.unlocked = on;
     this.letterIcon.classList.toggle('is-locked', !on);
-    this.letterIcon.setAttribute('aria-label', on ? this.opt.labels.letter : `${this.opt.labels.letter}（${this.opt.letterLocked}）`);
+    this.letterIcon.setAttribute('aria-label', on ? this.opt.labels.letterIcon : `${this.opt.labels.letterIcon}（${this.opt.letterLocked}）`);
     if (on && !was && animate) {
       this.letterIcon.classList.remove('is-new');
       void this.letterIcon.offsetWidth;

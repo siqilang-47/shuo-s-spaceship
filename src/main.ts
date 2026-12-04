@@ -244,7 +244,7 @@ function updateHover(): void {
 
   // 隐藏彩蛋（舷窗）：不发光、不显示名字，只把鼠标变成小手
   picker?.setHover(obj?.def.secret ? null : obj);
-  if (obj && mouse) focusUi.showHover(obj.def.secret ? '' : obj.def.name, mouse.x, mouse.y);
+  if (obj && mouse) focusUi.showHover(obj.def.secret || obj.def.noLabel ? '' : obj.def.name, mouse.x, mouse.y);
   else if (focus.phase === 'idle') focusUi.hideHover();
 }
 

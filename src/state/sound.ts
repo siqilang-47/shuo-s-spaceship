@@ -171,6 +171,16 @@ export function breakMusic(id: string, seconds = 1.6): Promise<void> {
   });
 }
 
+/**
+ * 把一段登记过的音乐（attachMusic 的 id）在 seconds 秒内淡到 to（0~1，1 = 原音量）。
+ * 比如电话音频结尾慢慢淡出。淡完 resolve；没登记过就马上 resolve。
+ */
+export function fadeMusic(id: string, to: number, seconds: number): Promise<void> {
+  const t = tracks.get(id);
+  if (!t || t.kind !== 'music') return Promise.resolve();
+  return new Promise((resolve) => fadeTrack(t, clamp01(to), Math.max(0.01, seconds), resolve));
+}
+
 // ------------------------------------------------------------ 背景音乐
 
 /**

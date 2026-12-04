@@ -166,6 +166,8 @@ export interface SceneObject extends Picture {
    * 也不出现在按 D 的物件名字标签里（舷窗传送门用）。
    */
   secret?: boolean;
+  /** 悬停照样发光、能点，但不显示名字小标签（12/4：黑猫去掉「黑猫和猫粮盆」提示） */
+  noLabel?: boolean;
   /**
    * 模块自己处理鼠标 / 手指（照片墙：悬停字幕、点亮、拖动换位置都在模块里）：
    * 主程序不让它发光、不显示名字、点了也不推镜头，只用它挡住后面的东西。
@@ -610,7 +612,7 @@ export const OBJECTS: SceneObject[] = [
     // 小蛙店长住在每块屏幕里（screen_01…screen_07，frog 模块画像素小蛙）；音箱的 speaker_cone_01 / 02 跟着音乐弹。
     // 点任意一块屏幕：镜头不动（noFocus），小蛙说一条语音。黑化剧情的变红、雪花、裂纹也画在这些屏幕上。
     id: 'tvwall',
-    name: '电视墙',
+    name: '小蛙',
     model: 'assets/models/tvwall.glb',
     scale: 1,
     offset: [0, 0, 0],
@@ -737,6 +739,7 @@ export const OBJECTS: SceneObject[] = [
     clickable: true,
     module: 'cat',
     noFocus: true,
+    noLabel: true,
     shape: 'cylinder', // 白色猫碗
     mat: 'white',
     x: 0.65,

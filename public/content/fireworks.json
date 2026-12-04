@@ -40,7 +40,8 @@
       "snow": ["#ffffff", "#e8f0ff", "#bfe4ff"]
     }
   },
-  "sounds": { "launch": "", "burst": "", "volume": 0.6 },
+  "sounds": { "launch": "", "burst": "", "volume": 0.6, "launchSound": false },
+  "music": { "src": "assets/audio/xingxiu.mp3", "volume": 0.8 },
   "ui": {
     "back": "返回",
     "modeTitle": "玩法",

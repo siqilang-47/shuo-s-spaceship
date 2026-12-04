@@ -22,7 +22,6 @@
       "店长评分 下降",
       "混响 +8%",
       "低频 失衡",
-      "声线 偏红",
       "音调 −3",
       "音量调大 10%",
       "音准 +2"
@@ -51,6 +50,7 @@
       "接电话！"
     ],
     "solution2Final": "接电话！！！",
+    "danmaku": "接电话",
     "calling": "通话中……",
     "noAudio": "（电话那头还没有声音：phoneAudio 还没放进来）"
   },
@@ -72,6 +72,12 @@
     "outro": "抓到了！小蛙冷静下来了。"
   },
   "phoneAudio": "assets/audio/phone.mp3",
+  "phoneCaptions": [
+    { "start": 5.3, "end": 6.8, "text": "我叫徐均朔" },
+    { "start": 7.1, "end": 10.8, "text": "今年六月份刚刚毕业于上海音乐学院音乐戏剧系" },
+    { "start": 11.0, "end": 12.4, "text": "声部是男高音" }
+  ],
+  "phoneEnd": { "fadeOutSeconds": 1.2, "blackSeconds": 3, "redAtEnd": 0.45 },
   "sfx": {
     "alarm": "",
     "ring": ""

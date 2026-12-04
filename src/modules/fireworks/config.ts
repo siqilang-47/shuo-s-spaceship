@@ -26,7 +26,10 @@ export interface FireworksConfig {
   particles: { shapeMin: number; shapeMax: number; ball: number; max: number; mobileFactor: number };
   shapeHoldSeconds: number;
   gestureFps: number;
-  sounds: { launch: string; burst: string; volume: number };
+  /** launchSound = 升空时要不要出声（12/4 用户要求只在炸开时有声音，默认 false） */
+  sounds: { launch: string; burst: string; volume: number; launchSound: boolean };
+  /** 进烟花界面后循环播放的音乐（src 空着 = 不放，只把背景音乐压低） */
+  music: { src: string; volume: number };
   /** 手势蓄满力（握拳 2 秒）发射时一定是图案烟花 */
   fullChargeShape: boolean;
   /** 摄像头小窗里显示不显示真实画面（false = 只画手的骨架，看不到脸） */
@@ -107,7 +110,8 @@ const DEFAULTS: FireworksConfig = {
   particles: { shapeMin: 300, shapeMax: 800, ball: 220, max: 9000, mobileFactor: 0.5 },
   shapeHoldSeconds: 1.5,
   gestureFps: 20,
-  sounds: { launch: '', burst: '', volume: 0.6 },
+  sounds: { launch: '', burst: '', volume: 0.6, launchSound: false },
+  music: { src: '', volume: 0.8 },
   fullChargeShape: true,
   showCameraVideo: false,
   auto: { enabled: true, idleSeconds: 1.5, minSeconds: 0.6, maxSeconds: 1.3 },
@@ -165,7 +169,16 @@ export function readConfig(): FireworksConfig {
     },
     shapeHoldSeconds: Math.max(0, num(raw.shapeHoldSeconds, 1.5)),
     gestureFps: Math.min(60, Math.max(1, num(raw.gestureFps, 20))),
-    sounds: { launch: str(s.launch, '').trim(), burst: str(s.burst, '').trim(), volume: num(s.volume, 0.6) },
+    sounds: {
+      launch: str(s.launch, '').trim(),
+      burst: str(s.burst, '').trim(),
+      volume: num(s.volume, 0.6),
+      launchSound: s.launchSound === true,
+    },
+    music: {
+      src: str(((raw.music ?? {}) as Record<string, unknown>).src, '').trim(),
+      volume: Math.min(1, Math.max(0, num(((raw.music ?? {}) as Record<string, unknown>).volume, 0.8))),
+    },
     fullChargeShape: typeof raw.fullChargeShape === 'boolean' ? raw.fullChargeShape : true,
     showCameraVideo: raw.showCameraVideo === true,
     auto: {

@@ -38,7 +38,7 @@ export const CONTENT_FILES = {
             // 飞船里电脑屏幕和点开后的桌面都用这张壁纸（建议 1024×768）
             wallpaper: 'asset',
             'menuTitle?': 'text', // 桌面顶部菜单栏左边的字
-            'apps?': { fields: { 'video?': 'text', 'game?': 'text', 'letter?': 'text' } }, // 图标名字
+            'apps?': { fields: { 'video?': 'text', 'game?': 'text', 'letter?': 'text', 'letterIcon?': 'text' } }, // 图标名字（letterIcon = 桌面上信图标显示的名字，letter = 信窗口标题）
             'comingSoon?': 'text', // 还没做好的图标点了以后的提示
             'letterLocked?': 'text', // 小游戏 5 个收藏还没集齐时点「信」的提示
           },
@@ -198,7 +198,9 @@ export const CONTENT_FILES = {
           },
         },
         // 声音：launch 升空哨声、burst 爆炸声，留空用代码合成
-        'sounds?': { fields: { 'launch?': 'optionalAsset', 'burst?': 'optionalAsset', 'volume?': 'number' } },
+        'sounds?': { fields: { 'launch?': 'optionalAsset', 'burst?': 'optionalAsset', 'volume?': 'number', 'launchSound?': 'boolean' } },
+        // 进烟花界面后循环播放的音乐（空着 = 不放）
+        'music?': { fields: { 'src?': 'optionalAsset', 'volume?': 'number' } },
         'ui?': {
           fields: {
             'back?': 'text',
@@ -418,12 +420,17 @@ export const CONTENT_FILES = {
             solution2Final: 'text', // 铺满全屏的那句
             calling: 'text', // 点了电话、正在听
             noAudio: 'text', // phoneAudio 还没放进来时的提示
+            'danmaku?': 'text', // 满屏弹幕的字（默认「接电话」）
           },
         },
         letter: { fields: { title: 'text', text: 'text', button: 'text' } }, // 解法 1 打开电脑弹出的信
         // 解法 1 的像素过场：video 填了 mp4 / gif 就放它，空着用代码画；captions 依次是五个角色出场时的字
         cutscene: { fields: { video: 'optionalAsset', intro: 'text', captions: { list: 'text' }, outro: 'text' } },
         phoneAudio: 'optionalAsset', // 解法 2：点红色电话放的音频（《声入人心》自我介绍）
+        // 电话音频的字幕：start / end = 音频里第几秒
+        'phoneCaptions?': { list: { fields: { start: 'number', 'end?': 'number', text: 'text' } } },
+        // 电话放完：最后几秒淡出、黑屏停几秒、放完时红色还剩多少（0~1）
+        'phoneEnd?': { fields: { 'fadeOutSeconds?': 'number', 'blackSeconds?': 'number', 'redAtEnd?': 'number' } },
         sfx: { fields: { alarm: 'optionalAsset', ring: 'optionalAsset' } }, // 警报音、电话铃；空着用代码合成
         allowReplay: 'boolean', // 剧情完成后还能不能点电话重听
       },

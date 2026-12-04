@@ -1,14 +1,14 @@
 import './fireworks.css';
 import { assetUrl } from '../../content/loadContent';
 import { ship } from '../../scene/interaction';
-import { duck } from '../../state/sound';
+import { attachMusic, duck } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
 import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule, ModuleContext } from '../types';
 import { readConfig, type FireworksConfig } from './config';
 import { FireworksEngine } from './engine';
 import { GestureError, GestureSession, type HandFrame } from './gesture';
-import { playBurst, playLaunch } from './sfx';
+import { playBurst, playLaunch, playTinkle } from './sfx';
 import { preloadShapes } from './shapes';
 
 /**
@@ -59,8 +59,8 @@ class FireworksView {
   private readonly mobile = window.matchMedia('(pointer: coarse)').matches;
   private readonly engine: FireworksEngine;
   private readonly root: HTMLElement;
-  /** 进烟花界面时把背景音乐压低，出去恢复 */
-  private readonly releaseDuck: () => void = duck();
+  /** 进烟花界面：有 music 就循环放它（背景音乐自动淡出），没有就把背景音乐压低；出去时恢复 */
+  private stopMusic: () => void = () => {};
   private readonly cleanups: (() => void)[] = [];
   private mode: Mode = 'keys';
   private sounds = { launch: null as string | null, burst: null as string | null };
@@ -119,7 +119,18 @@ class FireworksView {
 
     this.engine = new FireworksEngine(root, this.cfg, this.mobile);
     const vol = () => this.cfg.sounds.volume;
-    this.engine.onLaunch = (s) => playLaunch(this.sounds.launch, vol(), s);
+    // 升空不出声（launchSound 打开才有哨声），只在炸开时响
+    this.engine.onLaunch = (s) => {
+      if (this.cfg.sounds.launchSound) playLaunch(this.sounds.launch, vol(), s);
+    };
+    // 拨动亮闪闪小星：清脆的「叮」。点一下每次都响；划动 / 拨树时最快每 0.16 秒响一次，免得叮成一片
+    let lastTinkle = 0;
+    this.engine.onSparkle = (strength, tap) => {
+      const now = performance.now();
+      if (!tap && now - lastTinkle < 160 + Math.random() * 120) return;
+      lastTinkle = now;
+      playTinkle(vol(), strength);
+    };
     this.engine.onBurst = (b) => playBurst(this.sounds.burst, vol(), b.power, b.type === 'shape' || b.type === 'glitter' || b.type === 'crossette');
 
     const capture = el('div', 'fw-capture', root);
@@ -190,7 +201,32 @@ class FireworksView {
     );
 
     this.setMode('keys');
+    this.startMusic();
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** 进来就循环放 fireworks.json 的 music（走声音管家：静音开关管它，别的音乐、背景音乐自动让开） */
+  private startMusic(): void {
+    const m = this.cfg.music;
+    if (!m.src) {
+      this.stopMusic = duck();
+      return;
+    }
+    const audio = new Audio(assetUrl(m.src));
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = m.volume;
+    audio.addEventListener('error', () => console.warn(`[手势烟花] 音乐读不到：${m.src}（fireworks.json 的 music.src）`), { once: true });
+    const detach = attachMusic('fireworks', audio);
+    audio.play().catch((err) => {
+      if ((err as DOMException)?.name !== 'AbortError') console.info('[手势烟花] 音乐没能自动开始：', err);
+    });
+    this.stopMusic = () => {
+      audio.pause();
+      detach();
+      audio.removeAttribute('src');
+      audio.load();
+    };
   }
 
   destroy(): void {
@@ -201,7 +237,7 @@ class FireworksView {
     window.clearTimeout(this.toastTimer);
     for (const c of this.cleanups) c();
     this.engine.dispose();
-    this.releaseDuck();
+    this.stopMusic();
     document.body.classList.remove('fw-open');
   }
 
@@ -394,6 +430,7 @@ class FireworksView {
     if (!d || d.id !== e.pointerId || this.mode !== 'keys' || this.blocked()) return;
     const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
     if (d.drag || moved > 12) return; // 滑动是仙女棒，不算点
+    this.engine.sparkleAt(e.clientX, e.clientY); // 点的地方先闪一小圈亮星
     this.engine.launch(e.clientX, e.clientY, 0.8 + Math.random() * 0.35);
   };
 
@@ -495,6 +532,7 @@ class FireworksView {
       const charge = Math.min(1, (now - this.chargeStart) / 1000 / FULL_CHARGE);
       // 蓄满力一定是图案烟花（fireworks.json 的 fullChargeShape）；没蓄满按 shapeChance 随机
       const kind = charge >= 1 && this.cfg.fullChargeShape ? 'shape' : undefined;
+      this.engine.sparkleAt(this.aim.x, this.aim.y, Math.round(10 + 14 * charge)); // 张开手的地方闪一圈亮星（蓄得越久越多）
       this.engine.launch(this.aim.x, this.aim.y, 0.6 + 0.8 * charge, { kind });
       this.charging = false;
     }

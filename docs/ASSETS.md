@@ -26,7 +26,7 @@
 | 驾驶舱窗 | `cockpit-window` | `public/assets/models/cockpit-window.glb` | 能 | 占位（文件还没放） |
 | 专辑柜 | `album-shelf` | `public/assets/models/albumshelf.glb` | 能 | 正式 |
 | 黑胶唱片机 | `record-player` | `public/assets/models/turntable.glb` | 能 | 正式 |
-| 电视墙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 正式 |
+| 小蛙 | `tvwall` | `public/assets/models/tvwall.glb` | 能 | 正式 |
 | 信件和信箱 | `mailbox` | `public/assets/models/mailbox.glb` | 能 | 正式 |
 | 舷窗 | `porthole` | `public/assets/models/porthole.glb` | 能 | 正式 |
 | 左墙装饰 | `leftdecor` | `public/assets/models/leftdecor.glb` | 装饰 | 正式 |
@@ -118,6 +118,7 @@
 | 烟花形状「黑猫4」 | `public/assets/fireworks/黑猫4.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
 | 烟花升空的哨声（留空 = 代码合成） | （空） | mp3，1 秒左右 | 占位（还没填） |
 | 烟花炸开的声音（留空 = 代码合成） | （空） | mp3，2 秒左右 | 占位（还没填） |
+| fireworks.music.src | `public/assets/audio/xingxiu.mp3` | — | 正式 |
 
 ### 黑胶买手店专辑（`public/content/albums.json`）
 

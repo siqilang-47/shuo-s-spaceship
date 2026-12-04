@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
 import { onlyAllow, setBeacon, setHidden, ship } from '../../scene/interaction';
 import { findPart } from '../../scene/models';
-import { attachMusic, breakMusic } from '../../state/sound';
+import { attachMusic, breakMusic, fadeMusic } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
 import { setAutoPopup } from '../computer';
 import { isGameCleared } from '../game';
@@ -12,7 +12,7 @@ import { playCutscene } from './cutscene';
 import { Mood } from './mood';
 import { playAlarm, playRing } from './sfx';
 import { getStory, saveStory } from './state';
-import { alarm, black, caption, shout, tip } from './ui';
+import { alarm, black, caption, danmaku, tip } from './ui';
 
 /**
  * story 模块：买手店小蛙黑化（PRD 4.8）。唱片机每「开始播放一首」计 1：
@@ -54,6 +54,16 @@ interface StoryContent {
   letter: { title: string; text: string; button: string };
   cutscene: { video: string; intro: string; captions: string[]; outro: string };
   phoneAudio: string;
+  /** 电话音频的字幕：start / end 是音频里第几秒（end 之后这句一直留着，直到下一句或黑屏） */
+  phoneCaptions: Array<{ start: number; end: number; text: string }>;
+  /** 电话音频最后几秒慢慢淡出 */
+  phoneFadeOut: number;
+  /** 电话放完后黑屏停多久（秒） */
+  phoneBlack: number;
+  /** 电话音频放完时红色还剩多少（0~1）：越大退得越慢，剩下的趁黑屏一起退掉 */
+  phoneRedEnd: number;
+  /** 满屏弹幕的字 */
+  danmaku: string;
   sfx: { alarm: string; ring: string };
   allowReplay: boolean;
 }
@@ -106,6 +116,14 @@ function readContent(): StoryContent {
       outro: str(r.cutscene?.outro, ''),
     },
     phoneAudio: typeof r.phoneAudio === 'string' ? r.phoneAudio.trim() : '',
+    phoneCaptions: (Array.isArray(r.phoneCaptions) ? r.phoneCaptions : [])
+      .filter((x: any) => typeof x?.text === 'string' && typeof x?.start === 'number')
+      .map((x: any) => ({ start: x.start, end: num(x.end, x.start + 3), text: x.text }))
+      .sort((a: { start: number }, b: { start: number }) => a.start - b.start),
+    phoneFadeOut: Math.max(0, num(r.phoneEnd?.fadeOutSeconds, 1.2)),
+    phoneBlack: Math.max(0, num(r.phoneEnd?.blackSeconds, 3)),
+    phoneRedEnd: Math.min(1, Math.max(0, num(r.phoneEnd?.redAtEnd, 0.45))),
+    danmaku: str(r.subtitles?.danmaku, '接电话'),
     sfx: { alarm: typeof r.sfx?.alarm === 'string' ? r.sfx.alarm.trim() : '', ring: typeof r.sfx?.ring === 'string' ? r.sfx.ring.trim() : '' },
     allowReplay: r.allowReplay !== false,
   };
@@ -149,6 +167,8 @@ let ringTimer = 0;
 let ringFrame = 0;
 let waitingPhone = false;
 let phoneBusy = false;
+/** 满屏弹幕还在时：调用它让弹幕一下子全部消失 */
+let stopDanmaku: (() => void) | null = null;
 let running = false;
 
 /** 第 count 首对应的红色程度（0~1）：warm 之前 0，warn 时 1 */
@@ -375,7 +395,8 @@ async function solutionTwo(): Promise<void> {
   caption(rest.at(-1) ?? first, { bold: true });
   await sleep(1000);
   startRinging();
-  await shout(c.sub.solution2Final, 2);
+  // 满屏「接电话」弹幕从左往右飘，一直不停，直到点了红色电话才一下子全部消失（弹幕不挡鼠标）
+  stopDanmaku = danmaku(c.danmaku);
   caption(c.sub.solution2Final, { bold: true, alarm: true });
   onlyAllow([PHONE]);
   setBeacon(PHONE, true);
@@ -456,27 +477,67 @@ function liftHandset(lift: boolean): Promise<void> {
   });
 }
 
-/** 放电话里的音频（《声入人心》自我介绍）；放完 resolve。还没放音频文件时提示 4 秒 */
-function playPhone(): Promise<void> {
+/**
+ * 放电话里的音频（《声入人心》自我介绍）；放完 resolve。还没放音频文件时提示 4 秒。
+ * 一边放一边按 phoneCaptions 出字幕；最后 phoneFadeOut 秒慢慢淡出。
+ * fadeRed = 剧情里接的这一通：红色跟着音频慢慢退去（放完时刚好退完）。
+ */
+function playPhone(fadeRed: boolean): Promise<void> {
   if (!c.phoneAudio) {
     caption(c.sub.noAudio);
     console.warn(`${TAG} story.json 的 phoneAudio 还是空的：电话接起来没有声音`);
+    if (fadeRed) mood?.setRed(0, 4);
     return sleep(4000);
   }
   return new Promise((resolve) => {
     const a = new Audio(assetUrl(c.phoneAudio));
     const detach = attachMusic('story-phone', a);
+    let frame = 0;
+    let started = false;
+    let fading = false;
+    let shown = '';
+    let finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(frame);
       detach();
       resolve();
     };
+    // 每一帧看音频放到第几秒：换字幕、到结尾开始淡出
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      const t = a.currentTime;
+      const dur = Number.isFinite(a.duration) ? a.duration : 0;
+      if (!started && t > 0 && dur) {
+        started = true;
+        // 红色从现在起慢慢退：音频放完时还剩 phoneRedEnd（12/4 用户要退得慢一点），剩下的趁黑屏退掉
+        if (fadeRed) mood?.setRed(c.phoneRedEnd, Math.max(1, dur - t));
+      }
+      let line = c.sub.calling;
+      for (const cap of c.phoneCaptions) if (t >= cap.start) line = cap.text;
+      if (line !== shown) {
+        shown = line;
+        caption(line);
+      }
+      if (!fading && dur && c.phoneFadeOut > 0 && t >= dur - c.phoneFadeOut) {
+        fading = true;
+        void fadeMusic('story-phone', 0, Math.max(0.1, dur - t));
+      }
+    };
+    frame = requestAnimationFrame(tick);
     a.addEventListener('ended', done, { once: true });
     a.addEventListener('error', () => {
       console.warn(`${TAG} 电话音频读不到或格式不支持：${c.phoneAudio}（请用 mp3）`);
+      cancelAnimationFrame(frame);
       caption(c.sub.noAudio);
+      if (fadeRed) mood?.setRed(0, 3);
       window.setTimeout(done, 3000);
     });
-    void a.play().catch(() => window.setTimeout(done, 3000));
+    void a.play().catch(() => {
+      if (fadeRed) mood?.setRed(0, 3);
+      window.setTimeout(done, 3000);
+    });
   });
 }
 
@@ -484,26 +545,32 @@ async function answerPhone(): Promise<void> {
   waitingPhone = false;
   phoneBusy = true;
   stopRinging();
+  // 弹幕和「接电话！！！」字幕一下子全部消失
+  stopDanmaku?.();
+  stopDanmaku = null;
+  caption(null);
   setBeacon(PHONE, false);
   onlyAllow([]);
+  mood?.setFlicker(false);
   await liftHandset(true);
   caption(c.sub.calling);
-  await playPhone();
+  await playPhone(true);
   void liftHandset(false);
-  // 画面黑 1.5 秒，淡回来时一切恢复（镜头趁黑转回左墙，看得到小蛙好了）
-  await black(true, 0.6);
+  // 画面黑 phoneBlack 秒（默认 3 秒，比解法 1 的结尾停得久），淡回来时一切恢复（镜头趁黑转回左墙，看得到小蛙好了）
+  await black(true, 0.8);
   caption(null);
-  mood?.setFlicker(false);
   mood?.setRed(0, 0);
   mood?.setCrack(0);
   void ship.turnTo('left');
-  await sleep(1500);
+  await sleep(c.phoneBlack * 1000);
   await black(false, 1.2);
   phoneBusy = false;
   finish();
 }
 
 function finish(): void {
+  stopDanmaku?.();
+  stopDanmaku = null;
   saveStory({ phase: 'done' });
   onlyAllow(null);
   setBeacon(COMPUTER, false);
@@ -586,7 +653,7 @@ const module: FocusModule = {
     else if (getStory().phase === 'done' && c.allowReplay && !phoneBusy) {
       phoneBusy = true;
       void liftHandset(true)
-        .then(() => playPhone())
+        .then(() => playPhone(false))
         .then(() => liftHandset(false))
         .then(() => {
           phoneBusy = false;

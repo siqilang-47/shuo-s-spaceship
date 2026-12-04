@@ -22,10 +22,12 @@ import './game.css';
  */
 
 /** 关卡场景：整关有多长、地面高度、NPC 在哪、走多快、离 NPC 多近会弹对话 */
-const WORLD = 640;
+// 12/4：用户觉得走太久才见到 NPC → NPC 从 360 挪到 190（一进关卡就能在画面右边看到他，走 2 秒左右），
+// 整关也从 640 缩到 480（聊完往右走到出口也快一些），走路稍快一点
+const WORLD = 480;
 const GROUND = 146;
-const NPC_X = 360;
-const SPEED = 72;
+const NPC_X = 190;
+const SPEED = 80;
 const TALK_RANGE = 28;
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 

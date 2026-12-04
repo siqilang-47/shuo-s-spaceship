@@ -33,7 +33,7 @@ interface ComputerContent {
   desktop?: {
     wallpaper?: string;
     menuTitle?: string;
-    apps?: { video?: string; game?: string; letter?: string };
+    apps?: { video?: string; game?: string; letter?: string; letterIcon?: string };
     comingSoon?: string;
     letterLocked?: string;
   };
@@ -62,6 +62,7 @@ const module: FocusModule = {
         video: text(c.desktop?.apps?.video, '影视'),
         game: text(c.desktop?.apps?.game, "Shuo's adventure"),
         letter: text(c.desktop?.apps?.letter, '信'),
+        letterIcon: text(c.desktop?.apps?.letterIcon, text(c.desktop?.apps?.letter, '信')),
       },
       comingSoon: text(c.desktop?.comingSoon, '即将开放'),
       letterLocked: text(c.desktop?.letterLocked, '集齐 5 个收藏后才能拆开'),
