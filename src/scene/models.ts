@@ -130,6 +130,22 @@ function cloneFor(def: SceneObject, source: THREE.Object3D): THREE.Object3D {
     }
     c.userData.objectId = def.id;
   });
+  // hitParts：只有这几个部件算这个物件（能点、发光），其余只陈列：挡住后面，但点了没反应、不发光
+  if (def.hitParts?.length) {
+    const hits = def.hitParts.flatMap((n) => findParts(model, n));
+    if (!hits.length) console.warn(`[模型] ${def.id} 的模型里找不到 hitParts（${def.hitParts.join('、')}），整个模型都能点`);
+    else {
+      model.traverse((c) => {
+        c.userData.objectId = `${def.id}:decor`;
+        c.userData.noGlow = true;
+      });
+      for (const h of hits)
+        h.traverse((c) => {
+          c.userData.objectId = def.id;
+          c.userData.noGlow = false;
+        });
+    }
+  }
   return model;
 }
 

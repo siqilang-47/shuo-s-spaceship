@@ -4,7 +4,7 @@
 > 状态：**正式** = 文件已经放好；**占位** = 还没有，网站暂时用代替品（几何体、纯色、提示文字）显示。
 > 换素材最省事的办法：把文件按下面「收件箱文件名」放进 `_inbox/`，让 AI 助手整理收件箱。
 
-## 一、3D 模型（18 / 23 已换成正式模型）
+## 一、3D 模型（21 / 24 已换成正式模型）
 
 收件箱文件名：`模型-物件名.glb`（比如 `模型-黑猫水杯.glb`），会自动压缩后放到下面的路径。
 格式：glb（或 gltf），每个不超过 5 MB；正面朝 +Z（Blender 里是朝 -Y），单位米。
@@ -35,8 +35,9 @@
 | 猫窝 | `cat-bed` | `public/assets/models/catcorner.glb` | 装饰 | 正式 |
 | 保险柜 | `safe` | `public/assets/models/safe.glb` | 能 | 正式 |
 | 后墙装饰 | `backdecor` | `public/assets/models/backdecor.glb` | 装饰 | 正式 |
-| 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 占位（文件还没放） |
-| 红色电话 | `redphone` | `public/assets/models/redphone.glb` | 能 | 占位（文件还没放） |
+| 吧台 | `bar` | `public/assets/models/bar.glb` | 能 | 正式 |
+| 酒架 | `barshelf` | `public/assets/models/barshelf.glb` | 装饰 | 正式 |
+| 红色电话 | `redphone` | `public/assets/models/phone.glb` | 能 | 正式 |
 
 ## 二、物件表面贴的远看图
 
@@ -314,7 +315,7 @@
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | 黑化剧情解法 1：过场动画（空着就用代码画的像素过场） | （空） | mp4（H.264）或 gif，15–20 秒 | 占位（还没填） |
-| 黑化剧情解法 2：红色电话里的《声入人心》自我介绍（只放声音） | （空） | mp3，128kbps | 占位（还没填） |
+| 黑化剧情解法 2：红色电话里的《声入人心》自我介绍（只放声音） | `public/assets/audio/phone.mp3` | mp3，128kbps | 正式 |
 | 黑化剧情：警报音（空着就用代码合成的警笛） | （空） | mp3，128kbps，4 秒左右 | 占位（还没填） |
 | 黑化剧情：电话铃声（空着就用代码合成的铃声） | （空） | mp3，128kbps，2 秒左右一声 | 占位（还没填） |
 

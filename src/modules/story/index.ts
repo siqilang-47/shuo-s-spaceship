@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assetUrl, getContent } from '../../content/loadContent';
 import { onlyAllow, setBeacon, setHidden, ship } from '../../scene/interaction';
+import { findPart } from '../../scene/models';
 import { attachMusic, breakMusic } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
 import { setAutoPopup } from '../computer';
@@ -138,6 +139,8 @@ function setActive(on: boolean): void {
 let c: StoryContent = readContent();
 let mood: Mood | null = null;
 let handset: THREE.Object3D | null = null;
+/** 电话机身（正式模型的 phone_body；占位时是整组），响铃时整部轻微震 */
+let phoneBody: THREE.Object3D | null = null;
 let camera: THREE.Camera | null = null;
 /** 电视墙上每块屏幕（小气泡从它们旁边冒出来） */
 let tvScreens: THREE.Object3D[] = [];
@@ -386,31 +389,71 @@ function startRinging(): void {
     ringTimer = window.setTimeout(ring, 2600);
   };
   ring();
-  // 听筒一跳一跳地震（响铃的那 1 秒震，停的时候不震）
-  const base = handset ? { y: handset.position.y, rz: handset.rotation.z } : null;
+  // 响铃的那 1 秒：听筒在钩子上快速抖 + 整部电话轻微震；停的时候不动
+  const hBase = handset ? { y: handset.position.y, rz: handset.rotation.z } : null;
+  const bBase = phoneBody ? { p: phoneBody.position.clone(), r: phoneBody.rotation.clone() } : null;
   const start = performance.now();
   const shake = (now: number) => {
     ringFrame = requestAnimationFrame(shake);
-    if (!handset || !base) return;
     const t = ((now - start) / 1000) % 2.6;
     const on = t < 0.4 || (t > 0.6 && t < 1.0);
-    handset.position.y = base.y + (on ? Math.abs(Math.sin(now / 18)) * 0.012 : 0);
-    handset.rotation.z = base.rz + (on ? Math.sin(now / 22) * 0.08 : 0);
+    if (handset && hBase) {
+      handset.position.y = hBase.y + (on ? Math.abs(Math.sin(now / 14)) * 0.01 : 0);
+      handset.rotation.z = hBase.rz + (on ? Math.sin(now / 16) * 0.09 : 0);
+    }
+    if (phoneBody && bBase) {
+      phoneBody.position.x = bBase.p.x + (on ? Math.sin(now / 9) * 0.0018 : 0);
+      phoneBody.position.y = bBase.p.y + (on ? Math.sin(now / 11) * 0.0012 : 0);
+      phoneBody.rotation.y = bBase.r.y + (on ? Math.sin(now / 13) * 0.012 : 0);
+    }
   };
-  if (handset) {
-    handset.userData.storyBase = base;
-    ringFrame = requestAnimationFrame(shake);
-  }
+  if (handset) handset.userData.storyBase = hBase;
+  if (phoneBody) phoneBody.userData.storyBase = bBase;
+  ringFrame = requestAnimationFrame(shake);
 }
 
 function stopRinging(): void {
   window.clearTimeout(ringTimer);
   cancelAnimationFrame(ringFrame);
-  const base = handset?.userData.storyBase as { y: number; rz: number } | undefined;
-  if (handset && base) {
-    handset.position.y = base.y;
-    handset.rotation.z = base.rz;
+  const hb = handset?.userData.storyBase as { y: number; rz: number } | undefined;
+  if (handset && hb) {
+    handset.position.y = hb.y;
+    handset.rotation.z = hb.rz;
   }
+  const bb = phoneBody?.userData.storyBase as { p: THREE.Vector3; r: THREE.Euler } | undefined;
+  if (phoneBody && bb) {
+    phoneBody.position.copy(bb.p);
+    phoneBody.rotation.copy(bb.r);
+  }
+}
+
+/** 接电话：听筒从钩子上拿起来一点（往上 + 往房间里），lift = false 放回去 */
+function liftHandset(lift: boolean): Promise<void> {
+  const h = handset;
+  if (!h?.parent) return Promise.resolve();
+  h.userData.hookPos ??= h.position.clone();
+  const hook = h.userData.hookPos as THREE.Vector3;
+  let to = hook;
+  if (lift) {
+    // 在世界坐标里算：往上 6 厘米、离墙 5 厘米（朝房间中心），再换回听筒父物体的坐标
+    const world = h.parent.localToWorld(hook.clone());
+    const inward = new THREE.Vector3(-world.x, 0, -world.z).normalize();
+    world.add(new THREE.Vector3(0, 0.06, 0)).addScaledVector(inward, 0.05);
+    to = h.parent.worldToLocal(world);
+  }
+  return new Promise((resolve) => {
+    const from = h.position.clone();
+    const t0 = performance.now();
+    const dur = lift ? 450 : 350;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = lift ? 1 - (1 - k) ** 3 : k * k;
+      h.position.lerpVectors(from, to, e);
+      if (k < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
 }
 
 /** 放电话里的音频（《声入人心》自我介绍）；放完 resolve。还没放音频文件时提示 4 秒 */
@@ -443,8 +486,10 @@ async function answerPhone(): Promise<void> {
   stopRinging();
   setBeacon(PHONE, false);
   onlyAllow([]);
+  await liftHandset(true);
   caption(c.sub.calling);
   await playPhone();
+  void liftHandset(false);
   // 画面黑 1.5 秒，淡回来时一切恢复（镜头趁黑转回左墙，看得到小蛙好了）
   await black(true, 0.6);
   caption(null);
@@ -502,7 +547,8 @@ const module: FocusModule = {
     mood = new Mood(root);
     const phone = objects.find((o) => o.def.id === PHONE);
     if (!phone) console.warn(`${TAG} objects.ts 里找不到红色电话（${PHONE}），解法 2 没法点电话`);
-    handset = phone?.group.getObjectByName('handset') ?? null;
+    handset = (phone?.model && findPart(phone.model, 'handset')) || (phone?.group.getObjectByName('handset') ?? null);
+    phoneBody = (phone?.model && findPart(phone.model, 'phone_body')) || (phone?.group ?? null);
 
     const s = getStory();
     // 红色电话平时是装饰；剧情做完以后可以点了重听
@@ -539,10 +585,13 @@ const module: FocusModule = {
     if (waitingPhone) void answerPhone();
     else if (getStory().phase === 'done' && c.allowReplay && !phoneBusy) {
       phoneBusy = true;
-      void playPhone().then(() => {
-        phoneBusy = false;
-        caption(null);
-      });
+      void liftHandset(true)
+        .then(() => playPhone())
+        .then(() => liftHandset(false))
+        .then(() => {
+          phoneBusy = false;
+          caption(null);
+        });
     }
   },
 };

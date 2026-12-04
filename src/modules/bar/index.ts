@@ -1,8 +1,10 @@
 import gsap from 'gsap';
+import type * as THREE from 'three';
+import { findPart } from '../../scene/models';
 import { assetUrl, getContent } from '../../content/loadContent';
 import type { Effect } from '../../state/sound';
 import { addDebugButton } from '../../ui/debugPanel';
-import type { FocusModule, ModuleContext } from '../types';
+import type { FocusModule, ModuleContext, ShipContext } from '../types';
 import { drawGlass, drawLocked, imageExists, mixColors, picture, type GlassColors } from './glass';
 import { itemSvg } from './items';
 import { COLUMNS, findRecipe, lintRecipes, type Choice, type Column, type Match, type Option, type Recipe } from './recipes';
@@ -614,6 +616,7 @@ class BarUi {
     stage.innerHTML = SHAKER_SVG;
     stage.appendChild(h('p', 'bar-shake-text', this.ui.shaking));
     this.showOverlay(stage);
+    shakeSceneShaker(seconds); // 场景里吧台上的摇酒壶也一起摇
     // 声音不等：文件慢慢查，查到了再响，动画照常按时结束
     void playShake(this.c.shake?.sound ?? '', seconds, this.c.shake?.volume ?? 0.8)
       .then((fx) => {
@@ -826,7 +829,48 @@ addDebugButton('吧台调酒', '清空酒单', () => {
   ui?.refresh();
 });
 
+// ---------------------------------------------------------- 场景里的摇酒壶（bar.glb 的 shaker）
+
+let shaker: THREE.Object3D | null = null;
+let shakerBase: { y: number; rx: number; rz: number } | null = null;
+let shakerTween: gsap.core.Timeline | null = null;
+
+/** 「制作完成」时吧台上的 shaker 跟着摇：先提起来一点，上下左右快速晃 seconds 秒，再放回原位 */
+function shakeSceneShaker(seconds: number): void {
+  if (!shaker || !shakerBase) return;
+  const b = shakerBase;
+  shakerTween?.kill();
+  const s = shaker;
+  const lift = 0.05;
+  const beat = 0.11; // 每晃一下多少秒
+  const n = Math.max(2, Math.round((seconds - 0.3) / (beat * 2)));
+  const tl = gsap.timeline({
+    onComplete: () => {
+      s.position.y = b.y;
+      s.rotation.x = b.rx;
+      s.rotation.z = b.rz;
+    },
+  });
+  tl.to(s.position, { y: b.y + lift, duration: 0.15, ease: 'power2.out' });
+  for (let i = 0; i < n; i++) {
+    const dir = i % 2 ? -1 : 1;
+    tl.to(s.position, { y: b.y + lift + 0.025 * dir, duration: beat, ease: 'sine.inOut' });
+    tl.to(s.rotation, { z: b.rz + 0.22 * dir, x: b.rx + 0.08 * dir, duration: beat, ease: 'sine.inOut' }, '<');
+  }
+  tl.to(s.position, { y: b.y, duration: 0.15, ease: 'power2.in' });
+  tl.to(s.rotation, { x: b.rx, z: b.rz, duration: 0.15 }, '<');
+  shakerTween = tl;
+}
+
+addDebugButton('吧台调酒', '摇一下摇酒壶（场景里）', () => shakeSceneShaker(1.5));
+
 const module: FocusModule = {
+  attach({ objects }: ShipContext) {
+    const bar = objects.find((o) => o.def.id === 'bar');
+    shaker = bar?.model ? findPart(bar.model, 'shaker') : null;
+    if (shaker) shakerBase = { y: shaker.position.y, rx: shaker.rotation.x, rz: shaker.rotation.z };
+    else if (bar?.model) console.warn(`${TAG} 吧台模型里找不到 shaker，「制作完成」时场景里不会摇`);
+  },
   open(ctx: ModuleContext) {
     const c = content();
     if (!c) {

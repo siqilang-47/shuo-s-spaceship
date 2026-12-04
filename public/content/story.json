@@ -71,7 +71,7 @@
     ],
     "outro": "抓到了！小蛙冷静下来了。"
   },
-  "phoneAudio": "",
+  "phoneAudio": "assets/audio/phone.mp3",
   "sfx": {
     "alarm": "",
     "ring": ""

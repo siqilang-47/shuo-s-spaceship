@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applyLookLights, applyLookMaterials } from './look';
+import { applyLookGlow, applyLookLights, applyLookMaterials } from './look';
 import { prefersReducedMotion } from '../intro/cover';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
@@ -115,6 +115,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   const objects = buildObjects(scene);
   addLights(scene);
   applyLookMaterials(scene); // public/content/look.json 的材质微调（比如黑猫的毛别泛白）
+  applyLookGlow(scene); // look.json 的 glow：酒架灯带 shelf_led、以后吊灯的 lamp_glow 亮起来
 
   // 每个视角要看全的东西：这面墙 + 这面墙上的物件
   const viewContent = {} as Record<WallId, ViewContent>;

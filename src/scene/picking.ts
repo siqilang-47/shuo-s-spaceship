@@ -75,7 +75,7 @@ export class Picker {
 
 function glow(obj: PlacedObject, on: boolean): void {
   obj.group.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return;
+    if (!(child instanceof THREE.Mesh) || child.userData.noGlow) return;
     const mat = child.material as THREE.Material;
     if (mat instanceof THREE.MeshStandardMaterial) {
       // 记住原来的自发光（电脑屏幕、灯泡本来就亮），取消悬停时还原

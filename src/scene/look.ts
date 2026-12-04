@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getContent } from '../content/loadContent';
-import { LIGHTS } from './views';
+import { findParts } from './models';
+import { LIGHTS, PALETTE } from './views';
 
 /**
  * 网页里的灯光、色彩微调（public/content/look.json）。
@@ -12,10 +13,15 @@ import { LIGHTS } from './views';
  *                 roughness   直接改粗糙度（0 光滑反光 ~ 1 完全哑光）
  *                 color       直接换颜色（"#774D2F"）。给 Blender 里用程序化节点（噪声 → 颜色渐变）上色、
  *                             导出后变成纯白的材质临时补颜色；模型修好后删掉这一条
+ *   glow        会发光的部件（按部件名找，比如酒架的 shelf_led、吊灯的 lamp_glow）：
+ *                 intensity  自发光亮度（模型里自带的发光颜色乘这个数；模型没有发光颜色就用 color）
+ *                 light      再打几盏暖色点光照亮周围（0 或不写 = 只自己亮）；lights 几盏（沿部件长边排开，默认 2）、
+ *                            distance 照多远（米，默认 1.2）
  */
 interface LookFile {
   lights?: Partial<Record<'ambient' | 'environment' | 'ceilingLamp' | 'barPendant' | 'barSpot' | 'photoSpot' | 'deskLamp' | 'stringLights', number>>;
   materials?: { name: string; sheen?: number; brightness?: number; roughness?: number; color?: string }[];
+  glow?: { part: string; intensity: number; light?: number; lights?: number; distance?: number; color?: string }[];
 }
 
 function readLook(): LookFile {
@@ -61,4 +67,41 @@ export function applyLookMaterials(root: THREE.Object3D): void {
       std.needsUpdate = true;
     }
   });
+}
+
+/** 场景搭好以后调用：look.json 的 glow，让灯带、灯泡这类部件亮起来（找不到的部件跳过，模型还没到也不报错） */
+export function applyLookGlow(scene: THREE.Object3D): void {
+  for (const g of readLook().glow ?? []) {
+    if (!g.part) continue;
+    const parts = findParts(scene, g.part);
+    for (const part of parts) {
+      part.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
+          if (!m.emissive) continue;
+          if (m.emissive.getHex() === 0) m.emissive.set(g.color ?? m.color ?? PALETTE.warmLight);
+          m.emissiveIntensity = g.intensity;
+          // 悬停发光还原时用这个当原样（不然移开鼠标灯带会灭）
+          m.userData.baseEmissive = { color: m.emissive.clone(), intensity: m.emissiveIntensity };
+        }
+      });
+      if (!(g.light && g.light > 0)) continue;
+      // 沿部件最长的水平方向等距排几盏点光，稍微往房间里挪一点（照亮板上的瓶子和墙）
+      part.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(part);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const along = size.x > size.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+      const len = Math.max(size.x, size.z);
+      const inward = new THREE.Vector3(-center.x, 0, -center.z).normalize().multiplyScalar(0.12);
+      const n = Math.max(1, Math.round(g.lights ?? 2));
+      for (let i = 0; i < n; i++) {
+        const l = new THREE.PointLight(g.color ?? PALETTE.warmLight, g.light, g.distance ?? 1.2, 2);
+        l.position.copy(center).addScaledVector(along, ((i + 0.5) / n - 0.5) * len).add(inward);
+        l.name = `glow-light-${g.part}`;
+        scene.add(l);
+      }
+    }
+  }
 }

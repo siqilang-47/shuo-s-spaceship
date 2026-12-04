@@ -171,6 +171,11 @@ export interface SceneObject extends Picture {
    * 主程序不让它发光、不显示名字、点了也不推镜头，只用它挡住后面的东西。
    */
   ownPointer?: boolean;
+  /**
+   * 模型里只有这几个部件（和它们的子物体）算这个物件：能点、悬停发光。
+   * 其余部件只陈列（会挡住后面，但点了没反应、不发光）。吧台用：只有 bar_counter 能点，凳子、杯子不能点。
+   */
+  hitParts?: string[];
 }
 
 /**
@@ -849,51 +854,64 @@ export const OBJECTS: SceneObject[] = [
   },
 
   // ================================================================ 右墙
+  // 12/4 按概念图（右墙-v4）重建，模型在 Blender「右墙-红色电话.blend」，三个集合都按房间坐标导出
+  // （没有单一根物体），所以 blender.at 都是原点。吊灯模型还没做，现在仍是 shipRoom.ts 代码画的两盏。
   {
+    // 集合「吧台」：bar_counter（台身，能点）、shaker（摇酒壶，「制作完成」时跟着摇）、glasses、stools
     id: 'bar',
     name: '吧台',
     model: 'assets/models/bar.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
+    hitParts: ['bar_counter'], // 只有台身能点、会发光；凳子、杯子、摇酒壶不能点
     wall: 'right',
     clickable: true,
     module: 'bar',
-    shape: 'box', // 台身
+    shape: 'box', // 台身（占位）
     mat: 'white',
     x: 0,
     y: 0,
     out: 0,
-    size: { w: 2.4, h: 1.02, d: 0.52 },
+    size: { w: 1.6, h: 1.01, d: 0.55 },
+    parts: [{ shape: 'box', x: 0, y: 1.01, out: 0, size: { w: 1.6, h: 0.04, d: 0.58 }, mat: 'walnut' }], // 台面
+  },
+  {
+    // 集合「酒架」：shelves（四块胡桃木板）、shelf_led（板下暖白灯带，亮度在 look.json 的 glow）、bottles（12 个瓶子）
+    id: 'barshelf',
+    name: '酒架',
+    model: 'assets/models/barshelf.glb',
+    scale: 1,
+    offset: [0, 0, 0],
+    rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
+    wall: 'right',
+    clickable: false,
+    shape: 'box', // 占位：左下一块板，其余在 parts
+    mat: 'walnut',
+    x: -0.73,
+    y: 1.28,
+    out: 0,
+    size: { w: 0.66, h: 0.035, d: 0.2 },
     parts: [
-      { shape: 'box', x: 0, y: 1.02, out: 0, size: { w: 2.5, h: 0.04, d: 0.58 }, mat: 'walnut' }, // 台面
-      // 墙上的酒架：分成左右两块，中间让出小圆舷窗
-      { shape: 'box', x: -0.85, y: 1.5, out: 0, size: { w: 0.8, h: 0.03, d: 0.2 }, mat: 'walnut' },
-      { shape: 'box', x: 0.85, y: 1.5, out: 0, size: { w: 0.8, h: 0.03, d: 0.2 }, mat: 'walnut' },
-      // 酒架上的瓶子
-      ...[-1.1, -0.85, -0.6, 0.6, 0.85, 1.1].map((x, i) => ({
-        shape: 'cylinder' as const,
-        x,
-        y: 1.53,
-        out: 0.04,
-        size: { w: 0.08, h: i % 2 ? 0.26 : 0.32, d: 0.08 },
-        mat: 'bottle' as const,
-      })),
-      // 台面上的杯子
-      { shape: 'cylinder', x: -0.4, y: 1.06, out: 0.3, size: { w: 0.08, h: 0.12, d: 0.08 }, mat: 'bottle' },
-      { shape: 'cylinder', x: 0.5, y: 1.06, out: 0.25, size: { w: 0.1, h: 0.08, d: 0.1 }, mat: 'silver' }, // 摇酒壶
+      { shape: 'box', x: 0.73 * 2, y: 0, out: 0, size: { w: 0.66, h: 0.035, d: 0.2 }, mat: 'walnut' },
+      { shape: 'box', x: 0, y: 0.39, out: 0, size: { w: 0.66, h: 0.035, d: 0.2 }, mat: 'walnut' },
+      { shape: 'box', x: 0.73 * 2, y: 0.39, out: 0, size: { w: 0.66, h: 0.035, d: 0.2 }, mat: 'walnut' },
     ],
   },
   {
     // 剧情用（PRD 4.8 解法 2）：吧台右边墙上挂着的红色电话。平时是装饰（点不到、不发光），
     // 只有黑化剧情走到「接电话！」时才能点；剧情完成后可以点了重听（story.json 的 allowReplay）。
-    // 名字叫 handset 的零件是听筒，响铃时 story 模块让它一跳一跳地震。
+    // 集合「红色电话」：phone_body（机身，响铃时整部轻微震）、handset（听筒，轴心在挂钩那头：响铃时在钩上抖，
+    // 接听时先拿起来一点）、dial（拨号盘，轴心在圆心）、cord（电话线）。
     id: 'redphone',
     name: '红色电话',
-    model: 'assets/models/redphone.glb',
+    model: 'assets/models/phone.glb',
     scale: 1,
     offset: [0, 0, 0],
     rotation: [0, 0, 0],
+    blender: { at: [0, 0, 0], rotZ: 0 },
     wall: 'right',
     clickable: true,
     module: 'story',

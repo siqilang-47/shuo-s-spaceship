@@ -445,6 +445,8 @@ export const CONTENT_FILES = {
         },
         // 按材质名（包含这几个字就算）微调模型：sheen 绒毛光泽倍数、brightness 颜色深浅倍数、roughness 粗糙度 0~1
         'materials?': { list: { fields: { name: 'text', 'sheen?': 'number', 'brightness?': 'number', 'roughness?': 'number', 'color?': 'color' } } },
+        // 会发光的部件（酒架灯带 shelf_led、以后吊灯的 lamp_glow）：intensity 自发光亮度、light 打出来的暖光（0 = 不打光）、lights 几盏、color 光的颜色
+        'glow?': { list: { fields: { part: 'text', intensity: 'number', 'light?': 'number', 'lights?': 'number', 'distance?': 'number', 'color?': 'color' } } },
       },
     },
   },

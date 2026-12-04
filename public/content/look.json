@@ -43,6 +43,27 @@
     {
       "name": "银色 · 抛光边缘",
       "brightness": 0.75
+    },
+    {
+      "name": "胡桃木 · 竖纹",
+      "color": "#774D2F"
+    },
+    {
+      "name": "层板 · 横纹胡桃木",
+      "color": "#774D2F"
+    },
+    {
+      "name": "白石 · 细灰纹",
+      "color": "#ECE7DD"
+    }
+  ],
+  "glow": [
+    {
+      "part": "shelf_led",
+      "intensity": 4,
+      "light": 1.2,
+      "lights": 2,
+      "distance": 1.1
     }
   ]
 }
