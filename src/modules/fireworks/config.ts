@@ -35,7 +35,20 @@ export interface FireworksConfig {
   /** 摄像头小窗里显示不显示真实画面（false = 只画手的骨架，看不到脸） */
   showCameraVideo: boolean;
   /** 没人操作时自动放：停手 idleSeconds 秒后开始，每隔 minSeconds~maxSeconds 秒放一发 */
-  auto: { enabled: boolean; idleSeconds: number; minSeconds: number; maxSeconds: number };
+  /**
+   * 没人操作时自动放。followMusic = 跟着音乐（music）的节拍放：听到鼓点（音量突然变大）就放一发，
+   * 两发至少隔 beatGap 秒；sensitivity 越小越容易算成鼓点；安静段落超过 maxSeconds 没鼓点也放一发。
+   * 量不到音乐（没有音乐、浏览器不支持）时按 minSeconds~maxSeconds 随机放。
+   */
+  auto: {
+    enabled: boolean;
+    idleSeconds: number;
+    minSeconds: number;
+    maxSeconds: number;
+    followMusic: boolean;
+    beatGap: number;
+    sensitivity: number;
+  };
   /** 每发烟花的大小倍数（普通烟花和图案都算；1 = 原来的大小） */
   burstSize: number;
   /** 平时随机放的烟花里，各种类的权重 */
@@ -114,7 +127,7 @@ const DEFAULTS: FireworksConfig = {
   music: { src: '', volume: 0.8 },
   fullChargeShape: true,
   showCameraVideo: false,
-  auto: { enabled: true, idleSeconds: 1.5, minSeconds: 0.6, maxSeconds: 1.3 },
+  auto: { enabled: true, idleSeconds: 1.5, minSeconds: 0.6, maxSeconds: 1.3, followMusic: true, beatGap: 0.35, sensitivity: 1.15 },
   burstSize: 0.7,
   burstTypes: BURSTS,
   tree: TREE,
@@ -186,6 +199,9 @@ export function readConfig(): FireworksConfig {
       idleSeconds: Math.max(0, num(a.idleSeconds, DEFAULTS.auto.idleSeconds)),
       minSeconds: Math.max(0.2, num(a.minSeconds, DEFAULTS.auto.minSeconds)),
       maxSeconds: Math.max(Math.max(0.2, num(a.minSeconds, DEFAULTS.auto.minSeconds)), num(a.maxSeconds, DEFAULTS.auto.maxSeconds)),
+      followMusic: a.followMusic !== false,
+      beatGap: Math.max(0.15, num(a.beatGap, DEFAULTS.auto.beatGap)),
+      sensitivity: Math.max(1.02, num(a.sensitivity, DEFAULTS.auto.sensitivity)),
     },
     burstSize: Math.min(2, Math.max(0.3, num(raw.burstSize, DEFAULTS.burstSize))),
     burstTypes: readBursts(raw.burstTypes),

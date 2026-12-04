@@ -1,14 +1,14 @@
 import './fireworks.css';
 import { assetUrl } from '../../content/loadContent';
 import { ship } from '../../scene/interaction';
-import { attachMusic, duck } from '../../state/sound';
+import { attachMusic, duck, musicLevel } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
 import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule, ModuleContext } from '../types';
 import { readConfig, type FireworksConfig } from './config';
 import { FireworksEngine } from './engine';
 import { GestureError, GestureSession, type HandFrame } from './gesture';
-import { playBurst, playLaunch, playTinkle } from './sfx';
+import { playBurst, playLaunch } from './sfx';
 import { preloadShapes } from './shapes';
 
 /**
@@ -28,6 +28,18 @@ const COCKPIT = 'cockpit-window';
 const FULL_CHARGE = 2;
 /** 手离开画面多久就取消蓄力（毫秒） */
 const LOST_CANCEL = 700;
+/** 比耶 ✌ 要保持多久（毫秒）才算数，免得换手势时一闪而过误触 */
+const TREE_GESTURE_HOLD = 350;
+
+interface HandState {
+  id: string;
+  frame: HandFrame | null;
+  seenAt: number;
+  aim: { x: number; y: number };
+  charging: boolean;
+  chargeStart: number;
+  reticle: HTMLElement;
+}
 
 type Mode = 'keys' | 'gesture';
 
@@ -66,7 +78,6 @@ class FireworksView {
   private sounds = { launch: null as string | null, burst: null as string | null };
 
   // 界面
-  private readonly reticle: HTMLElement;
   private readonly camBox: HTMLElement;
   private readonly video: HTMLVideoElement;
   private readonly camCanvas: HTMLCanvasElement;
@@ -88,19 +99,29 @@ class FireworksView {
   // 手势模式
   private session: GestureSession | null = null;
   private token = 0;
-  private hand: HandFrame | null = null;
-  private handSeenAt = 0;
-  private aim = { x: 0, y: 0 };
+  /** 每只手（最多两只，按 HandFrame.id 分）各自的蓄力状态和准星 */
+  private readonly hands = new Map<string, HandState>();
+  /** 这一帧认出来的手 */
+  private handFrames: HandFrame[] = [];
   private tip = { x: 0, y: 0 };
-  private charging = false;
-  private chargeStart = 0;
   private wasPointing = false;
+  /** 比耶 ✌ 控制圣诞树：从什么时候开始比的；用过一次要先放下手势才能再用 */
+  private victoryStart = 0;
+  private victoryUsed = false;
+  /** 用手势把树散开了：先不自动聚拢，等再比一次 ✌ */
+  private treeScattered = false;
 
   private raf = 0;
   private last = performance.now();
   /** 最后一次有人操作的时间；停手 auto.idleSeconds 秒后开始自动放 */
   private activeAt = performance.now();
   private nextAuto = 0;
+  /** 跟着节拍自动放：上一发的时间、音量的快 / 慢平均、上一帧的值、是不是正处在一个鼓点里 */
+  private lastAuto = 0;
+  private beatFast = 0;
+  private beatSlow = 0;
+  private beatPrev = 0;
+  private beatArmed = false;
   private toastTimer = 0;
   private fpsTimer = 0;
   private salvoMin: { until: number; min: number } | null = null;
@@ -123,14 +144,6 @@ class FireworksView {
     this.engine.onLaunch = (s) => {
       if (this.cfg.sounds.launchSound) playLaunch(this.sounds.launch, vol(), s);
     };
-    // 拨动亮闪闪小星：清脆的「叮」。点一下每次都响；划动 / 拨树时最快每 0.16 秒响一次，免得叮成一片
-    let lastTinkle = 0;
-    this.engine.onSparkle = (strength, tap) => {
-      const now = performance.now();
-      if (!tap && now - lastTinkle < 160 + Math.random() * 120) return;
-      lastTinkle = now;
-      playTinkle(vol(), strength);
-    };
     this.engine.onBurst = (b) => playBurst(this.sounds.burst, vol(), b.power, b.type === 'shape' || b.type === 'glitter' || b.type === 'crossette');
 
     const capture = el('div', 'fw-capture', root);
@@ -142,8 +155,6 @@ class FireworksView {
       if (e.pointerType === 'mouse') this.engine.setSparkler(null);
     });
 
-    this.reticle = el('div', 'fw-reticle', root);
-    this.reticle.hidden = true;
 
     const back = el('button', 'fw-back', root) as HTMLButtonElement;
     back.type = 'button';
@@ -273,7 +284,7 @@ class FireworksView {
    * fireworks.json 的 tree.enabled = false 关掉。
    */
   private keepTree(now: number): void {
-    if (!this.cfg.tree.enabled || now - this.openedAt < 500 || this.engine.hasFormation()) return;
+    if (!this.cfg.tree.enabled || this.treeScattered || now - this.openedAt < 500 || this.engine.hasFormation()) return;
     this.engine.formTree();
     if (this.engine.hasFormation() && !this.treeHinted) {
       this.treeHinted = true;
@@ -365,15 +376,15 @@ class FireworksView {
   private stopGesture(): void {
     this.session?.stop();
     this.session = null;
-    this.hand = null;
+    this.handFrames = [];
+    this.clearHands();
     this.loadingEl.hidden = true;
     this.camBox.hidden = true;
   }
 
   private resetInput(): void {
-    this.charging = false;
+    this.clearHands();
     this.wasPointing = false;
-    this.reticle.hidden = true;
     this.engine.setSparkler(null);
     this.down = null;
   }
@@ -441,38 +452,66 @@ class FireworksView {
 
   // ---------------------------------------------------------------- 手势模式
 
-  private onHand(f: HandFrame): void {
-    this.hand = f;
-    if (f.pose) this.handSeenAt = performance.now();
-    this.camLabel.textContent = f.pose ? '' : this.cfg.ui.noHand;
-    this.drawDots(f);
+  private onHand(hands: HandFrame[]): void {
+    this.handFrames = hands;
+    const now = performance.now();
+    for (const f of hands) {
+      const h = this.hands.get(f.id) ?? this.newHand(f.id);
+      h.frame = f;
+      h.seenAt = now;
+    }
+    this.camLabel.textContent = hands.length ? '' : this.cfg.ui.noHand;
+    this.drawDots(hands);
   }
 
-  /** 摄像头小窗上画出手的骨架：21 个关键点 + 连线（画布和视频一起镜像，所以直接用原始坐标） */
-  private drawDots(f: HandFrame): void {
+  /** 新认出一只手：给它一个自己的准星 */
+  private newHand(id: string): HandState {
+    const reticle = el('div', 'fw-reticle', this.root);
+    reticle.hidden = true;
+    const h: HandState = { id, frame: null, seenAt: 0, aim: { x: 0, y: 0 }, charging: false, chargeStart: 0, reticle };
+    this.hands.set(id, h);
+    return h;
+  }
+
+  /** 所有手的蓄力取消、准星收起 */
+  private clearHands(): void {
+    for (const h of this.hands.values()) h.reticle.remove();
+    this.hands.clear();
+  }
+
+  private anyCharging(): boolean {
+    for (const h of this.hands.values()) if (h.charging) return true;
+    return false;
+  }
+
+  /** 摄像头小窗上画出手的骨架：21 个关键点 + 连线（画布和视频一起镜像，所以直接用原始坐标）；两只手都画 */
+  private drawDots(hands: HandFrame[]): void {
     const c = this.camCanvas.getContext('2d');
     if (!c) return;
     const { width: w, height: h } = this.camCanvas;
     c.clearRect(0, 0, w, h);
-    const lm = f.landmarks;
-    if (!lm) return;
-    const color = f.pose === 'fist' ? '#ffd27a' : f.pose === 'point' ? '#ffe6b8' : f.pose === 'open' ? '#8fc8ff' : '#ece8ff';
-    c.strokeStyle = color;
-    c.fillStyle = color;
-    c.lineWidth = 3;
-    c.lineCap = 'round';
-    c.shadowColor = color;
-    c.shadowBlur = 8;
-    c.beginPath();
-    for (const [a, b] of HAND_LINES) {
-      c.moveTo(lm[a].x * w, lm[a].y * h);
-      c.lineTo(lm[b].x * w, lm[b].y * h);
-    }
-    c.stroke();
-    for (const p of lm) {
+    for (const f of hands) {
+      const lm = f.landmarks;
+      if (!lm) continue;
+      const color =
+        f.pose === 'fist' ? '#ffd27a' : f.pose === 'point' ? '#ffe6b8' : f.pose === 'open' ? '#8fc8ff' : f.pose === 'victory' ? '#9ff0c8' : '#ece8ff';
+      c.strokeStyle = color;
+      c.fillStyle = color;
+      c.lineWidth = 3;
+      c.lineCap = 'round';
+      c.shadowColor = color;
+      c.shadowBlur = 8;
       c.beginPath();
-      c.arc(p.x * w, p.y * h, 4, 0, Math.PI * 2);
-      c.fill();
+      for (const [a, b] of HAND_LINES) {
+        c.moveTo(lm[a].x * w, lm[a].y * h);
+        c.lineTo(lm[b].x * w, lm[b].y * h);
+      }
+      c.stroke();
+      for (const p of lm) {
+        c.beginPath();
+        c.arc(p.x * w, p.y * h, 4, 0, Math.PI * 2);
+        c.fill();
+      }
     }
   }
 
@@ -482,88 +521,149 @@ class FireworksView {
     return { x: s(p.x) * this.engine.width, y: s(p.y) * this.engine.height };
   }
 
+  /**
+   * 手势模式每一帧：两只手各管各的——握拳蓄力（准星跟着手）→ 张开发射；
+   * 只伸食指 = 仙女棒（两只手都指着时跟第一只）；比耶 ✌ 停一下 = 圣诞树散开 / 再比一次聚拢。
+   */
   private updateGesture(dt: number, now: number): void {
-    const f = this.hand;
-    if (this.mode !== 'gesture' || !this.session || this.blocked() || !f) {
-      if (this.charging || this.wasPointing) this.resetInput();
+    if (this.mode !== 'gesture' || !this.session || this.blocked()) {
+      if (this.hands.size || this.wasPointing) this.resetInput();
       return;
     }
-    if (!f.pose) {
-      // 手不见了：仙女棒收起；蓄力等一会儿再取消（可能只是一两帧没认出来）
-      this.engine.setSparkler(null);
-      this.wasPointing = false;
-      if (this.charging && now - this.handSeenAt > LOST_CANCEL) {
-        this.charging = false;
-        this.reticle.hidden = true;
-      }
-      return;
-    }
-    if (f.pose !== 'other' && (f.pose !== 'open' || this.charging)) this.touch();
     const k = Math.min(1, dt * 14);
-    if (f.palm) {
-      const t = this.toScreen(f.palm);
-      this.aim.x += (t.x - this.aim.x) * k;
-      this.aim.y += (t.y - this.aim.y) * k;
+    let pointer: HandFrame | null = null;
+    let victory = false;
+    for (const h of [...this.hands.values()]) {
+      const f = this.handFrames.find((x) => x.id === h.id) ?? null;
+      if (!f) {
+        // 这只手不见了：等一会儿再取消蓄力（可能只是一两帧没认出来）
+        if (now - h.seenAt > LOST_CANCEL) {
+          h.reticle.remove();
+          this.hands.delete(h.id);
+        }
+        continue;
+      }
+      if (f.pose !== 'other' && (f.pose !== 'open' || h.charging)) this.touch();
+      if (f.palm) {
+        const t = this.toScreen(f.palm);
+        h.aim.x += (t.x - h.aim.x) * k;
+        h.aim.y += (t.y - h.aim.y) * k;
+      }
+      if (f.pose === 'point' && f.tip) {
+        pointer ??= f;
+        h.charging = false;
+      } else if (f.pose === 'victory') {
+        victory = true;
+        h.charging = false;
+      } else if (f.pose === 'fist') {
+        if (!h.charging) {
+          h.charging = true;
+          h.chargeStart = now;
+          if (f.palm) h.aim = this.toScreen(f.palm);
+        }
+      } else if (f.pose === 'open' && h.charging) {
+        const charge = Math.min(1, (now - h.chargeStart) / 1000 / FULL_CHARGE);
+        // 蓄满力一定是图案烟花（fireworks.json 的 fullChargeShape）；没蓄满按 shapeChance 随机
+        const kind = charge >= 1 && this.cfg.fullChargeShape ? 'shape' : undefined;
+        this.engine.sparkleAt(h.aim.x, h.aim.y, Math.round(10 + 14 * charge)); // 张开手的地方闪一圈亮星（蓄得越久越多）
+        this.engine.launch(h.aim.x, h.aim.y, 0.6 + 0.8 * charge, { kind });
+        h.charging = false;
+      }
+      this.drawReticle(h, now);
     }
 
-    if (f.pose === 'point' && f.tip) {
-      const t = this.toScreen(f.tip);
+    // 仙女棒：跟着第一只只伸食指的手
+    if (pointer?.tip) {
+      const t = this.toScreen(pointer.tip);
       if (!this.wasPointing) this.tip = t;
       this.tip.x += (t.x - this.tip.x) * Math.min(1, dt * 20);
       this.tip.y += (t.y - this.tip.y) * Math.min(1, dt * 20);
       this.engine.setSparkler({ ...this.tip });
       this.wasPointing = true;
-      this.charging = false;
-      this.reticle.hidden = true;
-      return;
-    }
-    if (this.wasPointing) {
+    } else if (this.wasPointing) {
       this.engine.setSparkler(null);
       this.wasPointing = false;
     }
 
-    if (f.pose === 'fist') {
-      if (!this.charging) {
-        this.charging = true;
-        this.chargeStart = now;
-        if (f.palm) this.aim = this.toScreen(f.palm);
+    // 比耶 ✌ 保持 tree.gestureHold 秒：树在就散开，散开了就聚拢；放下手势才能再来一次
+    if (victory) {
+      this.touch();
+      if (!this.victoryStart) this.victoryStart = now;
+      if (!this.victoryUsed && now - this.victoryStart > TREE_GESTURE_HOLD) {
+        this.victoryUsed = true;
+        this.toggleTree();
       }
-    } else if (f.pose === 'open' && this.charging) {
-      const charge = Math.min(1, (now - this.chargeStart) / 1000 / FULL_CHARGE);
-      // 蓄满力一定是图案烟花（fireworks.json 的 fullChargeShape）；没蓄满按 shapeChance 随机
-      const kind = charge >= 1 && this.cfg.fullChargeShape ? 'shape' : undefined;
-      this.engine.sparkleAt(this.aim.x, this.aim.y, Math.round(10 + 14 * charge)); // 张开手的地方闪一圈亮星（蓄得越久越多）
-      this.engine.launch(this.aim.x, this.aim.y, 0.6 + 0.8 * charge, { kind });
-      this.charging = false;
-    }
-
-    if (this.charging) {
-      const charge = Math.min(1, (now - this.chargeStart) / 1000 / FULL_CHARGE);
-      const size = 30 + charge * 90;
-      this.reticle.hidden = false;
-      this.reticle.style.width = this.reticle.style.height = `${size}px`;
-      this.reticle.style.transform = `translate(${this.aim.x - size / 2}px, ${this.aim.y - size / 2}px)`;
-      this.reticle.classList.toggle('full', charge >= 1);
     } else {
-      this.reticle.hidden = true;
+      this.victoryStart = 0;
+      this.victoryUsed = false;
     }
+  }
+
+  /** 圣诞树：在就散开（之后不自动聚拢），散开了就重新聚拢 */
+  toggleTree(): void {
+    if (this.engine.hasFormation()) {
+      this.engine.releaseTree();
+      this.treeScattered = true;
+    } else {
+      this.treeScattered = false; // keepTree 下一帧会重新聚拢
+    }
+  }
+
+  private drawReticle(h: HandState, now: number): void {
+    if (!h.charging) {
+      h.reticle.hidden = true;
+      return;
+    }
+    const charge = Math.min(1, (now - h.chargeStart) / 1000 / FULL_CHARGE);
+    const size = 30 + charge * 90;
+    h.reticle.hidden = false;
+    h.reticle.style.width = h.reticle.style.height = `${size}px`;
+    h.reticle.style.transform = `translate(${h.aim.x - size / 2}px, ${h.aim.y - size / 2}px)`;
+    h.reticle.classList.toggle('full', charge >= 1);
   }
 
   private touch(): void {
     this.activeAt = performance.now();
   }
 
-  /** 没人操作时按一定频率自动放（fireworks.json 的 auto）；在蓄力、仙女棒、弹窗、黑化剧情时不放 */
-  private updateAuto(now: number): void {
+  /**
+   * 没人操作时自动放（fireworks.json 的 auto）；在蓄力、仙女棒、弹窗、黑化剧情时不放。
+   * followMusic：跟着《星宿》的节拍——每帧量音乐有多响，比最近一秒的平均响很多 = 鼓点，放一发（越响越大）；
+   * 两发至少隔 beatGap 秒，安静段落 maxSeconds 秒没鼓点也放一发。量不到音乐就按 min~maxSeconds 随机放。
+   */
+  private updateAuto(now: number, dt: number): void {
     const a = this.cfg.auto;
-    if (!a.enabled || this.blocked() || this.charging || this.wasPointing || this.down) return;
+    const level = a.followMusic && this.cfg.music.src ? musicLevel('fireworks') : null;
+    // 一直在量（停手前也量，平均值才准）：fast = 这一瞬间，slow = 最近一秒左右
+    let beat = false;
+    if (level !== null) {
+      this.beatFast += (level - this.beatFast) * Math.min(1, dt * 30);
+      const rising = this.beatFast > this.beatPrev;
+      beat = rising && this.beatFast > this.beatSlow * a.sensitivity + 0.02 && !this.beatArmed;
+      this.beatArmed = this.beatFast > this.beatSlow * a.sensitivity + 0.02; // 一个鼓点只算一次，降下去才能算下一个
+      this.beatPrev = this.beatFast;
+      this.beatSlow += (this.beatFast - this.beatSlow) * Math.min(1, dt * 1.2);
+    }
+    if (!a.enabled || this.blocked() || this.anyCharging() || this.wasPointing || this.down) return;
     if (now - this.activeAt < a.idleSeconds * 1000) {
       this.nextAuto = 0;
+      return;
+    }
+    if (level !== null && now - this.lastAuto < a.beatGap * 1000) return;
+    if (level !== null) {
+      // 跟着节拍：鼓点来了就放；太久没鼓点（安静段落）也放一发
+      const quiet = now - this.lastAuto > a.maxSeconds * 1000;
+      if (!beat && !quiet) return;
+      this.lastAuto = now;
+      const punch = Math.min(1, Math.max(0, this.beatFast / Math.max(0.05, this.beatSlow) - 1)); // 鼓点越重越大
+      const [x, y] = this.randomSpot();
+      this.engine.launch(x, y, beat ? 0.7 + 0.6 * punch : 0.7);
       return;
     }
     if (!this.nextAuto) this.nextAuto = now + 400; // 刚停手：很快放第一发
     if (now < this.nextAuto) return;
     this.nextAuto = now + (a.minSeconds + Math.random() * (a.maxSeconds - a.minSeconds)) * 1000;
+    this.lastAuto = now;
     const [x, y] = this.randomSpot();
     this.engine.launch(x, y, 0.7 + Math.random() * 0.6);
   }
@@ -583,7 +683,7 @@ class FireworksView {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.updateGesture(dt, now);
-    this.updateAuto(now);
+    this.updateAuto(now, dt);
     this.keepTree(now);
     if (this.fpsEl) {
       const s = this.engine.stats();
@@ -625,6 +725,7 @@ const module: FocusModule = {
     addDebugButton('手势烟花', '连发 5 发（看 FPS）', () => withView((v) => v.salvo()));
     addDebugButton('手势烟花', '放一个形状（轮流）', () => withView((v) => console.info(`${TAG} 形状：${v.testShape()}`)));
     addDebugButton('手势烟花', '圣诞树散开再聚拢', () => withView((v) => v.regatherTree()));
+    addDebugButton('手势烟花', '圣诞树散开 / 聚拢（同比耶手势）', () => withView((v) => v.toggleTree()));
     // 控制台里也能用：fireworksDebug.shape('黑猫1')、fireworksDebug.salvo()
     if (DEBUG) {
       (window as unknown as Record<string, unknown>).fireworksDebug = {

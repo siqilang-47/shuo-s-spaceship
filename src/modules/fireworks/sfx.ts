@@ -4,9 +4,8 @@ import { playEffect, playSynth } from '../../state/sound';
 /**
  * 烟花的声音（都走声音管家 sound.ts，跟着静音开关；不压低音乐，进烟花界面时已经整体压低了）：
  *   升空：fireworks.json 的 sounds.launch 文件在就放它，不在就代码合成一个往上滑的「咻——」
- *   炸开：sounds.burst 文件在就放它，不在就合成「噗」（柔和的低音）+ 一串清脆的「叮铃铃」（像拨动亮晶晶的小东西）
- *         （12/4 用户不要噪声做的噼啪声，听着像电流）
- *   拨动粒子：playTinkle —— 仙女棒划过、拨圣诞树、点一下时，轻轻几声高音「叮」
+ *   炸开：sounds.burst 文件在就放它，不在就合成：清脆的「啪」一下 + 不太低的「嘭」+ 一串亮晶晶的「叮铃铃」+ 一点混响
+ *         （12/4 用户：不要一串噪声噼啪（像电流）、也不要太闷）
  * 文件在不在由 index.ts 打开时检查一次，传进来 null 就用合成的。
  * 同一时间响的声音有个数上限，连发很多时不会糊成一片、也不费电。
  */
@@ -114,58 +113,75 @@ function bell(ctx: AudioContext, out: AudioNode, t: number, freq: number, gain: 
 
 const pickNote = () => BELL_NOTES[(Math.random() * BELL_NOTES.length) | 0];
 
-/** 炸开；power 0.5~1.4 越大越响越长，shape = true（图案、满天星、分裂）叮铃声多一些 */
+/** 一点点空间感（混响）：用一段衰减的噪声做「房间」，炸开声听起来是在开阔的夜空里，不发闷 */
+let reverbIr: AudioBuffer | null = null;
+function reverb(ctx: AudioContext, out: AudioNode, wet: number): AudioNode {
+  if (!reverbIr || reverbIr.sampleRate !== ctx.sampleRate) {
+    const len = Math.floor(ctx.sampleRate * 1.8);
+    reverbIr = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = reverbIr.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+  }
+  const input = ctx.createGain();
+  const conv = ctx.createConvolver();
+  conv.buffer = reverbIr;
+  const w = ctx.createGain();
+  w.gain.value = wet;
+  input.connect(out); // 干声
+  input.connect(conv).connect(w).connect(out); // 湿声
+  return input;
+}
+
+/**
+ * 炸开；power 0.5~1.4 越大越响越长，shape = true（图案、满天星、分裂）叮铃声多一些。
+ * 12/4 用户：之前太闷 → 现在是 清脆的「啪」（很短的一下，中高频）+ 不太低的「嘭」+ 亮晶晶的小铃 + 一点混响
+ */
 export function playBurst(file: string | null, volume: number, power: number, shape: boolean): void {
   const v = volume * (0.6 + 0.4 * Math.min(1, power));
   if (file) return voice(() => playEffect(assetUrl(file), { volume: v, duck: false }));
   voice(() =>
     playSynth(
       (ctx, out, at) => {
-        const len = 1.4 + power * 0.7;
-        // 「噗」：柔和的低音，往下滑（没有噪声，不会有沙沙的电流声）
+        const len = 1.8 + power * 0.6;
+        const bus = reverb(ctx, out, 0.45);
+        // 「啪」：只有一下的清脆爆点（中高频，0.12 秒就没了；不是一串噼啪，不会像电流）
+        const n = ctx.createBufferSource();
+        n.buffer = noise(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2400, at);
+        bp.frequency.exponentialRampToValueAtTime(900, at + 0.12);
+        bp.Q.value = 0.8;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, at);
+        ng.gain.exponentialRampToValueAtTime(0.9 * (0.7 + 0.3 * power), at + 0.003);
+        ng.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+        n.connect(bp).connect(ng).connect(bus);
+        n.start(at, Math.random() * 2);
+        n.stop(at + 0.16);
+        // 「嘭」：短一点、不那么低的身体感
         const o = ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(150, at);
-        o.frequency.exponentialRampToValueAtTime(46, at + 0.45);
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(260, at);
+        o.frequency.exponentialRampToValueAtTime(75, at + 0.25);
         const og = ctx.createGain();
         og.gain.setValueAtTime(0.0001, at);
-        og.gain.exponentialRampToValueAtTime(0.55, at + 0.012);
-        og.gain.exponentialRampToValueAtTime(0.001, at + 0.6);
-        o.connect(og).connect(out);
+        og.gain.exponentialRampToValueAtTime(0.45, at + 0.006);
+        og.gain.exponentialRampToValueAtTime(0.001, at + 0.32);
+        o.connect(og).connect(bus);
         o.start(at);
-        o.stop(at + 0.65);
-        // 叮铃铃：一串清脆的高音小铃，像亮片撒开；先密后疏，左右散开
-        const n = shape ? 16 : 9;
-        for (let k = 0; k < n; k++) {
-          const t = at + 0.08 + Math.pow(Math.random(), 1.6) * (len - 0.6);
-          bell(ctx, out, t, pickNote(), 0.05 + Math.random() * 0.06, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 1.4);
+        o.stop(at + 0.35);
+        // 叮铃铃：亮晶晶的高音小铃，像亮片撒开；先密后疏，左右散开
+        const count = shape ? 18 : 11;
+        for (let k = 0; k < count; k++) {
+          const t = at + 0.05 + Math.pow(Math.random(), 1.7) * (len - 0.8);
+          bell(ctx, bus, t, pickNote(), 0.07 + Math.random() * 0.07, 0.45 + Math.random() * 0.6, (Math.random() - 0.5) * 1.5);
         }
         return len;
       },
       { volume: v, duck: false },
     ),
   );
-}
-
-/** 拨动亮闪闪粒子时的几声轻「叮」（仙女棒、拨圣诞树、点一下）。strength 0~1 越大越多越响 */
-const MAX_TINKLES = 4;
-let tinkles = 0;
-export function playTinkle(volume: number, strength = 0.5): void {
-  if (tinkles >= MAX_TINKLES) return;
-  tinkles++;
-  try {
-    const fx = playSynth(
-      (ctx, out, at) => {
-        const n = 1 + Math.round(strength * 3 * Math.random() + strength);
-        for (let k = 0; k < n; k++) {
-          bell(ctx, out, at + k * (0.04 + Math.random() * 0.05), pickNote() * (Math.random() < 0.3 ? 2 : 1), 0.05 + 0.05 * strength, 0.35 + Math.random() * 0.4, (Math.random() - 0.5) * 1.2);
-        }
-        return 0.9;
-      },
-      { volume: volume * 0.7, duck: false },
-    );
-    void fx.done.finally(() => tinkles--);
-  } catch {
-    tinkles--;
-  }
 }

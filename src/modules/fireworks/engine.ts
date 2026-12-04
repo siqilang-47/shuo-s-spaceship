@@ -139,11 +139,6 @@ export class FireworksEngine {
   readonly canvas: HTMLCanvasElement;
   /** 每颗烟花炸开时调用（放爆炸声） */
   onBurst: (b: BurstInfo) => void = () => {};
-  /**
-   * 冒亮闪闪小星时（index.ts 用它放清脆的「叮」）。tap = 点一下 / 发射（每次都响）；
-   * 否则是仙女棒、拨圣诞树这种连续的（index.ts 自己控制多久响一次）。strength 0~1
-   */
-  onSparkle: (strength: number, tap: boolean) => void = () => {};
   /** 每发升空时调用（放哨声），seconds = 飞多久 */
   onLaunch: (seconds: number) => void = () => {};
 
@@ -313,7 +308,6 @@ export class FireworksEngine {
 
   /** 点一下 / 发射时，手指或鼠标那里炸开一小圈亮闪闪的星点（互动反馈） */
   sparkleAt(x: number, y: number, count = 14): void {
-    this.onSparkle(Math.min(1, count / 24), true);
     for (let k = 0; k < count; k++) {
       const a = (k / count) * Math.PI * 2 + Math.random() * 0.4;
       const s = 50 + Math.random() * 90;
@@ -820,7 +814,6 @@ export class FireworksEngine {
             // 被拨开的粒子偶尔冒一颗亮闪闪的小星（离得越近越多）
             if (lowLoad && Math.random() < 0.06 * (1 - d / pushR)) {
               this.glint(this.x[i], this.y[i], (dx / d) * 40 + (Math.random() - 0.5) * 30, (dy / d) * 40 - 20, 0.5 + Math.random() * 0.5);
-              this.onSparkle(0.4 + 0.6 * (1 - d / pushR), false);
             }
           }
         }
@@ -909,7 +902,6 @@ export class FireworksEngine {
     }
     // 一路撒下一闪一闪的小亮星（动得越快越多），留在空中慢慢飘散
     const g = Math.min(8, dist * 0.1 + (Math.random() < 0.5 ? 1 : 0));
-    if (dist > 2) this.onSparkle(Math.min(1, dist / 40), false);
     for (let k = 0; k < g; k++) {
       const t = Math.random();
       this.glint(from.x + (p.x - from.x) * t + (Math.random() - 0.5) * 18, from.y + (p.y - from.y) * t + (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 24, -8 - Math.random() * 16, 0.7 + Math.random() * 0.7);

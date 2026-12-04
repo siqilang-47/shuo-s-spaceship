@@ -170,7 +170,18 @@ export const CONTENT_FILES = {
         'fullChargeShape?': 'boolean', // 手势蓄满力发射一定是图案烟花
         'showCameraVideo?': 'boolean', // 摄像头小窗显示真实画面（默认 false：只画手的骨架）
         // 没人操作时自动放烟花
-        'auto?': { fields: { 'enabled?': 'boolean', 'idleSeconds?': 'number', 'minSeconds?': 'number', 'maxSeconds?': 'number' } },
+        // followMusic：跟着音乐节拍放（beatGap 两发最少隔几秒、sensitivity 鼓点灵敏度，越小越容易触发）
+        'auto?': {
+          fields: {
+            'enabled?': 'boolean',
+            'idleSeconds?': 'number',
+            'minSeconds?': 'number',
+            'maxSeconds?': 'number',
+            'followMusic?': 'boolean',
+            'beatGap?': 'number',
+            'sensitivity?': 'number',
+          },
+        },
         // 每发烟花的大小倍数（1 = 原来的大小）
         'burstSize?': 'number',
         // 平时随机放的烟花各种类的权重：peony 普通球形 double 双层 ring 光环 willow 金柳 glitter 满天星 crossette 分裂 heart 爱心

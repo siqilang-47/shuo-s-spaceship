@@ -12,15 +12,18 @@ import { assetUrl } from '../../content/loadContent';
  * 只在这台设备上算：摄像头画面不上传、不录像。识别每秒最多跑 fps 次（默认 20），省电。
  *
  * 认出的姿势：
- *   fist  握拳（四个手指都弯着）
- *   open  张开（至少三个手指伸直）
- *   point 只伸食指
- *   other 别的 / 看不清
- * 姿势要连续两次识别一样才算数（防抖），手的位置每次都更新。
+ *   fist    握拳（四个手指都弯着）
+ *   open    张开（至少三个手指伸直）
+ *   point   只伸食指
+ *   victory 比耶 ✌（食指、中指伸直，无名指、小指弯着）
+ *   other   别的 / 看不清
+ * 最多同时认两只手（12/4），按左手 / 右手分开记，每只手的姿势要连续两次识别一样才算数（防抖），位置每次都更新。
  */
-export type Pose = 'fist' | 'open' | 'point' | 'other';
+export type Pose = 'fist' | 'open' | 'point' | 'victory' | 'other';
 
 export interface HandFrame {
+  /** 这只手是哪只（'Left' / 'Right'，两只认成同一边时第二只加 '2'）；跨帧用它分清两只手 */
+  id: string;
   /** null = 画面里没有手 */
   pose: Pose | null;
   /** 手掌中心（镜像后，0~1，左上角是 0,0） */
@@ -49,7 +52,7 @@ function loadLandmarker(): Promise<HandLandmarker> {
       HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: assetUrl('vendor/mediapipe/hand_landmarker.task'), delegate },
         runningMode: 'VIDEO',
-        numHands: 1,
+        numHands: 2,
         minHandDetectionConfidence: 0.5,
         minHandPresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -84,8 +87,8 @@ async function openCamera(): Promise<MediaStream> {
 export class GestureSession {
   private raf = 0;
   private lastRun = 0;
-  private lastPose: Pose | null = null;
-  private stablePose: Pose | null = null;
+  /** 每只手上一次认出的姿势、确认过的姿势（防抖用） */
+  private readonly poses = new Map<string, { last: Pose; stable: Pose | null }>();
   private stopped = false;
 
   private constructor(
@@ -93,7 +96,7 @@ export class GestureSession {
     private readonly stream: MediaStream,
     private readonly landmarker: HandLandmarker,
     private readonly interval: number,
-    private readonly onFrame: (f: HandFrame) => void,
+    private readonly onFrame: (hands: HandFrame[]) => void,
   ) {
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -105,7 +108,7 @@ export class GestureSession {
   static async start(
     video: HTMLVideoElement,
     fps: number,
-    onFrame: (f: HandFrame) => void,
+    onFrame: (hands: HandFrame[]) => void,
     isCancelled: () => boolean,
   ): Promise<GestureSession | null> {
     const cam = openCamera();
@@ -160,32 +163,39 @@ export class GestureSession {
     this.raf = requestAnimationFrame(this.tick);
     if (now - this.lastRun < this.interval || this.video.readyState < 2) return;
     this.lastRun = now;
-    let lms: NormalizedLandmark[] | undefined;
+    let res: { landmarks?: NormalizedLandmark[][]; handedness?: { categoryName: string }[][] };
     try {
-      lms = this.landmarker.detectForVideo(this.video, now).landmarks?.[0];
+      res = this.landmarker.detectForVideo(this.video, now);
     } catch (err) {
       console.warn(`${TAG} 识别出错：`, err);
       return;
     }
-    if (!lms || lms.length < 21) {
-      this.lastPose = null;
-      this.stablePose = null;
-      this.onFrame({ pose: null, palm: null, tip: null, landmarks: null });
-      return;
-    }
     const aspect = (this.video.videoWidth || 4) / (this.video.videoHeight || 3);
-    const raw = classify(lms, aspect);
-    if (raw === this.lastPose) this.stablePose = raw;
-    this.lastPose = raw;
-    const palmIdx = [0, 5, 9, 13, 17];
-    const px = palmIdx.reduce((s, i) => s + lms[i].x, 0) / palmIdx.length;
-    const py = palmIdx.reduce((s, i) => s + lms[i].y, 0) / palmIdx.length;
-    this.onFrame({
-      pose: this.stablePose ?? 'other',
-      palm: { x: 1 - px, y: py },
-      tip: { x: 1 - lms[8].x, y: lms[8].y },
-      landmarks: lms,
+    const hands: HandFrame[] = [];
+    const seen = new Set<string>();
+    (res.landmarks ?? []).forEach((lms, k) => {
+      if (!lms || lms.length < 21) return;
+      let id = res.handedness?.[k]?.[0]?.categoryName ?? `hand${k}`;
+      if (seen.has(id)) id += '2';
+      seen.add(id);
+      const raw = classify(lms, aspect);
+      const st = this.poses.get(id);
+      const stable = st && st.last === raw ? raw : (st?.stable ?? null);
+      this.poses.set(id, { last: raw, stable });
+      const palmIdx = [0, 5, 9, 13, 17];
+      const px = palmIdx.reduce((s, i) => s + lms[i].x, 0) / palmIdx.length;
+      const py = palmIdx.reduce((s, i) => s + lms[i].y, 0) / palmIdx.length;
+      hands.push({
+        id,
+        pose: stable ?? 'other',
+        palm: { x: 1 - px, y: py },
+        tip: { x: 1 - lms[8].x, y: lms[8].y },
+        landmarks: lms,
+      });
     });
+    // 这一帧没出现的手：忘掉它的姿势（下次出现重新防抖）
+    for (const id of [...this.poses.keys()]) if (!seen.has(id)) this.poses.delete(id);
+    this.onFrame(hands);
   };
 }
 
@@ -201,6 +211,7 @@ function classify(l: NormalizedLandmark[], aspect: number): Pose {
   const count = ext.filter(Boolean).length;
   if (count === 0) return 'fist';
   if (ext[0] && !ext[1] && !ext[2] && !ext[3]) return 'point';
+  if (ext[0] && ext[1] && !ext[2] && !ext[3]) return 'victory';
   if (count >= 3) return 'open';
   return 'other';
 }
