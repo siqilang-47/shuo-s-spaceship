@@ -195,6 +195,8 @@ export class FireworksEngine {
   private fpsValue = 60;
   private sparkler: { x: number; y: number } | null = null;
   private sparklerLast: { x: number; y: number } | null = null;
+  /** 正在划过天空的流星（手势左右一滑） */
+  private meteors: { x: number; y: number; vx: number; vy: number; age: number; life: number }[] = [];
   /** 会拨开造型粒子的点（鼠标 / 手指 / 食指指尖） */
   private pusher: { x: number; y: number } | null = null;
   private formation: Formation | null = null;
@@ -312,6 +314,55 @@ export class FireworksEngine {
       const a = (k / count) * Math.PI * 2 + Math.random() * 0.4;
       const s = 50 + Math.random() * 90;
       this.glint(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.7 + Math.random() * 0.6);
+    }
+  }
+
+  /**
+   * 一颗粒子流星：从 (x, y) 往 dir 方向（1 = 往右，-1 = 往左）斜着划过整个屏幕，
+   * 亮亮的头 + 长长的金白色尾巴 + 一路撒下一闪一闪的小星。speed = 每秒多少屏幕宽（手滑得越快越快）
+   */
+  meteor(x: number, y: number, dir: 1 | -1, speed = 1): void {
+    if (this.meteors.length >= 4) return;
+    const v = this.w * Math.min(2.2, Math.max(0.7, speed)) * 1.1;
+    const vy = v * (0.12 + Math.random() * 0.12); // 微微往下斜
+    const dist = dir > 0 ? this.w + 80 - x : x + 80;
+    this.meteors.push({ x, y, vx: v * dir, vy, age: 0, life: Math.max(0.5, dist / v) });
+  }
+
+  private updateMeteors(dt: number): void {
+    for (let k = this.meteors.length - 1; k >= 0; k--) {
+      const m = this.meteors[k];
+      m.age += dt;
+      const px = m.x;
+      const py = m.y;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.age > m.life) {
+        this.meteors.splice(k, 1);
+        continue;
+      }
+      const sp = Math.hypot(m.vx, m.vy);
+      const ux = m.vx / sp;
+      const uy = m.vy / sp;
+      // 沿这一帧走过的路补点，尾巴才连得上
+      const steps = Math.min(40, Math.ceil(Math.hypot(m.x - px, m.y - py) / 3));
+      for (let j = 0; j < steps; j++) {
+        const t = j / steps;
+        const x = px + (m.x - px) * t;
+        const y = py + (m.y - py) * t;
+        // 尾巴：留在原地慢慢变暗，往后一点点飘（金色和白色）
+        const c = Math.random() < 0.5 ? GLITTER_COLORS[(Math.random() * GLITTER_COLORS.length) | 0] : SPARKLER_COLORS[(Math.random() * SPARKLER_COLORS.length) | 0];
+        this.spark(x + (Math.random() - 0.5) * 4, y + (Math.random() - 0.5) * 4, -ux * 30 + (Math.random() - 0.5) * 20, -uy * 30 + (Math.random() - 0.5) * 20, 0.5 + Math.random() * 0.7, 2 + Math.random() * 1.8, c, 2.2, 25);
+      }
+      // 往两边蹦的小火星 + 一闪一闪的小星
+      if (Math.random() < 0.8) {
+        const a = Math.random() * Math.PI * 2;
+        this.spark(m.x, m.y, Math.cos(a) * 90 - ux * 60, Math.sin(a) * 90 - uy * 60, 0.3 + Math.random() * 0.3, 2, SPARKLER_COLORS[3], 3, 120);
+      }
+      if (Math.random() < 0.5) this.glint(m.x + (Math.random() - 0.5) * 30, m.y + (Math.random() - 0.5) * 30, -ux * 20, 10 - Math.random() * 20, 0.8 + Math.random() * 0.8);
+      // 亮亮的流星头
+      this.spark(m.x, m.y, 0, 0, 0.05, 9, GLITTER_COLORS[0], 0, 0);
+      this.spark(m.x - ux * 6, m.y - uy * 6, 0, 0, 0.05, 6, SPARKLER_COLORS[1], 0, 0);
     }
   }
 
@@ -738,6 +789,7 @@ export class FireworksEngine {
 
   private update(dt: number): void {
     this.emitSparkler(dt);
+    this.updateMeteors(dt);
     const f = this.formation;
     if (f) {
       f.age += dt;

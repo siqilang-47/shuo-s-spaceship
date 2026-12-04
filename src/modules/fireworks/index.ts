@@ -10,6 +10,7 @@ import { FireworksEngine } from './engine';
 import { GestureError, GestureSession, type HandFrame } from './gesture';
 import { playBurst, playLaunch } from './sfx';
 import { preloadShapes } from './shapes';
+import { SpaceBackdrop } from './space';
 
 /**
  * 前墙驾驶舱的手势烟花（PRD 4.4）。点驾驶舱窗 → 镜头穿出窗外、满屏星空 → open()。
@@ -30,6 +31,17 @@ const FULL_CHARGE = 2;
 const LOST_CANCEL = 700;
 /** 比耶 ✌ 要保持多久（毫秒）才算数，免得换手势时一闪而过误触 */
 const TREE_GESTURE_HOLD = 350;
+/**
+ * 手指左右一滑 = 流星：0.45 秒内横着走过摄像头画面宽度的 SWIPE_DIST 以上，而且主要是横着走（竖着的不到横着的 0.6）。
+ * 握拳（蓄力瞄准）时不算。同一只手两次流星至少隔 SWIPE_COOLDOWN 毫秒。
+ */
+const SWIPE_WINDOW = 450;
+/** 双手张开像飞机翅膀：两个手掌连线歪过多少度才开始倾斜 */
+const STEER_START = 12;
+/** 两只手都张开要保持多少毫秒才算（免得刚放完烟花、手还张着就歪了） */
+const STEER_HOLD = 300;
+const SWIPE_DIST = 0.28;
+const SWIPE_COOLDOWN = 700;
 
 interface HandState {
   id: string;
@@ -39,6 +51,10 @@ interface HandState {
   charging: boolean;
   chargeStart: number;
   reticle: HTMLElement;
+  /** 食指指尖最近 0.5 秒走过的位置（摄像头里的 0~1 坐标），认「左右一滑」用 */
+  trail: { t: number; x: number; y: number }[];
+  /** 上一次认出滑动的时间（同一只手两次之间至少隔 SWIPE_COOLDOWN） */
+  lastSwipe: number;
 }
 
 type Mode = 'keys' | 'gesture';
@@ -70,6 +86,12 @@ class FireworksView {
   private readonly cfg: FireworksConfig;
   private readonly mobile = window.matchMedia('(pointer: coarse)').matches;
   private readonly engine: FireworksEngine;
+  /** 烟花后面的太空背景（往前开的星星、路过的星球 / 流星、视角轻晃 / 倾斜） */
+  private readonly space: SpaceBackdrop | null;
+  /** 双手张开一高一低、视角倾斜中（这时两只手的蓄力都取消、滑动不算流星） */
+  private steering = false;
+  /** 两只手从什么时候开始都张着（0 = 现在不是） */
+  private bothOpenSince = 0;
   private readonly root: HTMLElement;
   /** 进烟花界面：有 music 就循环放它（背景音乐自动淡出），没有就把背景音乐压低；出去时恢复 */
   private stopMusic: () => void = () => {};
@@ -138,7 +160,9 @@ class FireworksView {
     ctx.container.appendChild(root);
     document.body.classList.add('fw-open');
 
+    this.space = this.cfg.space.enabled ? new SpaceBackdrop(root, this.cfg.space, this.mobile) : null;
     this.engine = new FireworksEngine(root, this.cfg, this.mobile);
+    this.watchTilt();
     const vol = () => this.cfg.sounds.volume;
     // 升空不出声（launchSound 打开才有哨声），只在炸开时响
     this.engine.onLaunch = (s) => {
@@ -152,7 +176,10 @@ class FireworksView {
     capture.addEventListener('pointerup', this.onUp);
     capture.addEventListener('pointercancel', this.onCancel);
     capture.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') this.engine.setSparkler(null);
+      if (e.pointerType === 'mouse') {
+        this.engine.setSparkler(null);
+        this.space?.setLook(0, 0);
+      }
     });
 
 
@@ -176,7 +203,7 @@ class FireworksView {
       return b;
     };
     this.modeBtns = { gesture: mk('gesture', ui.gesture), keys: mk('keys', ui.keys) };
-    this.hint = el('p', 'fw-hint', panel);
+    this.hint = el('div', 'fw-hint', panel);
 
 
     this.camBox = el('div', 'fw-cam', root);
@@ -248,6 +275,7 @@ class FireworksView {
     window.clearTimeout(this.toastTimer);
     for (const c of this.cleanups) c();
     this.engine.dispose();
+    this.space?.dispose();
     this.stopMusic();
     document.body.classList.remove('fw-open');
   }
@@ -317,7 +345,7 @@ class FireworksView {
       this.modeBtns[k].classList.toggle('on', k === m);
       this.modeBtns[k].setAttribute('aria-pressed', String(k === m));
     }
-    this.hint.textContent = m === 'gesture' ? ui.hintGesture : this.mobile ? ui.hintTouch : ui.hintKeys;
+    this.renderHint(m === 'gesture' ? ui.hintGesture : this.mobile ? ui.hintTouch : ui.hintKeys);
     this.camBox.hidden = m !== 'gesture' || !this.session;
     this.resetInput();
   }
@@ -419,6 +447,10 @@ class FireworksView {
   };
 
   private readonly onMove = (e: PointerEvent) => {
+    // 鼠标上下左右晃：视角往那边轻轻偏（手势模式也有）
+    if (e.pointerType === 'mouse' && e.isPrimary) {
+      this.space?.setLook((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    }
     if (this.mode !== 'keys' || this.blocked() || !e.isPrimary) return;
     this.touch();
     if (e.pointerType === 'mouse') {
@@ -468,7 +500,7 @@ class FireworksView {
   private newHand(id: string): HandState {
     const reticle = el('div', 'fw-reticle', this.root);
     reticle.hidden = true;
-    const h: HandState = { id, frame: null, seenAt: 0, aim: { x: 0, y: 0 }, charging: false, chargeStart: 0, reticle };
+    const h: HandState = { id, frame: null, seenAt: 0, aim: { x: 0, y: 0 }, charging: false, chargeStart: 0, reticle, trail: [], lastSwipe: 0 };
     this.hands.set(id, h);
     return h;
   }
@@ -527,9 +559,11 @@ class FireworksView {
    */
   private updateGesture(dt: number, now: number): void {
     if (this.mode !== 'gesture' || !this.session || this.blocked()) {
+      this.steering = false;
       if (this.hands.size || this.wasPointing) this.resetInput();
       return;
     }
+    this.updateSteering(now);
     const k = Math.min(1, dt * 14);
     let pointer: HandFrame | null = null;
     let victory = false;
@@ -549,6 +583,7 @@ class FireworksView {
         h.aim.x += (t.x - h.aim.x) * k;
         h.aim.y += (t.y - h.aim.y) * k;
       }
+      this.checkSwipe(h, f, now);
       if (f.pose === 'point' && f.tip) {
         pointer ??= f;
         h.charging = false;
@@ -556,7 +591,7 @@ class FireworksView {
         victory = true;
         h.charging = false;
       } else if (f.pose === 'fist') {
-        if (!h.charging) {
+        if (!h.charging && !this.steering) {
           h.charging = true;
           h.chargeStart = now;
           if (f.palm) h.aim = this.toScreen(f.palm);
@@ -596,6 +631,117 @@ class FireworksView {
     } else {
       this.victoryStart = 0;
       this.victoryUsed = false;
+    }
+  }
+
+  /** 看这只手的食指是不是刚刚左右一滑：是就放一颗流星（往手滑的方向飞） */
+  private checkSwipe(h: HandState, f: HandFrame, now: number): void {
+    if (!f.tip || f.pose === 'fist' || this.steering) {
+      h.trail.length = 0;
+      return;
+    }
+    h.trail.push({ t: now, x: f.tip.x, y: f.tip.y });
+    while (h.trail.length && now - h.trail[0].t > SWIPE_WINDOW) h.trail.shift();
+    if (now - h.lastSwipe < SWIPE_COOLDOWN || h.trail.length < 3) return;
+    const first = h.trail[0];
+    const dx = f.tip.x - first.x;
+    const dy = f.tip.y - first.y;
+    if (Math.abs(dx) < SWIPE_DIST || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    h.lastSwipe = now;
+    h.trail.length = 0;
+    this.touch();
+    const dir = dx > 0 ? 1 : -1;
+    const speed = Math.abs(dx) / Math.max(0.05, (now - first.t) / 1000); // 每秒滑过多少个画面宽
+    // 从屏幕边上进来，高度跟着手（限制在天空上半部分）
+    const y = Math.min(0.55, Math.max(0.12, (first.y + f.tip.y) / 2)) * this.engine.height;
+    this.engine.meteor(dir > 0 ? -40 : this.engine.width + 40, y, dir, speed * 0.8);
+  }
+
+  /** 调试：放一颗流星（往右 / 往左轮流） */
+  private meteorDir: 1 | -1 = 1;
+  testMeteor(): void {
+    this.engine.meteor(this.meteorDir > 0 ? -40 : this.engine.width + 40, this.engine.height * (0.18 + Math.random() * 0.25), this.meteorDir, 1.2);
+    this.meteorDir = this.meteorDir > 0 ? -1 : 1;
+  }
+
+  /**
+   * 手机晃一晃：视角跟着手机的倾斜轻轻偏（以刚进来时拿手机的角度为准）。
+   * iPhone 要先问一次权限，只能在点屏幕的那一下问：第一次点烟花界面时问。
+   */
+  private watchTilt(): void {
+    if (!this.mobile || !this.space || typeof DeviceOrientationEvent === 'undefined') return;
+    let base: { b: number; g: number } | null = null;
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null) return;
+      base ??= { b: e.beta, g: e.gamma };
+      // 慢慢跟上新的拿法（一直歪着拿，过几秒就当成新的「正」）
+      base.b += (e.beta - base.b) * 0.004;
+      base.g += (e.gamma - base.g) * 0.004;
+      this.space?.setLook((e.gamma - base.g) / 22, (e.beta - base.b) / 22);
+    };
+    window.addEventListener('deviceorientation', onTilt);
+    this.cleanups.push(() => window.removeEventListener('deviceorientation', onTilt));
+    const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+    if (typeof D.requestPermission === 'function') {
+      const ask = () => {
+        void D.requestPermission!().catch(() => {});
+      };
+      this.root.addEventListener('pointerdown', ask, { once: true });
+    }
+  }
+
+  /**
+   * 双手张开一高一低 = 视角倾斜（12/4 第三版：握拳会和蓄力搞混，合十时两只手叠在一起摄像头认不出来，
+   * 改成「两只手都张开、像飞机翅膀一样一边高一边低」，张开的手掌最好认）：
+   * 左手低右手高 = 往左歪，反过来往右歪；两只手都张开保持 STEER_HOLD 毫秒、连线歪过 STEER_START 度才开始；
+   * 开始后两只手的蓄力取消、手指滑动不算流星；任何一只手不张开了 / 离开画面就慢慢回正。
+   */
+  private updateSteering(now: number): void {
+    const open = this.handFrames.filter((f) => f.palm && (f.pose === 'open' || (this.steering && f.pose === 'other')));
+    if (open.length !== 2 || !this.space) {
+      this.steering = false;
+      this.bothOpenSince = 0;
+      return;
+    }
+    if (!this.bothOpenSince) this.bothOpenSince = now;
+    const [a, b] = open.map((f) => this.toScreen(f.palm!)).sort((p, q) => p.x - q.x);
+    // 两只手要左右分开一点（叠在一起时角度乱跳）
+    if (b.x - a.x < 80) {
+      this.steering = false;
+      return;
+    }
+    const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI; // 右手高 = 负数 = 往左歪
+    if (!this.steering && (now - this.bothOpenSince < STEER_HOLD || Math.abs(angle) < STEER_START)) return;
+    if (!this.steering) {
+      this.steering = true;
+      for (const h of this.hands.values()) {
+        h.charging = false;
+        h.trail.length = 0;
+      }
+    }
+    this.touch();
+    const max = this.cfg.space.maxRoll;
+    // 歪过的角度先减掉一点死区，回到水平附近时画面也正
+    const eff = Math.sign(angle) * Math.max(0, Math.abs(angle) - STEER_START * 0.5);
+    this.space.setRoll(Math.max(-max, Math.min(max, eff * 1.2)));
+  }
+
+  /**
+   * 玩法说明：一行一条（fireworks.json 里用 \n 分行），每行「：」前面是动作（亮一点），后面是效果。
+   */
+  private renderHint(text: string): void {
+    this.hint.replaceChildren();
+    for (const line of text.split('\n')) {
+      const t = line.trim();
+      if (!t) continue;
+      const row = el('div', 'fw-hint-row', this.hint);
+      const i = t.indexOf('：');
+      if (i > 0) {
+        el('span', 'fw-hint-key', row).textContent = t.slice(0, i);
+        el('span', 'fw-hint-val', row).textContent = t.slice(i + 1);
+      } else {
+        el('span', 'fw-hint-val', row).textContent = t;
+      }
     }
   }
 
@@ -684,6 +830,13 @@ class FireworksView {
     this.last = now;
     this.updateGesture(dt, now);
     this.updateAuto(now, dt);
+    if (this.space) {
+      if (!this.steering) this.space.setRoll(0); // 两只手分开：慢慢回正
+      this.space.update(dt);
+      // 烟花层跟着太空一起歪（不歪时清掉，免得影响点的位置）
+      const r = this.space.rollDeg;
+      this.engine.canvas.style.transform = Math.abs(r) > 0.05 ? `rotate(${r.toFixed(2)}deg)` : '';
+    }
     this.keepTree(now);
     if (this.fpsEl) {
       const s = this.engine.stats();
@@ -726,12 +879,14 @@ const module: FocusModule = {
     addDebugButton('手势烟花', '放一个形状（轮流）', () => withView((v) => console.info(`${TAG} 形状：${v.testShape()}`)));
     addDebugButton('手势烟花', '圣诞树散开再聚拢', () => withView((v) => v.regatherTree()));
     addDebugButton('手势烟花', '圣诞树散开 / 聚拢（同比耶手势）', () => withView((v) => v.toggleTree()));
+    addDebugButton('手势烟花', '放一颗流星（同手指左右一滑）', () => withView((v) => v.testMeteor()));
     // 控制台里也能用：fireworksDebug.shape('黑猫1')、fireworksDebug.salvo()
     if (DEBUG) {
       (window as unknown as Record<string, unknown>).fireworksDebug = {
         shape: (name?: string) => withView((v) => v.testShape(name)),
         salvo: () => withView((v) => v.salvo()),
         tree: () => withView((v) => v.regatherTree()),
+        meteor: () => withView((v) => v.testMeteor()),
         burst: (type: string) => withView((v) => v.testBurst(type)),
       };
     }

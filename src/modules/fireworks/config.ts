@@ -1,4 +1,5 @@
 import { getContent } from '../../content/loadContent';
+import type { SpaceConfig } from './space';
 
 /**
  * 读 public/content/fireworks.json。缺的字段用下面的默认值，JSON 坏了也照样能放烟花（只是没有形状）。
@@ -62,6 +63,8 @@ export interface FireworksConfig {
     spin: number;
     colors: { leaves: string[]; lights: string[]; ornaments: string[]; star: string; snow: string[] };
   };
+  /** 烟花后面的太空背景（往前开的星星、路过的星球、侧边流星、视角轻晃 / 倾斜） */
+  space: SpaceConfig;
   ui: Record<UiKey, string>;
 }
 
@@ -131,6 +134,21 @@ const DEFAULTS: FireworksConfig = {
   burstSize: 0.7,
   burstTypes: BURSTS,
   tree: TREE,
+  space: {
+    enabled: true,
+    speed: 1,
+    stars: 800,
+    sway: 1,
+    planetEvery: [10, 18],
+    meteorEvery: [2.5, 6],
+    planetColors: [
+      ['#c9b8ff', '#2a2160'],
+      ['#ffd9a8', '#6b3a2a'],
+      ['#a8e1ff', '#1d3d6b'],
+      ['#ffc2d6', '#5a2346'],
+    ],
+    maxRoll: 28,
+  },
   ui: UI,
 };
 
@@ -206,6 +224,7 @@ export function readConfig(): FireworksConfig {
     burstSize: Math.min(2, Math.max(0.3, num(raw.burstSize, DEFAULTS.burstSize))),
     burstTypes: readBursts(raw.burstTypes),
     tree: readTree(raw.tree),
+    space: readSpace(raw.space),
     ui,
   };
 }
@@ -217,6 +236,27 @@ function readBursts(v: unknown): FireworksConfig['burstTypes'] {
   const out = { ...BURSTS };
   for (const t of BURST_TYPES) if (t !== 'shape') out[t as keyof typeof out] = Math.max(0, num(o[t], BURSTS[t as keyof typeof BURSTS]));
   return out;
+}
+
+function readSpace(v: unknown): SpaceConfig {
+  const d = DEFAULTS.space;
+  if (!v || typeof v !== 'object') return d;
+  const s = v as Record<string, unknown>;
+  const range = (x: unknown, def: [number, number]): [number, number] =>
+    Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === 'number' && n > 0) ? [Math.min(x[0], x[1]), Math.max(x[0], x[1])] : def;
+  const colors = Array.isArray(s.planetColors)
+    ? s.planetColors.filter((c): c is [string, string] => Array.isArray(c) && c.length === 2 && c.every((x) => typeof x === 'string'))
+    : [];
+  return {
+    enabled: s.enabled !== false,
+    speed: Math.min(5, Math.max(0, num(s.speed, d.speed))),
+    stars: Math.round(Math.min(2000, Math.max(0, num(s.stars, d.stars)))),
+    sway: Math.min(3, Math.max(0, num(s.sway, d.sway))),
+    planetEvery: range(s.planetEvery, d.planetEvery),
+    meteorEvery: range(s.meteorEvery, d.meteorEvery),
+    planetColors: colors.length ? colors : d.planetColors,
+    maxRoll: Math.min(60, Math.max(0, num(s.maxRoll, d.maxRoll))),
+  };
 }
 
 function readTree(v: unknown): FireworksConfig['tree'] {

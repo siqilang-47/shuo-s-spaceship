@@ -192,6 +192,20 @@ export const CONTENT_FILES = {
           },
         },
         // 粒子圣诞树：count 粒子数（手机减半）、spin 转速、colors 各部分颜色
+        // 烟花后面的太空背景：speed 往前开多快、stars 星星数、sway 视角轻晃幅度、planetEvery / meteorEvery 多少秒路过一颗、
+        // planetColors 星球颜色（[亮面, 暗面]）、maxRoll 两只手张开一高一低时最多歪多少度
+        'space?': {
+          fields: {
+            'enabled?': 'boolean',
+            'speed?': 'number',
+            'stars?': 'number',
+            'sway?': 'number',
+            'planetEvery?': { list: 'number', min: 2 },
+            'meteorEvery?': { list: 'number', min: 2 },
+            'planetColors?': { list: { list: 'color', min: 2 } },
+            'maxRoll?': 'number',
+          },
+        },
         'tree?': {
           fields: {
             'enabled?': 'boolean',

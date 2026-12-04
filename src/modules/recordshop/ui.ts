@@ -302,7 +302,7 @@ export class ShelfView extends ShopView {
     } else if (s.status === 'playing' || s.status === 'paused') {
       this.hint.textContent = touch ? '点唱片机暂停 / 继续，点另一张专辑再点唱片机换歌' : '点唱片机暂停 / 继续，拖另一张专辑上去换歌';
     } else {
-      this.hint.textContent = touch ? '点一下柜子里的专辑，再点一下唱片机' : '把鼠标移到柜子里的专辑上看看，拖到唱片机上就能放';
+      this.hint.textContent = touch ? '点一下柜子里的专辑，再点一下唱片机' : '把鼠标移到柜子里的专辑上看看';
     }
   }
 }
