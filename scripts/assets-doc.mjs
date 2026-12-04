@@ -37,7 +37,15 @@ const CONTENT_INFO = {
   'safe.certificate': ['保险柜里的捐赠证书', 'jpg / webp，长边 1600 左右'],
   'safe.sounds.purr': ['摸黑猫时的呼噜声（留空 = 代码生成）', 'mp3，1–2 秒'],
   'safe.sounds.click': ['密码盘按键的「嗒」声（留空 = 代码生成）', 'mp3，很短'],
-  'drinks.recipes[].image': ['酒「{name}」的图', 'png 透明底，512×512'],
+  'drinks.recipes[].image': ['酒「{name}」的图（不放就用代码画的酒杯）', 'png 透明底，512×512'],
+  'drinks.locked': ['调酒菜单：没解锁的问号卡（不放就用代码画的问号）', 'png，正方形 512×512'],
+  'drinks.plain.image': ['调酒：「普通的一杯」的图（不放就按选的三样配色画一杯）', 'png 透明底，512×512'],
+  'drinks.options.base[].image': ['调酒架子上的基酒「{name}」（不放就用代码画的酒瓶）', 'png 透明底，竖版 320×400，瓶底贴着图片下边'],
+  'drinks.options.mixer[].image': ['调酒架子上的饮料「{name}」（不放就用代码画的）', 'png 透明底，竖版 320×400，底部贴着图片下边'],
+  'drinks.options.fruit[].image': ['调酒架子上的水果「{name}」（不放就用代码画的）', 'png 透明底，竖版 320×400，水果放在下半部分'],
+  'drinks.sounds.pour': ['调酒：倒进杯子的「咕嘟」声（不放就用代码合成）', 'mp3，128kbps，0.7 秒左右'],
+  'drinks.sounds.plop': ['调酒：水果放进杯子的「扑通」声（不放就用代码合成）', 'mp3，128kbps，0.3 秒以内'],
+  'drinks.shake.sound': ['调酒：摇酒壶的声音（不放就用代码合成的冰块声）', 'mp3，128kbps，1.5 秒左右'],
   'room.textures.floor.image': ['飞船贴图：地板', 'webp，可平铺，2048 以内'],
   'room.textures.wallUpper.image': ['飞船贴图：上半墙（深蓝丝绒）', 'webp，可平铺，2048 以内'],
   'room.textures.wallLower.image': ['飞船贴图：下半墙（白色护墙板）', 'webp，可平铺，2048 以内'],
@@ -65,6 +73,9 @@ const INBOX_HINT = {
     '左墙舷窗的隐藏彩蛋：点一下变成绿色漩涡传送门。下面三个文件放进 `public/assets/easter/`（文件名一字不差）就会自动用上，不放就用代码画的漩涡和合成的音效；' +
     '持续时间、颜色、光晕和绿光亮度改 `public/content/easter.json`。',
   frog: '**换小蛙图**：把新的精灵图放到下面 `sprite` 的路径（同名覆盖），或者改 `public/content/frog.json` 的 `sprite`。图是三帧横排（正常、眨眼、跳），黑底；电视墙 7 块屏幕（模型里的 `screen_01`…`screen_07`）都会自动用它。',
+  drinks:
+    '右墙吧台的调酒小游戏。下面的文件放进 `public/assets/drinks/`（文件名一字不差；酒是 `<id>.png`，架子上的东西在 `items/` 里按中文名）就会自动用上，不放就用代码画的占位。' +
+    '酒名、介绍、配方、选项改 `public/content/drinks.json`；改完配方运行 `npm run test:drinks` 看 216 种组合各调出什么。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
   letter:
     '**改信的文字**：改 `public/content/letter.json` 的 `lines`，每一行一条：`role` 角色（只给代码看，信上不显示）、`font` 字体（填下面字体表里的 name，结尾的「生日快乐」填 `全部`）、`text`、`style` 出场方式（title / normal / normal-fast / ancient / rush / angry / strike / finale）、`speed` 每个字隔几毫秒；`pause` 是每行写完停多久。' +

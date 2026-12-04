@@ -191,23 +191,46 @@
 | 摸黑猫时的呼噜声（留空 = 代码生成） | （空） | mp3，1–2 秒 | 占位（还没填） |
 | 密码盘按键的「嗒」声（留空 = 代码生成） | （空） | mp3，很短 | 占位（还没填） |
 
-### 调酒配方（`public/content/drinks.json`）
+### 吧台调酒（选项、配方、收藏卡）（`public/content/drinks.json`）
+
+右墙吧台的调酒小游戏。下面的文件放进 `public/assets/drinks/`（文件名一字不差；酒是 `<id>.png`，架子上的东西在 `items/` 里按中文名）就会自动用上，不放就用代码画的占位。酒名、介绍、配方、选项改 `public/content/drinks.json`；改完配方运行 `npm run test:drinks` 看 216 种组合各调出什么。
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 酒「奶娃朔」的图 | `public/assets/textures/drink-01.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「陈明亮」的图 | `public/assets/textures/drink-02.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「1900」的图 | `public/assets/textures/drink-03.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「安」的图 | `public/assets/textures/drink-04.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「范范」的图 | `public/assets/textures/drink-05.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「微岚」的图 | `public/assets/textures/drink-06.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「金发朔」的图 | `public/assets/textures/drink-07.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「马特」的图 | `public/assets/textures/drink-08.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「程勃」的图 | `public/assets/textures/drink-09.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「小六」的图 | `public/assets/textures/drink-10.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「noname」的图 | `public/assets/textures/drink-11.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「黑猫朔」的图 | `public/assets/textures/drink-12.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「吉米」的图 | `public/assets/textures/drink-13.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 调酒架子上的基酒「金酒」（不放就用代码画的酒瓶） | `public/assets/drinks/items/金酒.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的基酒「伏特加」（不放就用代码画的酒瓶） | `public/assets/drinks/items/伏特加.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的基酒「威士忌」（不放就用代码画的酒瓶） | `public/assets/drinks/items/威士忌.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的基酒「朗姆酒」（不放就用代码画的酒瓶） | `public/assets/drinks/items/朗姆酒.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的基酒「白兰地」（不放就用代码画的酒瓶） | `public/assets/drinks/items/白兰地.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的基酒「龙舌兰」（不放就用代码画的酒瓶） | `public/assets/drinks/items/龙舌兰.png` | png 透明底，竖版 320×400，瓶底贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「牛奶」（不放就用代码画的） | `public/assets/drinks/items/牛奶.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「可乐」（不放就用代码画的） | `public/assets/drinks/items/可乐.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「苏打水」（不放就用代码画的） | `public/assets/drinks/items/苏打水.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「橙汁」（不放就用代码画的） | `public/assets/drinks/items/橙汁.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「柠檬汁」（不放就用代码画的） | `public/assets/drinks/items/柠檬汁.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的饮料「菠萝汁」（不放就用代码画的） | `public/assets/drinks/items/菠萝汁.png` | png 透明底，竖版 320×400，底部贴着图片下边 | 占位（文件还没放） |
+| 调酒架子上的水果「柠檬」（不放就用代码画的） | `public/assets/drinks/items/柠檬.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒架子上的水果「蓝莓」（不放就用代码画的） | `public/assets/drinks/items/蓝莓.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒架子上的水果「芒果」（不放就用代码画的） | `public/assets/drinks/items/芒果.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒架子上的水果「樱桃」（不放就用代码画的） | `public/assets/drinks/items/樱桃.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒架子上的水果「青柠」（不放就用代码画的） | `public/assets/drinks/items/青柠.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒架子上的水果「橘子」（不放就用代码画的） | `public/assets/drinks/items/橘子.png` | png 透明底，竖版 320×400，水果放在下半部分 | 占位（文件还没放） |
+| 调酒：摇酒壶的声音（不放就用代码合成的冰块声） | `public/assets/drinks/shake.mp3` | mp3，128kbps，1.5 秒左右 | 占位（文件还没放） |
+| 调酒：倒进杯子的「咕嘟」声（不放就用代码合成） | `public/assets/drinks/pour.mp3` | mp3，128kbps，0.7 秒左右 | 占位（文件还没放） |
+| 调酒：水果放进杯子的「扑通」声（不放就用代码合成） | `public/assets/drinks/plop.mp3` | mp3，128kbps，0.3 秒以内 | 占位（文件还没放） |
+| 调酒菜单：没解锁的问号卡（不放就用代码画的问号） | `public/assets/drinks/locked.png` | png，正方形 512×512 | 占位（文件还没放） |
+| 调酒：「普通的一杯」的图（不放就按选的三样配色画一杯） | `public/assets/drinks/plain.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「奶娃朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/naiwashuo.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「陈明亮」的图（不放就用代码画的酒杯） | `public/assets/drinks/chenmingliang.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「小六」的图（不放就用代码画的酒杯） | `public/assets/drinks/xiaoliu.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「1900」的图（不放就用代码画的酒杯） | `public/assets/drinks/1900.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「吉米」的图（不放就用代码画的酒杯） | `public/assets/drinks/jimi.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「安」的图（不放就用代码画的酒杯） | `public/assets/drinks/an.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「范范」的图（不放就用代码画的酒杯） | `public/assets/drinks/fanfan.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「微岚」的图（不放就用代码画的酒杯） | `public/assets/drinks/weilan.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「金发朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/jinfashuo.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「程勃」的图（不放就用代码画的酒杯） | `public/assets/drinks/chengbo.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「noname」的图（不放就用代码画的酒杯） | `public/assets/drinks/noname.png` | png 透明底，512×512 | 占位（文件还没放） |
 
 ### 背景音乐（`public/content/audio.json`）
 

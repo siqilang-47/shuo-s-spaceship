@@ -100,7 +100,7 @@ function describe(rule: Rule): string {
       asset: '素材路径，比如 "assets/photos/01.jpg"',
       optionalAsset: '素材路径，比如 "assets/audio/bgm.mp3"，还没有就写 ""',
       color: '颜色，比如 "#ffcc00"',
-      match: '"any"、一个选项名，或 {"not": [...]}',
+      match: '"任意"（或 "any"）、一个选项名、["选项1", "选项2"]（其中任意一个），或 {"not": [...]}',
     }[rule];
   }
   if ('list' in rule) return '列表 [ ... ]';
@@ -152,6 +152,7 @@ function check(
       case 'match': {
         const ok =
           typeof value === 'string' ||
+          (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) ||
           (typeof value === 'object' &&
             value !== null &&
             Array.isArray((value as { not?: unknown }).not));
