@@ -164,6 +164,8 @@ function connectShipControl(): void {
       wait();
     });
   };
+  shipControl.canInteract = canInteract;
+  shipControl.holdTurn = (on) => (turnHeld = on);
   shipControl.focusObject = (id) => {
     const obj = ship?.objects.find((o) => o.def.id === id);
     return !!obj && focus.enter(obj);
@@ -184,8 +186,10 @@ function pickAt(x: number, y: number) {
 
 // 切换视角：屏幕两侧的箭头按钮，或键盘 ← →
 views.onChange((i) => ui.setViewIndicator(i, VIEWS[i].label));
+/** 照片墙按住相框时暂停转视角（interaction.ts 的 ship.holdTurn） */
+let turnHeld = false;
 const turn = (dir: TurnDir) => {
-  if (state === 'ship') views.turn(dir);
+  if (state === 'ship' && !turnHeld) views.turn(dir);
 };
 ui.onArrow(turn);
 window.addEventListener('keydown', (e) => {
@@ -209,7 +213,9 @@ stageEl.addEventListener('pointermove', (e) => {
 stageEl.addEventListener('pointerleave', () => (mouse = null));
 
 function updateHover(): void {
-  const obj = canInteract() && mouse ? pickAt(mouse.x, mouse.y) : null;
+  let obj = canInteract() && mouse ? pickAt(mouse.x, mouse.y) : null;
+  if (obj?.def.ownPointer) obj = null; // 照片墙：悬停效果由模块自己做
+
   // 隐藏彩蛋（舷窗）：不发光、不显示名字，只把鼠标变成小手
   picker?.setHover(obj?.def.secret ? null : obj);
   if (obj && mouse) focusUi.showHover(obj.def.secret ? '' : obj.def.name, mouse.x, mouse.y);
@@ -219,7 +225,7 @@ function updateHover(): void {
 stageEl.addEventListener('click', (e) => {
   if (!canInteract()) return;
   const obj = pickAt(e.clientX, e.clientY);
-  if (!obj) return;
+  if (!obj || obj.def.ownPointer) return; // 照片墙的点击由模块自己处理
   // 标了 noFocus 的物件（小蛙店长、以后的黑猫）：镜头不动，直接让模块原地反应
   if (obj.def.noFocus) {
     OBJECT_MODULES[obj.def.id]?.tap?.(obj.def.id);

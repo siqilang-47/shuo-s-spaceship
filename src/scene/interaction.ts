@@ -72,4 +72,8 @@ export const ship = {
   focusedObject: (): string | null => null,
   /** 推近某个物件（剧情里自动打开电脑之类时用）；返回是否成功 */
   focusObject: (_id: string): boolean => false,
+  /** 现在能不能和飞船里的物件互动（在飞船里、没推近、没在转身）。照片墙这种自己处理鼠标的模块用 */
+  canInteract: (): boolean => false,
+  /** 暂停 / 恢复转视角（照片墙按住相框时暂停，免得拖着拖着画面转走了） */
+  holdTurn: (_on: boolean): void => {},
 };

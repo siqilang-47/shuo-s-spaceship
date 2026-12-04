@@ -27,16 +27,19 @@ const CONTENT_INFO = {
   'albums.albums[].audio': ['专辑音频「{title}」', 'mp3，128kbps'],
   'frog.voices[]': ['小蛙店长语音 {n}（点电视墙随机放一条）', 'mp3，128kbps，几秒钟'],
   'frog.sprite': ['小蛙精灵图（电视墙屏幕里的像素小蛙：正常、眨眼、跳 三帧横排）', 'png，黑底，帧之间隔黑边；像素块清楚的图最好'],
-  'photos.photos[].image': ['照片墙「{show}」{date}', 'jpg / heic → 自动转 webp，长边 1200'],
-  'photos.sounds.switch': ['照片墙点亮 / 熄灭的开关声（留空 = 代码生成）', 'mp3，很短'],
+  'photos.photos[].image': ['照片墙「{show}」{date}', 'jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB'],
+  'photos.sounds.ding': ['照片墙点亮时的「叮」（留空 = 代码合成）', 'mp3，很短、很轻'],
   'desk.calendar.desk': ['台历远看图（桌上那本）', 'png 透明底，宽 600 左右'],
   'desk.calendar.image': ['台历大图（点开后涂鸦）', 'webp / png，长边 1600 左右'],
   'desk.manuscript.pages[]': ['双城之战手稿 第 {n} 张', 'webp / jpg，长边 1600 左右'],
   'desk.stickers[]': ['台历涂鸦贴纸 {n}', 'png 透明底，256×256 左右'],
   'desk.magazineCover': ['少年新知杂志封面', 'webp / jpg，600×600 左右'],
-  'safe.certificate': ['保险柜里的捐赠证书', 'jpg / webp，长边 1600 左右'],
+  'safe.certificate': ['保险柜里的捐赠证书（柜内证书面也贴它，点开全屏可缩放）', 'jpg，≤ 500 KB，竖版'],
   'safe.sounds.purr': ['摸黑猫时的呼噜声（留空 = 代码生成）', 'mp3，1–2 秒'],
   'safe.sounds.click': ['密码盘按键的「嗒」声（留空 = 代码生成）', 'mp3，很短'],
+  'safe.sounds.ok': ['保险柜密码对了的「叮咚」（留空 = 代码合成）', 'mp3，1 秒以内'],
+  'safe.sounds.wrong': ['保险柜密码错了的「嘟嘟」（留空 = 代码合成）', 'mp3，半秒以内'],
+  'safe.sounds.open': ['保险柜开门声（留空 = 代码合成的「咔——吱」）', 'mp3，2 秒左右'],
   'drinks.recipes[].image': ['酒「{name}」的图（不放就用代码画的酒杯）', '透明底竖版 3:4 → 转成 webp，高 800'],
   'drinks.locked': ['调酒菜单：没解锁的问号卡（不放就用代码画的问号）', 'png，正方形 512×512'],
   'drinks.plain.image': ['调酒：「普通的一杯」的图（不放就按选的三样配色画一杯）', 'png 透明底，512×512'],
@@ -65,7 +68,11 @@ const CONTENT_INFO = {
 
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */
 const INBOX_HINT = {
-  photos: '收件箱文件名：`六位日期+演出名.jpg`（比如 `260912上海南墙.jpg`，放在子文件夹里也行），会自动压缩、按日期排进 photos.json。',
+  photos:
+    '**加照片**：照片放进 `_inbox`（可以放在子文件夹里，jpg / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`，然后说「整理收件箱」。会自动压到长边 1600、每张不超过 400 KB 的 webp，并写进 photos.json（横竖自动判断）。\n\n' +
+    '**写场次信息**：在照片旁边放一个 `照片清单.txt`，每行一张：`编号|剧名|日期|城市剧场|备注`（备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。编号 = 照片文件名开头的数字；照片墙从左到右、从上到下按清单的顺序挂。没有清单就按文件名猜剧名、按日期排，城市剧场空着。\n\n' +
+    '**只改文字**：直接改 `public/content/photos.json` 里每张的 `show`（剧名）/ `date` / `venue`（城市剧场）/ `note`（备注，悬停字幕第二行小字）。`counter.enabled` 关掉右下角「已点亮 x / 总数」。',
+  safe: '**换证书**：把新图放到下面 `certificate` 的路径（同名覆盖，jpg 压到 500 KB 以内），或改 `public/content/safe.json`。密码 `code`、输错 3 次后的提示 `hint` 也在那里。',
   albums:
     '收件箱文件名：封面 `数字-专辑名.jpg`、音频 `数字-专辑名.mp3`（数字是排第几，比如 `13-新专辑.jpg`），会自动转好格式并写进 albums.json。\n\n' +
     '**专辑柜上的 12 张封面**：专辑柜模型里的 `album_01_cover`…`album_12_cover` 依次贴 albums.json **前 12 张**专辑的封面。换封面 = 换下面对应的封面文件（或者改 `cover` 路径）；想换柜子上的顺序，就调整 albums.json 里专辑的先后。',

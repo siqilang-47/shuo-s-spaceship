@@ -166,6 +166,11 @@ export interface SceneObject extends Picture {
    * 也不出现在按 D 的物件名字标签里（舷窗传送门用）。
    */
   secret?: boolean;
+  /**
+   * 模块自己处理鼠标 / 手指（照片墙：悬停字幕、点亮、拖动换位置都在模块里）：
+   * 主程序不让它发光、不显示名字、点了也不推镜头，只用它挡住后面的东西。
+   */
+  ownPointer?: boolean;
 }
 
 /**
@@ -681,9 +686,11 @@ export const OBJECTS: SceneObject[] = [
   // ================================================================ 后墙
   {
     // 照片墙：整面后墙的上半部分（深蓝丝绒墙，上下都留一点空），是一整块。
-    // 这块看不见的薄片标出挂照片的范围，也让照片之间的空隙能点。
-    // 照片由 photowall 模块按 photos.json 自动挂上：几根绳子横着串过墙面，照片用小木夹夹在绳子上，
-    // 绳子上还挂着小星星和小灯珠，像手工串起来挂在墙上的。
+    // 这块看不见的薄片标出挂照片的范围，也挡住后面的东西。
+    // 照片由 photowall 模块按 photos.json 自动挂上：几根绳子（rope_XX）横着串过墙面，每张照片一个槽位
+    // photo_slot_XX（原点在挂夹处），里面是相框 frame_XX、照片面 photo_XX、发光层 glow_XX；绳子上挂星星月亮（charms）。
+    // 正式模型 photo-wall.glb 按这些部件名做，代码会直接用模型里的槽位。
+    // 不推镜头（ownPointer）：在飞船里直接悬停看字幕、点亮、拖动换位置，全由模块自己处理。
     id: 'photo-wall',
     name: '照片墙',
     model: 'assets/models/photo-wall.glb',
@@ -693,6 +700,7 @@ export const OBJECTS: SceneObject[] = [
     wall: 'back',
     clickable: true,
     module: 'photowall',
+    ownPointer: true,
     shape: 'patch',
     mat: 'hidden',
     followWall: true,

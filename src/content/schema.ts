@@ -190,12 +190,17 @@ export const CONTENT_FILES = {
     label: '照片墙',
     rule: {
       fields: {
+        // 照片墙右下角的小字：enabled 开关；text 里的 {lit} {total} 换成数字
+        'counter?': { fields: { enabled: 'boolean', 'text?': 'text' } },
+        // 点亮时「叮」的声音：留空 "" 就用代码合成的；有录音填上路径就换成录音
+        'sounds?': { fields: { 'ding?': 'optionalAsset' } },
         photos: {
-          // image 照片；show 演出名；date 日期（2026-09-12）；lit 一开始是不是点亮的（彩色）
-          list: { fields: { image: 'asset', show: 'text', date: 'text', lit: 'boolean' } },
+          // image 照片；show 剧名；date 日期（2026-09-12）；venue 城市剧场；note 备注（字幕第二行小字，可以空）；
+          // orientation 横竖（"竖" / "横"，决定占位相框的形状）
+          list: {
+            fields: { image: 'asset', show: 'text', date: 'text', 'venue?': 'text', 'note?': 'text', 'orientation?': { pattern: /^(横|竖)$/, desc: '"横" 或 "竖"' } },
+          },
         },
-        // 点亮 / 熄灭照片的开关声：留空 "" 就用代码合成的「咔哒」；以后有录音，填上路径就换成录音
-        'sounds?': { fields: { 'switch?': 'optionalAsset' } },
       },
     },
   },
@@ -220,11 +225,22 @@ export const CONTENT_FILES = {
     label: '黑猫和保险柜（密码、证书、提示、音效）',
     rule: {
       fields: {
-        code: { pattern: /^\d{4}$/, desc: '4 位数字，要带引号，比如 "1211"' },
-        certificate: 'asset', // 密码对了以后显示的证书大图
-        'hint?': 'text', // 输错 3 次后，密码盘下面出现的小提示
+        code: { pattern: /^\d{1,4}$/, desc: '最多 4 位数字，要带引号，比如 "1211"' },
+        certificate: 'asset', // 柜子里的捐赠证书（点柜内的证书全屏放大）
+        'hint?': 'text', // 连续输错 3 次后，密码盘下面出现的小提示
+        'hintAfter?': 'number', // 错几次出提示（默认 3）
+        'certificateTitle?': 'text', // 证书大图的标题（读屏用）
         // 音效：留空 "" 就用代码现场生成的声音；以后有真的录音，填上路径就换成录音
-        'sounds?': { fields: { 'purr?': 'optionalAsset', 'click?': 'optionalAsset' } },
+        // purr 摸猫；click 按键；ok 密码对了；wrong 密码错了；open 开门
+        'sounds?': {
+          fields: {
+            'purr?': 'optionalAsset',
+            'click?': 'optionalAsset',
+            'ok?': 'optionalAsset',
+            'wrong?': 'optionalAsset',
+            'open?': 'optionalAsset',
+          },
+        },
       },
     },
   },

@@ -1,12 +1,12 @@
 import { assetUrl, getContent } from '../../content/loadContent';
-import { playEffect } from '../../state/sound';
+import { playEffect, playSynth } from '../../state/sound';
 
 /**
- * 黑猫和保险柜的两个音效：摸猫时的呼噜声、密码盘按键的「嗒」。
- * safe.json 的 sounds.purr / sounds.click 填了路径就放那个录音；留空就用 Web Audio 现场“合成”一段声音。
+ * 黑猫和保险柜的音效：摸猫时的呼噜声、密码盘按键的「嗒」、密码对了「叮咚」、错了「嘟嘟」、开门「咔——吱」。
+ * safe.json 的 sounds.purr / click / ok / wrong / open 填了路径就放那个录音；留空就用 Web Audio 现场“合成”一段声音。
  * 合成的声音先离线渲染成一小段 wav，再交给声音管家播放（所以静音开关、压低音乐这些规则都照样生效）。
  */
-export type SfxName = 'purr' | 'click';
+export type SfxName = 'purr' | 'click' | 'ok' | 'wrong' | 'open';
 
 const TAG = '[黑猫·音效]';
 const synthCache = new Map<SfxName, Promise<string | null>>();
@@ -18,8 +18,63 @@ export function playSfx(name: SfxName): void {
     playEffect(assetUrl(path), opts);
     return;
   }
+  if (name === 'ok' || name === 'wrong' || name === 'open') {
+    playSynth(LIVE[name], { volume: name === 'open' ? 0.8 : 0.55, duck: false });
+    return;
+  }
   if (!synthCache.has(name)) synthCache.set(name, synth(name));
   void synthCache.get(name)!.then((url) => url && playEffect(url, opts));
+}
+
+/** 直接用声音管家现场合成的几个（playSynth：build 返回声音有多长） */
+const LIVE: Record<'ok' | 'wrong' | 'open', (ctx: AudioContext, out: AudioNode, at: number) => number> = {
+  // 密码对了：两声上行的清脆「叮—咚」
+  ok(ctx, out, at) {
+    [
+      [1318.5, 0],
+      [1975.5, 0.11],
+    ].forEach(([f, d]) => tone(ctx, out, 'sine', f, at + d, 0.5, 0.35));
+    return 0.7;
+  },
+  // 密码错了：两声低低的「嘟嘟」
+  wrong(ctx, out, at) {
+    [0, 0.16].forEach((d) => tone(ctx, out, 'square', 220, at + d, 0.12, 0.12));
+    return 0.4;
+  },
+  // 开门：门闩「咔哒」一声，然后厚重的门慢慢转开（低沉的摩擦声）
+  open(ctx, out, at) {
+    tone(ctx, out, 'triangle', 640, at, 0.05, 0.5);
+    tone(ctx, out, 'triangle', 420, at + 0.07, 0.06, 0.4);
+    const len = 1.6;
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer(ctx, len);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 6;
+    band.frequency.setValueAtTime(320, at + 0.25);
+    band.frequency.linearRampToValueAtTime(180, at + 0.25 + len);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at + 0.25);
+    g.gain.linearRampToValueAtTime(0.5, at + 0.5);
+    g.gain.linearRampToValueAtTime(0.25, at + 1.2);
+    g.gain.linearRampToValueAtTime(0, at + 0.25 + len);
+    noise.connect(band).connect(g).connect(out);
+    noise.start(at + 0.25);
+    return 0.25 + len;
+  },
+};
+
+function tone(ctx: AudioContext, out: AudioNode, type: OscillatorType, freq: number, at: number, len: number, vol: number): void {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.value = freq;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  osc.connect(g).connect(out);
+  osc.start(at);
+  osc.stop(at + len + 0.05);
 }
 
 function configuredPath(name: SfxName): string | null {

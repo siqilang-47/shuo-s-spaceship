@@ -41,7 +41,7 @@
   }
 }
 
-/* ---------------------------------------------- 保险柜密码盘 */
+/* ---------------------------------------------- 保险柜密码盘：银色拉丝金属面板 */
 
 .safe-pad {
   pointer-events: auto;
@@ -49,17 +49,21 @@
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  width: min(300px, calc(100vw - 40px));
-  padding: 22px 22px 18px;
-  border: 1px solid rgba(184, 190, 200, 0.55);
-  border-radius: 22px;
-  background: linear-gradient(160deg, rgba(31, 49, 104, 0.96), rgba(18, 32, 74, 0.97));
+  width: min(290px, calc(100vw - 40px));
+  padding: 18px 22px 20px;
+  border-radius: 20px;
+  /* 拉丝银：细细的横纹 + 上亮下暗的金属渐变 */
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.035) 1px 2px),
+    linear-gradient(170deg, #eef0f3 0%, #c9ced6 38%, #b3b9c3 62%, #d6dae0 100%);
+  border: 1px solid #9aa1ac;
   box-shadow:
-    inset 0 1px 0 rgba(244, 245, 247, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(90, 96, 108, 0.35),
     0 18px 40px rgba(5, 6, 11, 0.55);
-  color: #f4f5f7;
+  color: #12204a;
   animation: safe-in 0.35s ease-out both;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s ease;
 }
 
 @keyframes safe-in {
@@ -74,30 +78,105 @@
   pointer-events: none;
 }
 
+/* 四角的小螺丝 */
+.safe-screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4f5f7, #8d939e);
+  box-shadow: inset 0 0 0 1px rgba(80, 86, 98, 0.5);
+}
+
+.safe-screw::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 4px;
+  height: 1px;
+  background: rgba(60, 66, 78, 0.7);
+  rotate: 35deg;
+}
+
+.safe-screw-tl { left: 9px; top: 9px; }
+.safe-screw-tr { right: 9px; top: 9px; }
+.safe-screw-bl { left: 9px; bottom: 9px; }
+.safe-screw-br { right: 9px; bottom: 9px; }
+
+/* 顶上的指示灯：平时暗，输对亮绿，输错闪红 */
+.safe-head {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.safe-led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b6170, #2a2f3a);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.6),
+    0 0 0 2px #a4aab4;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.safe-pad.is-right .safe-led {
+  background: radial-gradient(circle at 35% 30%, #c8ffd9, #2fcf6b);
+  box-shadow:
+    0 0 0 2px #a4aab4,
+    0 0 14px 4px rgba(70, 210, 122, 0.75);
+}
+
+.safe-pad.is-wrong .safe-led {
+  animation: safe-led-red 0.5s ease-out;
+}
+
+@keyframes safe-led-red {
+  0%,
+  60% {
+    background: radial-gradient(circle at 35% 30%, #ffd0d3, #e0525b);
+    box-shadow:
+      0 0 0 2px #a4aab4,
+      0 0 14px 4px rgba(224, 82, 91, 0.75);
+  }
+}
+
+/* 4 个数字格：嵌进金属面板里的深色小屏 */
 .safe-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #0b1430;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .safe-slot {
-  height: 52px;
+  height: 42px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(184, 190, 200, 0.6);
-  border-radius: 10px;
-  background: #0b1430;
-  font-size: 26px;
+  border-radius: 6px;
+  background: rgba(111, 180, 242, 0.06);
+  border-bottom: 2px solid rgba(184, 190, 200, 0.35);
+  color: #f4f5f7;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
   transition:
     border-color 0.15s,
-    background 0.15s;
+    background 0.15s,
+    color 0.15s;
 }
 
 .safe-slot.is-filled {
-  border-color: #b8bec8;
+  border-bottom-color: #f4f5f7;
 }
 
 /* 错了：左右抖一下，数字格闪红 */
@@ -106,8 +185,8 @@
 }
 
 .safe-pad.is-wrong .safe-slot {
-  border-color: #e0525b;
-  background: rgba(224, 82, 91, 0.28);
+  border-bottom-color: #e0525b;
+  background: rgba(224, 82, 91, 0.25);
   color: #ffd9dc;
 }
 
@@ -130,67 +209,76 @@
   }
 }
 
-/* 对了：数字格亮一下天蓝 */
+/* 对了：数字格亮绿 */
 .safe-pad.is-right .safe-slot {
-  border-color: #6fb4f2;
-  background: rgba(111, 180, 242, 0.25);
+  border-bottom-color: #46d27a;
+  background: rgba(70, 210, 122, 0.2);
+  color: #d9ffe6;
 }
 
 .safe-keys {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 10px 12px;
 }
 
+/* 按键：银色金属圆角方键，按下去往里陷 */
 .safe-key {
-  height: 52px;
-  aspect-ratio: 1;
-  justify-self: center;
-  border: 1px solid rgba(244, 245, 247, 0.5);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #e6e9ee, #b8bec8 55%, #959ba6);
+  height: 48px;
+  border: 1px solid #8d939e;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f7f8fa, #c3c8d0);
   color: #12204a;
   font: inherit;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
   cursor: pointer;
   box-shadow:
-    0 3px 0 #6f7581,
-    0 5px 10px rgba(5, 6, 11, 0.4);
+    inset 0 1px 0 #fff,
+    0 3px 0 #7d838e,
+    0 5px 9px rgba(5, 6, 11, 0.3);
   transition:
     transform 0.08s,
     box-shadow 0.08s;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .safe-key:active {
   transform: translateY(3px);
   box-shadow:
-    0 0 0 #6f7581,
-    0 2px 4px rgba(5, 6, 11, 0.4);
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 #7d838e,
+    0 2px 4px rgba(5, 6, 11, 0.3);
 }
 
 .safe-key:focus-visible {
-  outline: 2px solid #6fb4f2;
-  outline-offset: 3px;
+  outline: 2px solid #12204a;
+  outline-offset: 2px;
 }
 
-.safe-key-back svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vertical-align: middle;
+.safe-key-back,
+.safe-key-ok {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+/* 确认键：深海军蓝 */
+.safe-key-ok {
+  border-color: #0b1430;
+  background: linear-gradient(180deg, #2a3d78, #12204a);
+  color: #f4f5f7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 0 #070d22,
+    0 5px 9px rgba(5, 6, 11, 0.35);
 }
 
 .safe-hint {
   margin: 14px 0 0;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 13px;
   letter-spacing: 0.08em;
-  color: rgba(244, 245, 247, 0.82);
+  color: #3a4660;
   animation: safe-in 0.4s ease-out both;
 }
 
@@ -198,36 +286,113 @@
   display: none;
 }
 
-/* ---------------------------------------------- 证书大图 */
+/* 开门以后底部的小提示 */
+.safe-tip {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  translate: -50% 0;
+  margin: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(18, 32, 74, 0.72);
+  color: #f4f5f7;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: safe-in 0.5s ease-out both;
+}
+
+.safe-tip[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------- 证书全屏大图（可缩放） */
 
 .safe-cert {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: max(70px, env(safe-area-inset-top)) 20px max(30px, env(safe-area-inset-bottom));
+  z-index: 60;
+  background: rgba(5, 6, 11, 0.82);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   opacity: 0;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.35s ease;
+  touch-action: none;
 }
 
 .safe-cert.on {
   opacity: 1;
 }
 
-.safe-cert img {
-  max-width: min(92vw, 640px);
-  /* 上面留出「返回飞船」按钮的位置，整张证书都在屏幕里 */
-  max-height: calc(100vh - max(70px, env(safe-area-inset-top)) - max(30px, env(safe-area-inset-bottom)));
-  max-height: calc(100dvh - max(70px, env(safe-area-inset-top)) - max(30px, env(safe-area-inset-bottom)));
-  object-fit: contain;
-  border-radius: 6px;
-  box-shadow: 0 20px 50px rgba(5, 6, 11, 0.6);
-  scale: 0.94;
-  transition: scale 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+.safe-cert-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(56px, env(safe-area-inset-top)) 16px max(56px, env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
-.safe-cert.on img {
-  scale: 1;
+.safe-cert img {
+  max-width: min(94vw, 720px);
+  max-height: calc(100vh - 112px);
+  max-height: calc(100dvh - 112px);
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 20px 50px rgba(5, 6, 11, 0.6);
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: center;
+  transition: transform 0.12s ease-out;
+}
+
+.safe-cert.is-zoomed img {
+  cursor: grab;
+}
+
+.safe-cert-close,
+.safe-cert-zoom {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(244, 245, 247, 0.4);
+  border-radius: 50%;
+  background: rgba(18, 32, 74, 0.8);
+  color: #f4f5f7;
+  cursor: pointer;
+}
+
+.safe-cert-close {
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+}
+
+.safe-cert-tools {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+
+.safe-cert-zoom {
+  position: static;
+}
+
+.safe-cert-close svg,
+.safe-cert-zoom svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .safe-cert-missing {

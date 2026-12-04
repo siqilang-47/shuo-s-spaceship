@@ -1,9 +1,14 @@
 {
   "code": "1211",
-  "certificate": "assets/textures/certificate.webp",
-  "hint": "一个特别的日子",
+  "certificate": "assets/safe/certificate.jpg",
+  "certificateTitle": "捐赠证书",
+  "hint": "提示：一个特别的日子",
+  "hintAfter": 3,
   "sounds": {
     "purr": "",
-    "click": ""
+    "click": "",
+    "ok": "",
+    "wrong": "",
+    "open": ""
   }
 }

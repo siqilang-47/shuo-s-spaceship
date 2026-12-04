@@ -98,13 +98,31 @@ docs/style/          概念图（参考用）
 - 存档 `shuo.bar.unlocked`（解锁过的 id 列表），在 `src/state/index.ts` 的 KEEP 里，刷新还在；`?reset=1` 清空。调试：`?debug=1` 右下角面板「吧台调酒」组有「解锁全部酒」「清空酒单」。
 - 面板打开时 Esc 先关上面的收藏卡 / 菜单，再按一次才退出吧台。手机（宽 ≤ 640）架子在上、杯子在下（杯子左、按钮右），不用滚动；架子上的东西 `touch-action: none`，拖的时候页面不会跟着滚。
 
+## 保险柜（PRD 4.6，`src/modules/cat`）
+- 点保险柜 → 镜头推近 → 银色拉丝金属密码盘（`keypad.ts`：0–9 + 删除 + 确认，最多 4 位，每按一下「嗒」；电脑键盘数字 / 退格 / 回车也行）。
+- 输对（`safe.json` 的 `code`，默认 1211）：指示灯亮绿 +「叮咚」→ 把手 `handle` 转一圈 → 柜门 `door` 绕铰链慢慢开约 100° + 开门声 → 柜内一盏小暖光亮起（`safe3d.ts`，`OPEN_DEG / OPEN_TIME / INNER_LIGHT`）。点柜内的 `certificate` → 全屏证书大图（滚轮 / 双指 / 双击 / 右下角 + − 缩放，放大后可拖；× / 空白处 / Esc 关闭，回到保险柜前）。
+- 输错：密码盘左右抖 + 指示灯闪红 +「嘟嘟」，清空重来；门上的 3D 小密码盘 `keypad` 也闪红。连续错 `hintAfter`（默认 3）次，下面出现 `hint`（默认「提示：一个特别的日子」）。
+- 部件名按正式模型：`door`（轴心在铰链边）、`handle`、`keypad`、`certificate`。模型里有 `door` 就全用模型的部件，没有就代码拼同名占位。模型门的开向不对时改 `safe3d.ts` 的 `DIR`（1 / −1）。
+- 打开过就记 `shuo.safe.opened`（在 `src/state/index.ts` 的 KEEP 里，刷新还在），以后点保险柜直接开门；`?reset=1` 清除。黑化剧情进行中（`isStoryActive()`）保险柜不能点（`setHidden('safe')`），正推近着会自动退出。调试面板「保险柜」组：「重置保险柜」。
+- 文案 / 密码 / 证书 / 音效在 `public/content/safe.json`（`sounds` 的 click / ok / wrong / open / purr，空着用代码合成）。证书图 `public/assets/safe/certificate.jpg`（≤ 500 KB）。
+
+## 照片墙（PRD 4.6，`src/modules/photowall`）
+- 「手工穿起来的绳子相框串」：绳子 `rope_XX` 上挂星星月亮（一组 `charms`，不能点）和相框；每张照片一个槽位 `photo_slot_XX`（原点在挂夹处），里面 `frame_XX` 相框、`photo_XX` 照片面、`glow_XX` 发光层。正式模型 `assets/models/photo-wall.glb` 里有 `photo_slot_01` 就直接用模型的槽位，没有就按 `photos.ts` 的排版代码拼同结构的占位（`wall3d.ts`）。照片按比例铺满 `photo_XX`，多的居中裁掉。
+- **不推镜头**：物件 `photo-wall` 标了 `ownPointer`（主程序不发光、不显示名字、不推镜头），在后视角里直接玩，全在 `index.ts`：
+  - 悬停相框：屏幕下方渐入字幕「剧名 · 日期 · 城市剧场」，有备注再一行小字；相框以挂夹为轴晃一下。手机：第一次点先出字幕（3.5 秒后淡出），字幕是这张时再点才点亮。
+  - 点相框：点亮 / 取消（**只有相框**慢慢亮起暖白光，晃一下，很轻的「叮」）。照片本身和周围墙面都不发光，照片一直是彩色的，点不点亮都不变（12/4 定）。正式模型里的 `glow_XX` 会被藏起来，只让 `frame_XX` 自己发光。
+  - 拖相框（电脑按住拖，手机长按 0.4 秒再拖）到另一个相框上松手 → 两张飞过去交换。按着相框时暂停转视角（`interaction.ts` 的 `ship.holdTurn`）；拖动不算点击。
+  - 绳子和星星月亮一直轻轻摆；点亮越多星星月亮越亮，全部点亮时星星周围一圈微光。照片墙右下角小字「已点亮 x / 总数」（`counter.enabled` / `counter.text`）。
+- 存档 `shuo.photowall.state`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；在 KEEP 里，刷新还在），`?reset=1` 清除。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
+- **加 / 换照片和场次信息**：照片（文件名开头六位日期，比如 `260912上海南墙.jpg`，可放子文件夹，heic 也行）放 `_inbox` → 「整理收件箱」，自动压成长边 1600、≤ 400 KB 的 webp 并写进 `photos.json`。场次信息写在照片旁边的 `照片清单.txt`，每行 `编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的数字；和清单同一文件夹的照片文件名开头也可以是 01 这样的清单编号；照片墙按清单顺序挂）。只改文字直接改 `photos.json` 每条的 `show / date / venue / note / orientation`（"横" / "竖"，决定占位相框形状）。
+
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
 1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：
    - `数字-专辑名.jpg/png` + `数字-专辑名.mp3` → 专辑封面（512×512 webp）和音频（128kbps mp3），写进 `albums.json`
    - `背景音乐.mp3` → `assets/audio/bgm.mp3`（128kbps），写进 `audio.json`
    - `模型-物件名.glb` → 按 `objects.ts` 里的中文 `name` 找到 id，压缩（meshopt + webp 贴图）后放到 `assets/models/<id>.glb`
-   - `六位日期+演出名.jpg/heic`（可以在一层子文件夹里，比如 `桃乐丝/260912上海南墙.JPG`）→ 照片墙照片（长边 1200 的 webp，`assets/photos/260912.webp`），日期和演出名写进 `photos.json`，按日期排序
+   - `六位日期+演出名.jpg/heic`（可以在一层子文件夹里，比如 `桃乐丝/260912上海南墙.JPG`）→ 照片墙照片（长边 1600、≤ 400 KB 的 webp，`assets/photos/260912.webp`），写进 `photos.json`；旁边有 `照片清单.txt` 就按它填剧名 / 日期 / 城市剧场 / 备注和顺序，没有就按日期排
 2. 脚本最后列出的“没有自动规则”的文件，按文件名判断用途手动处理（转格式、压缩、改对应 JSON），已经处理过的跳过。
 3. **每次整理完都要更新 `docs/ASSETS.md`**（可替换素材清单）：`npm run inbox` 会自动更新；手动处理过文件或改过 JSON 后，再运行一次 `npm run assets:doc`。这个文件是生成的，不要手改；要改表的内容就改 `scripts/assets-doc.mjs`。
 4. 告诉用户每个文件转换前后的大小，以及 ASSETS.md 里状态有变化的条目。
