@@ -146,7 +146,12 @@ function enterShip(): void {
   labels.build(ship.objects);
   picker = new Picker(stage.camera, ship.objects);
   connectShipControl();
-  ui.initViewIndicator(VIEWS.length);
+  ui.initViewIndicator(
+    VIEWS.map((v) => v.label),
+    (i) => {
+      if (state === 'ship' && !turnHeld) void views.turnTo(VIEWS[i].id);
+    },
+  );
   ui.setViewIndicator(views.index, VIEWS[views.index].label);
   ui.showShipUi();
   mountSoundToggle(); // 右上角小喇叭：静音 / 恢复

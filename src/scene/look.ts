@@ -14,7 +14,7 @@ import { LIGHTS } from './views';
  *                             导出后变成纯白的材质临时补颜色；模型修好后删掉这一条
  */
 interface LookFile {
-  lights?: Partial<Record<'ambient' | 'environment' | 'ceilingLamp' | 'barPendant' | 'photoSpot' | 'stringLights', number>>;
+  lights?: Partial<Record<'ambient' | 'environment' | 'ceilingLamp' | 'barPendant' | 'barSpot' | 'photoSpot' | 'deskLamp' | 'stringLights', number>>;
   materials?: { name: string; sheen?: number; brightness?: number; roughness?: number; color?: string }[];
 }
 
@@ -34,7 +34,9 @@ export function applyLookLights(): void {
   if (l.environment !== undefined) LIGHTS.environment = l.environment;
   if (l.ceilingLamp !== undefined) LIGHTS.ceilingLamp.intensity = l.ceilingLamp;
   if (l.barPendant !== undefined) LIGHTS.barPendant.intensity = l.barPendant;
+  if (l.barSpot !== undefined) LIGHTS.barSpot.intensity = l.barSpot;
   if (l.photoSpot !== undefined) LIGHTS.photoSpot.intensity = l.photoSpot;
+  if (l.deskLamp !== undefined) LIGHTS.deskLamp.intensity = l.deskLamp;
   if (l.stringLights !== undefined) LIGHTS.stringLights = l.stringLights;
 }
 

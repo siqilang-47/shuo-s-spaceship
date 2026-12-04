@@ -505,3 +505,14 @@
     bottom: 96px;
   }
 }
+
+/* 系统开了「减少动态效果」：提示、台历、弹窗直接淡入，不往上滑 / 不缩放 */
+@media (prefers-reduced-motion: reduce) {
+  .desk-peek-hint,
+  .doodle-frame,
+  .doodle-box,
+  .doodle-confirm {
+    animation-duration: 0.15s;
+    animation-name: none;
+  }
+}

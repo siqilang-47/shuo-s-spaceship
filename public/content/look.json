@@ -4,7 +4,9 @@
     "environment": 0.45,
     "ceilingLamp": 5,
     "barPendant": 1.4,
-    "photoSpot": 6,
+    "barSpot": 5,
+    "photoSpot": 9,
+    "deskLamp": 2.4,
     "stringLights": 0.9
   },
   "materials": [

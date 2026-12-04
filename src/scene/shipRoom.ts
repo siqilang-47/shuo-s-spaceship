@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyLookLights, applyLookMaterials } from './look';
+import { prefersReducedMotion } from '../intro/cover';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   PERIMETER,
@@ -110,6 +111,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
     buildRug(scene);
   }
   const stars = buildStarfield(scene);
+  const meteors = new ShootingStars(scene);
   const objects = buildObjects(scene);
   addLights(scene);
   applyLookMaterials(scene); // public/content/look.json 的材质微调（比如黑猫的毛别泛白）
@@ -129,6 +131,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
     viewContent,
     update(elapsed) {
       stars.uniforms.uTime.value = elapsed;
+      meteors.update(elapsed);
     },
   };
 }
@@ -1220,13 +1223,18 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
   const cool = new THREE.Color(STARFIELD.star);
   const warm = new THREE.Color(STARFIELD.starWarm);
   const v = new THREE.Vector3();
+  // 远、中、近三层：远处的又小又暗、最多；近处的少、大、亮，闪得慢一点
+  const layers = STARFIELD.layers;
   for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    const layer = r < layers.far.share ? layers.far : r < layers.far.share + layers.mid.share ? layers.mid : layers.near;
     v.randomDirection().multiplyScalar(150 + Math.random() * 150);
     positions.set([v.x, v.y, v.z], i * 3);
-    const c = Math.random() < 0.1 ? warm : cool;
+    const c = (Math.random() < 0.1 ? warm : cool).clone().multiplyScalar(layer.brightness);
     colors.set([c.r, c.g, c.b], i * 3);
-    sizes[i] = 2.2 + Math.pow(Math.random(), 4) * 6;
-    phases[i] = Math.random() * Math.PI * 2;
+    sizes[i] = layer.size[0] + Math.random() * (layer.size[1] - layer.size[0]);
+    // aPhase 的整数部分 = 起始相位，小数部分 = 闪烁快慢（近处的星星慢）
+    phases[i] = Math.floor(Math.random() * 6) + Math.random() * layer.twinkle;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -1241,18 +1249,20 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
     vertexColors: true,
     uniforms: {
       uTime: { value: 0 },
+      uTwinkle: { value: prefersReducedMotion() ? 0.3 : 1 }, // 系统开了「减少动态效果」：闪得很慢
       uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
     },
     vertexShader: /* glsl */ `
       attribute float aSize;
       attribute float aPhase;
       uniform float uTime;
+      uniform float uTwinkle;
       uniform float uPixelRatio;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
         vColor = color;
-        vAlpha = 0.45 + 0.55 * (0.5 + 0.5 * sin(uTime * (0.6 + fract(aPhase) * 1.4) + aPhase));
+        vAlpha = 0.45 + 0.55 * (0.5 + 0.5 * sin(uTime * uTwinkle * (0.5 + fract(aPhase) * 1.6) + aPhase));
         gl_PointSize = aSize * uPixelRatio;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
@@ -1268,6 +1278,114 @@ function buildStarfield(scene: THREE.Scene): THREE.ShaderMaterial {
   });
   scene.add(new THREE.Points(geo, mat));
   return mat;
+}
+
+/**
+ * 流星：每隔 STARFIELD.meteor.minSeconds~maxSeconds 秒，在驾驶舱大窗或左右圆舷窗外面
+ * 划过一道细细的光（头亮尾淡），约 0.8 秒划完。系统开了「减少动态效果」就不放。
+ */
+class ShootingStars {
+  private mesh: THREE.Mesh;
+  private mat: THREE.ShaderMaterial;
+  private next: number;
+  private start = -1;
+  private from = new THREE.Vector3();
+  private dir = new THREE.Vector3();
+  private readonly off = prefersReducedMotion() || !STARFIELD.meteor.enabled;
+  /** 舷窗外的方向（从房间中间人眼高度看出去） */
+  private readonly targets: { dir: THREE.Vector3; spread: number; weight: number }[];
+
+  constructor(scene: THREE.Scene) {
+    this.next = -1; // 第一次 update 时才定：进飞船后 firstSeconds 秒
+    const eye = new THREE.Vector3(0, CAMERA.eyeHeight, 0);
+    const toward = (o: Opening) => wallPoint(o.s, o.y).sub(eye).normalize();
+    this.targets = [
+      { dir: toward(COCKPIT), spread: 0.32, weight: 3 }, // 大窗看到的机会多一点
+      ...PORTHOLES.map((p) => ({ dir: toward(p), spread: 0.1, weight: 1 })),
+    ];
+    this.mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uFade: { value: 0 }, uColor: { value: new THREE.Color(STARFIELD.star) } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uFade;
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        void main() {
+          float tail = pow(vUv.x, 2.2);                 // 尾巴淡、头亮
+          float core = 1.0 - abs(vUv.y - 0.5) * 2.0;    // 中间一条亮线
+          gl_FragColor = vec4(uColor, tail * core * core * uFade);
+          #include <colorspace_fragment>
+        }`,
+    });
+    // 长 1、宽 1 的面片，原点在头部（x = 0.5）；每帧按方向摆好再拉长
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.translate(-0.5, 0, 0);
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.visible = false;
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+  }
+
+  update(t: number): void {
+    if (this.off) return;
+    const m = STARFIELD.meteor;
+    if (this.next < 0) this.next = t + m.firstSeconds;
+    if (this.start < 0) {
+      if (t < this.next) return;
+      this.launch();
+      this.start = t;
+    }
+    const k = (t - this.start) / m.seconds;
+    if (k >= 1) {
+      this.mesh.visible = false;
+      this.start = -1;
+      this.next = t + m.minSeconds + Math.random() * (m.maxSeconds - m.minSeconds);
+      return;
+    }
+    // 头部沿直线往前走；尾巴先拉长再收短；整体快速亮起、慢慢淡掉
+    const head = this.from.clone().addScaledVector(this.dir, m.travel * (1 - Math.pow(1 - k, 2)));
+    const len = m.length * Math.sin(Math.PI * Math.min(1, k * 1.2));
+    this.mat.uniforms.uFade.value = Math.min(1, k * 6) * (1 - k);
+    const n = head.clone().normalize().negate(); // 面朝房间
+    const x = this.dir;
+    const y = new THREE.Vector3().crossVectors(n, x).normalize();
+    this.mesh.matrix.makeBasis(x.clone().multiplyScalar(Math.max(len, 0.01)), y.multiplyScalar(m.width), n);
+    this.mesh.matrix.setPosition(head);
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.matrixWorldNeedsUpdate = true;
+    this.mesh.visible = true;
+  }
+
+  private launch(): void {
+    const total = this.targets.reduce((a, b) => a + b.weight, 0);
+    let pick = Math.random() * total;
+    const target = this.targets.find((x) => (pick -= x.weight) < 0) ?? this.targets[0];
+    const R = 200;
+    const center = target.dir.clone();
+    // 在窗口方向附近随机挑一个起点，再挑一个大致往下斜着走的方向
+    const up = new THREE.Vector3(0, 1, 0);
+    const side = new THREE.Vector3().crossVectors(center, up).normalize();
+    const down = new THREE.Vector3().crossVectors(side, center).normalize().negate();
+    const sx = (Math.random() - 0.5) * 2 * target.spread;
+    const sy = (Math.random() * 0.6 + 0.1) * target.spread;
+    this.from.copy(center).addScaledVector(side, sx).addScaledVector(down, -sy).normalize().multiplyScalar(R);
+    const lr = Math.random() < 0.5 ? -1 : 1;
+    this.dir
+      .copy(side)
+      .multiplyScalar(lr)
+      .addScaledVector(down, 0.45 + Math.random() * 0.35)
+      .normalize();
+    // 方向要贴着球面（和起点垂直），不然看起来是朝自己飞过来
+    this.dir.addScaledVector(this.from.clone().normalize(), -this.dir.dot(this.from.clone().normalize())).normalize();
+  }
 }
 
 // ------------------------------------------------------------ 灯光与灯具
@@ -1295,15 +1413,32 @@ function addLights(scene: THREE.Scene): void {
   const bar = warmLight(bp.intensity, bp.distance);
   bar.position.copy(wallSpot(bp.wall, bp.x, bp.y, bp.out));
   scene.add(bar);
-  for (const dx of [-0.85, 0.85]) buildPendant(scene, wallSpot(bp.wall, bp.x + dx, bp.y + 0.05, bp.out));
+  for (const dx of [-0.85, 0.85]) {
+    const at = wallSpot(bp.wall, bp.x + dx, bp.y + 0.05, bp.out);
+    buildPendant(scene, at);
+    // 灯罩正下方一圈暖光，落在吧台台面上
+    const bs = LIGHTS.barSpot;
+    const pool = new THREE.SpotLight(PALETTE.warmLight, bs.intensity, bs.distance, THREE.MathUtils.degToRad(bs.angle), 0.85, 2);
+    pool.position.copy(at).add(new THREE.Vector3(0, -0.05, 0));
+    pool.target.position.copy(at).add(new THREE.Vector3(0, -2, 0));
+    scene.add(pool, pool.target);
+  }
+
+  // 书桌：桌面上一小片暖光
+  const dl = LIGHTS.deskLamp;
+  const desk = warmLight(dl.intensity, dl.distance);
+  desk.position.copy(wallSpot(dl.wall, dl.x, dl.y, dl.out));
+  scene.add(desk);
 
 
   // 照片墙：从穹顶打下来的射灯
   const ps = LIGHTS.photoSpot;
-  const spot = new THREE.SpotLight(PALETTE.warmLight, ps.intensity, 4, THREE.MathUtils.degToRad(ps.angle), 0.7, 2);
-  spot.position.copy(wallSpot(ps.wall, ps.x, ROOM.wallHeight + 0.2, 1.1));
-  spot.target.position.copy(wallSpot(ps.wall, ps.x, ps.y, ps.out));
-  scene.add(spot, spot.target);
+  for (const x of ps.xs) {
+    const spot = new THREE.SpotLight(PALETTE.warmLight, ps.intensity, 4, THREE.MathUtils.degToRad(ps.angle), 0.75, 2);
+    spot.position.copy(wallSpot(ps.wall, x, ROOM.wallHeight + 0.2, 1.1));
+    spot.target.position.copy(wallSpot(ps.wall, x, ps.y, ps.out));
+    scene.add(spot, spot.target);
+  }
 }
 
 /** 吧台上方的白色吊灯：一根细线 + 半球灯罩 + 暖白灯泡 */

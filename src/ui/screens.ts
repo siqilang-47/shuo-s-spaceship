@@ -17,13 +17,25 @@ export function onArrow(handler: (dir: 'left' | 'right') => void): void {
   $('.arrow-right').addEventListener('click', () => handler('right'));
 }
 
-/** 准备底部指示器：每个视角一个小圆点 */
-export function initViewIndicator(count: number): void {
-  viewDots.replaceChildren(...Array.from({ length: count }, () => document.createElement('i')));
+/** 准备底部指示器：每个视角一个小圆点（是按钮，点了直接转到那个视角） */
+export function initViewIndicator(labels: string[], onPick: (index: number) => void): void {
+  viewDots.replaceChildren(
+    ...labels.map((label, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `转到：${label}`);
+      btn.append(document.createElement('i'));
+      btn.addEventListener('click', () => onPick(i));
+      return btn;
+    }),
+  );
 }
 
 /** 显示当前视角：名字 + 高亮对应的小圆点 */
 export function setViewIndicator(index: number, label: string): void {
   viewName.textContent = label;
-  Array.from(viewDots.children).forEach((dot, i) => dot.classList.toggle('active', i === index));
+  Array.from(viewDots.children).forEach((btn, i) => {
+    btn.querySelector('i')?.classList.toggle('active', i === index);
+    btn.toggleAttribute('aria-current', i === index);
+  });
 }

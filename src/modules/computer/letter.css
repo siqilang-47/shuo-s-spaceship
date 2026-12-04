@@ -243,7 +243,8 @@
   line-height: 1.2;
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(var(--rot));
-  animation: lt-finale 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  /* 柔和减速、不回弹：像墨迹慢慢晕开，而不是蹦出来 */
+  animation: lt-finale 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .lt-finale-word.is-instant {
@@ -253,7 +254,7 @@
 @keyframes lt-finale {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.3);
+    transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.7);
   }
 }
 

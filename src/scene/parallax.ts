@@ -5,7 +5,9 @@ import { PARALLAX_DEG } from './views';
  * 视差：鼠标位置（或手机倾斜角度）让相机轻微转动，最多 ±3 度，带缓动。
  * 手机陀螺仪在 iOS 上需要用户点击后申请权限，拿不到就安静地忽略。
  */
-const MAX_ANGLE = THREE.MathUtils.degToRad(PARALLAX_DEG); // 角度在 views.ts 里改
+// 系统开了「减少动态效果」：镜头只跟着晃三分之一
+const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const MAX_ANGLE = THREE.MathUtils.degToRad(PARALLAX_DEG) * (REDUCED ? 0.33 : 1); // 角度在 views.ts 里改
 const GYRO_RANGE = 25; // 手机倾斜 25 度就到达最大偏移
 const EASE = 4; // 数值越大跟得越快
 

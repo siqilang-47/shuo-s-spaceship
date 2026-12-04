@@ -60,7 +60,27 @@ export const STARFIELD = {
   skyDeep: '#05060B',
   star: '#F4F5F7', // 冷白星星
   starWarm: '#FFE6B8', // 少量暖白星星
-  count: 1400,
+  count: 2200,
+  /**
+   * 三层星星：share = 占多少，size = 大小范围（像素），brightness = 亮度，twinkle = 闪烁快慢的随机范围
+   * （越小越慢）。远处的又小又暗、最多；近处的少、大、亮。
+   */
+  layers: {
+    far: { share: 0.7, size: [1.8, 2.8], brightness: 0.75, twinkle: 1 },
+    mid: { share: 0.25, size: [3, 4.6], brightness: 1, twinkle: 0.8 },
+    near: { share: 0.05, size: [5, 8], brightness: 1.15, twinkle: 0.4 },
+  } as Record<'far' | 'mid' | 'near', { share: number; size: [number, number]; brightness: number; twinkle: number }>,
+  /** 流星：进飞船 firstSeconds 秒后第一颗，之后每 minSeconds~maxSeconds 秒一颗，每颗 seconds 秒划完 */
+  meteor: {
+    enabled: true,
+    firstSeconds: 8,
+    minSeconds: 20,
+    maxSeconds: 40,
+    seconds: 0.8,
+    travel: 34, // 头部走多远（星空球半径 200）
+    length: 26, // 尾巴最长多长
+    width: 0.8,
+  },
 };
 
 /**
@@ -75,7 +95,12 @@ export const LIGHTS = {
   environment: 0.45, // 柔和的整体反光（让银色金属看得出是金属）
   ceilingLamp: { intensity: 5, distance: 7 }, // 穹顶正中的吸顶灯
   barPendant: { wall: 'right' as const, x: 0, y: 1.95, out: 0.55, intensity: 1.4, distance: 2.6 },
-  photoSpot: { wall: 'back' as const, x: -1.1, y: 1.6, out: 0, intensity: 6, angle: 38 },
+  // 吧台两盏吊灯各往下打一圈暖光到台面（灯罩正下方）
+  barSpot: { intensity: 5, angle: 34, distance: 2.6 },
+  // 照片墙：从穹顶往墙上打的射灯，xs = 每盏灯沿墙的位置（两盏把三排照片都照到）
+  photoSpot: { wall: 'back' as const, x: -1.1, xs: [-1.0, 1.0], y: 1.6, out: 0, intensity: 6, angle: 40 },
+  // 书桌：桌面上一小片暖光，像台灯照着（电脑左边）
+  deskLamp: { wall: 'front' as const, x: -0.75, y: 1.2, out: 0.45, intensity: 1.6, distance: 1.9 },
   stringLights: 0.9, // 舷窗串灯本身的亮度
 };
 

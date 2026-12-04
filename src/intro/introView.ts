@@ -100,7 +100,7 @@ export class IntroView {
     window.addEventListener('keydown', onKey);
   }
 
-  /** 老玩家：右下角显示「继续旅程 →」，点了跳过开场动画直接上船（第一次来 / 刚重新开始的人不调用） */
+  /** 老玩家：标题下方、提示语下面显示「继续旅程 →」，点了跳过开场动画直接上船（第一次来 / 刚重新开始的人不调用） */
   showContinue(label: string): void {
     if (this.continueBtn || this.root.style.pointerEvents === 'none') return;
     const btn = document.createElement('button');
@@ -111,7 +111,7 @@ export class IntroView {
       e.stopPropagation();
       this.onContinue?.();
     });
-    this.root.appendChild(btn);
+    this.copy.appendChild(btn); // 跟着标题、提示语左对齐
     this.continueBtn = btn;
     window.setTimeout(() => btn.classList.add('on'), 1200); // 等标题浮上来以后再慢慢出现
   }

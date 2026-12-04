@@ -131,6 +131,21 @@
   height: 0.8em;
   fill: var(--warm);
   flex: none;
+  /* 两边的小星星跟着提示语一起微微闪（比呼吸慢半拍） */
+  animation: hint-star var(--hint-breath) ease-in-out infinite;
+  animation-delay: calc(var(--hint-breath) * -0.25);
+}
+
+@keyframes hint-star {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.78) rotate(12deg);
+    opacity: 0.6;
+  }
 }
 
 @keyframes hint-breathe {
@@ -240,23 +255,29 @@
     animation: none;
     opacity: calc(var(--twinkle-max) * 0.5);
   }
+  .hint-breathe,
+  .hint-star {
+    animation: none;
+  }
 }
 
-/* 老玩家：右下角「继续旅程 →」（跳过开场动画） */
+/* 老玩家：提示语下面的「继续旅程 →」（跳过开场动画），和标题左对齐 */
 .intro-continue {
-  position: absolute;
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  position: relative;
   z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  margin: 1.6em 0 0 0.15em;
   min-height: 44px;
-  padding: 10px 20px;
-  border: 1px solid rgba(255, 241, 214, 0.38);
+  padding: 10px 22px;
+  border: 1px solid rgba(243, 231, 204, 0.6);
   border-radius: 999px;
-  background: rgba(11, 26, 63, 0.4);
+  background: rgba(11, 26, 63, 0.45);
   color: var(--cream);
   font-family: 'LXGW WenKai Intro', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.14em;
+  pointer-events: auto; /* 外面的 .intro-copy 不接鼠标，按钮自己要接 */
   cursor: pointer;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -265,7 +286,7 @@
   transition: opacity 0.8s ease, transform 0.8s ease, background 0.2s, border-color 0.2s;
 }
 .intro-continue.on {
-  opacity: 0.85;
+  opacity: 1;
   transform: none;
 }
 .intro-continue:hover,

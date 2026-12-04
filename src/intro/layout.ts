@@ -46,7 +46,7 @@ export const INTRO = {
   titleRiseTime: 1.0,
   titleRisePx: 10,
   /** 提示语呼吸：透明度在这两个数之间来回，一个来回这么多秒 */
-  hintOpacity: [0.45, 1] as const,
+  hintOpacity: [0.55, 1] as const,
   hintBreathTime: 2.4,
   /** 蜡笔毛边：数值越大越毛，太大会看不清 */
   crayonRoughness: 2.2,

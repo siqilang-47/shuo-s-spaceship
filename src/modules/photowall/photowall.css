@@ -126,3 +126,11 @@ body.pw-dragging #stage {
 #stage canvas {
   touch-action: none;
 }
+
+/* 系统开了「减少动态效果」：字幕只淡入，不往上滑 */
+@media (prefers-reduced-motion: reduce) {
+  .pw-caption {
+    translate: -50% 0;
+    transition: opacity 0.15s ease;
+  }
+}

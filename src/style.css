@@ -1,8 +1,24 @@
 :root {
-  --ink: #ece8ff;
-  --ink-dim: rgba(236, 232, 255, 0.62);
-  --accent: #b9a4ff;
-  --accent-2: #8fb8ff;
+  /* 色板（docs/STYLE.md）：界面颜色都从这里取，换色只改这里 */
+  --navy: #12204a;
+  --white: #f4f5f7;
+  --night: #05060b;
+  --silver: #b8bec8;
+  --sky: #6fb4f2;
+  --warm: #ffe6b8;
+
+  --ink: var(--white);
+  --ink-dim: rgba(244, 245, 247, 0.62);
+  --accent: var(--sky);
+  --accent-2: var(--sky);
+
+  /* 浮在 3D 画面上的圆按钮 / 胶囊：半透明海军蓝 + 拉丝银细边 */
+  --ui-bg: rgba(18, 32, 74, 0.55);
+  --ui-bg-strong: rgba(18, 32, 74, 0.72);
+  --ui-bg-hover: rgba(18, 32, 74, 0.85);
+  --ui-line: rgba(184, 190, 200, 0.45);
+  --ui-line-hover: rgba(184, 190, 200, 0.85);
+  --ui-shadow: 0 4px 14px rgba(5, 6, 11, 0.28);
   color-scheme: dark;
 }
 
@@ -74,9 +90,10 @@ body {
   font-size: 12px;
   line-height: 1.4;
   white-space: nowrap;
-  color: #1b1a24;
-  background: rgba(255, 244, 214, 0.92);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  color: var(--navy);
+  background: rgba(244, 245, 247, 0.94);
+  border: 1px solid rgba(184, 190, 200, 0.7);
+  box-shadow: 0 2px 8px rgba(5, 6, 11, 0.3);
   will-change: transform;
 }
 
@@ -84,22 +101,24 @@ body {
 .view-indicator {
   position: absolute;
   left: 50%;
-  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px 12px;
+  gap: 7px;
+  padding: 7px 16px 8px;
   border-radius: 999px;
-  background: rgba(10, 8, 30, 0.35);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-bg-strong);
+  box-shadow: var(--ui-shadow);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
 
 .view-name {
   margin: 0;
-  font-size: clamp(14px, 3.6vw, 18px);
+  font-size: clamp(13px, 3.2vw, 15px);
   letter-spacing: 0.18em;
   white-space: nowrap;
   color: var(--ink);
@@ -108,21 +127,46 @@ body {
 
 .view-dots {
   display: flex;
-  gap: 9px;
+  gap: 2px;
+}
+
+/* 小圆点：点了直接转到那个视角；按钮本身 22×18，手指好点，圆点画在中间 */
+.view-dots button {
+  pointer-events: auto;
+  width: 22px;
+  height: 18px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
 .view-dots i {
-  width: 7px;
-  height: 7px;
+  display: block;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: rgba(236, 232, 255, 0.3);
+  background: rgba(244, 245, 247, 0.35);
   transition: background 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+
+.view-dots button:hover i {
+  background: rgba(244, 245, 247, 0.75);
+}
+
+.view-dots button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 6px;
 }
 
 .view-dots i.active {
   background: var(--ink);
-  transform: scale(1.25);
-  box-shadow: 0 0 8px rgba(236, 232, 255, 0.7);
+  transform: scale(1.3);
+  box-shadow: 0 0 8px rgba(244, 245, 247, 0.7);
 }
 
 .arrow {
@@ -132,21 +176,35 @@ body {
   width: 52px;
   height: 52px;
   margin-top: -26px;
-  border: 1px solid rgba(236, 232, 255, 0.28);
+  border: 1px solid var(--ui-line);
   border-radius: 50%;
-  background: rgba(10, 8, 30, 0.35);
+  background: var(--ui-bg);
   color: var(--ink);
   cursor: pointer;
   display: grid;
   place-items: center;
+  box-shadow: var(--ui-shadow);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: background 0.2s, border-color 0.2s, transform 0.15s;
 }
 
 .arrow:hover {
-  background: rgba(185, 164, 255, 0.22);
-  border-color: rgba(236, 232, 255, 0.6);
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line-hover);
+}
+
+/* 悬停时箭头往它指的方向挪 2px，提示「往这边转」 */
+.arrow svg {
+  transition: transform 0.2s ease;
+}
+
+.arrow-left:hover svg {
+  transform: translateX(-2px);
+}
+
+.arrow-right:hover svg {
+  transform: translateX(2px);
 }
 
 .arrow:active {
@@ -207,7 +265,7 @@ body {
   inset: 0;
   opacity: 0;
   transition: opacity 0.8s ease;
-  background: radial-gradient(ellipse 55% 60% at 50% 50%, rgba(8, 6, 20, 0) 40%, rgba(8, 6, 20, 0.6) 100%);
+  background: radial-gradient(ellipse 55% 60% at 50% 50%, rgba(5, 8, 20, 0) 40%, rgba(5, 8, 20, 0.6) 100%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 45%, #000 100%);
@@ -243,9 +301,10 @@ body {
   align-items: center;
   gap: 6px;
   padding: 9px 16px 9px 11px;
-  border: 1px solid rgba(236, 232, 255, 0.28);
+  border: 1px solid var(--ui-line);
   border-radius: 999px;
-  background: rgba(10, 8, 30, 0.45);
+  background: var(--ui-bg);
+  box-shadow: var(--ui-shadow);
   color: var(--ink);
   font: inherit;
   font-size: 15px;
@@ -268,8 +327,8 @@ body {
 }
 
 .back-button:hover {
-  background: rgba(185, 164, 255, 0.22);
-  border-color: rgba(236, 232, 255, 0.6);
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line-hover);
 }
 
 .back-button:focus-visible {
@@ -293,8 +352,8 @@ body {
   left: 50%;
   padding: 16px 26px;
   border-radius: 16px;
-  background: rgba(16, 13, 38, 0.78);
-  border: 1px solid rgba(236, 232, 255, 0.22);
+  background: rgba(18, 32, 74, 0.82);
+  border: 1px solid var(--ui-line);
   color: var(--ink);
   font-size: clamp(15px, 3.8vw, 19px);
   letter-spacing: 0.1em;
@@ -321,14 +380,15 @@ body {
   top: 0;
   z-index: 5;
   pointer-events: none;
-  padding: 4px 11px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.06em;
   white-space: nowrap;
-  color: #1b1a24;
-  background: rgba(255, 244, 214, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--navy);
+  background: rgba(244, 245, 247, 0.96);
+  border: 1px solid rgba(184, 190, 200, 0.75);
+  box-shadow: 0 3px 10px rgba(5, 6, 11, 0.32);
 }
 
 .hover-name[hidden] {
@@ -346,9 +406,10 @@ body {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(236, 232, 255, 0.28);
+  border: 1px solid var(--ui-line);
   border-radius: 50%;
-  background: rgba(10, 8, 30, 0.45);
+  background: var(--ui-bg);
+  box-shadow: var(--ui-shadow);
   color: var(--ink);
   cursor: pointer;
   opacity: 0;
@@ -360,11 +421,11 @@ body {
   opacity: 1;
 }
 .sound-toggle:hover {
-  background: rgba(18, 32, 74, 0.7);
-  border-color: rgba(236, 232, 255, 0.6);
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line-hover);
 }
 .sound-toggle:focus-visible {
-  outline: 2px solid #6fb4f2;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .sound-toggle.is-muted {
@@ -378,4 +439,34 @@ body {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* 手机：小喇叭和「重新开始」一样 44×44，手指点得到 */
+@media (pointer: coarse) {
+  .sound-toggle {
+    width: 44px;
+    height: 44px;
+    top: calc(max(16px, env(safe-area-inset-top)) - 2px);
+    right: calc(max(16px, env(safe-area-inset-right)) - 2px);
+  }
+}
+
+/* 系统开了「减少动态效果」：界面淡入淡出变快，按钮不再挪动 / 缩放（玩法不变） */
+@media (prefers-reduced-motion: reduce) {
+  #ship-ui .arrow,
+  #ship-ui .view-indicator,
+  .module-root,
+  .focus-vignette,
+  .back-button,
+  .sound-toggle {
+    transition-duration: 0.12s;
+  }
+  .arrow svg,
+  .arrow:active,
+  .back-button {
+    transform: none !important;
+  }
+  .view-dots i {
+    transition: none;
+  }
 }

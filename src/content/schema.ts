@@ -436,8 +436,10 @@ export const CONTENT_FILES = {
             'ambient?': 'number', // 整体环境光
             'environment?': 'number', // 金属反光
             'ceilingLamp?': 'number', // 穹顶吸顶灯
-            'barPendant?': 'number', // 吧台吊灯
-            'photoSpot?': 'number', // 照片墙射灯
+            'barPendant?': 'number', // 吧台吊灯（整体）
+            'barSpot?': 'number', // 吧台吊灯往下打到台面的光圈
+            'photoSpot?': 'number', // 照片墙射灯（每盏）
+            'deskLamp?': 'number', // 书桌桌面的暖光
             'stringLights?': 'number', // 舷窗串灯
           },
         },
