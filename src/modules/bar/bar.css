@@ -504,8 +504,9 @@
   }
 }
 
+/* 酒的图是 3:4 竖版（代码画的占位、问号卡是正方形，放在里面居中） */
 .bar-pic {
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   width: 100%;
 }
 
@@ -518,7 +519,7 @@
 }
 
 .bar-card .bar-pic {
-  width: min(220px, 60vw);
+  width: min(200px, 52vw, 34dvh);
   margin: 0 auto;
 }
 

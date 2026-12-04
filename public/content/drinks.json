@@ -162,7 +162,7 @@
       "base": "金酒",
       "mixer": "牛奶",
       "fruit": "芒果",
-      "image": "assets/drinks/naiwashuo.png",
+      "image": "assets/drinks/naiwashuo.webp",
       "color": "#fbe3a8",
       "description": "虽然是店内的招牌酒且为店长所钟爱，但由于过于抽象一般不向人展示",
       "hidden": true
@@ -173,7 +173,7 @@
       "base": "任意",
       "mixer": "任意",
       "fruit": "蓝莓",
-      "image": "assets/drinks/chenmingliang.png",
+      "image": "assets/drinks/chenmingliang.webp",
       "color": "#6a5acd",
       "description": "果香饱满，入口偏甜，余味带一点苦",
       "hidden": false
@@ -191,7 +191,7 @@
           "蓝莓"
         ]
       },
-      "image": "assets/drinks/xiaoliu.png",
+      "image": "assets/drinks/xiaoliu.webp",
       "color": "#5a2a16",
       "description": "度数较低的气泡酒，入口味道比较冲但回味较温和",
       "hidden": false
@@ -207,7 +207,7 @@
         ]
       },
       "fruit": "柠檬",
-      "image": "assets/drinks/1900.png",
+      "image": "assets/drinks/1900.webp",
       "color": "#e3b45c",
       "description": "口感清爽偏酸，层次丰富，淡淡的柠檬味",
       "hidden": false
@@ -228,7 +228,7 @@
           "柠檬"
         ]
       },
-      "image": "assets/drinks/jimi.png",
+      "image": "assets/drinks/jimi.webp",
       "color": "#a9dcea",
       "description": "口感辛辣，闻起来有点刺鼻，杯沿带一点甜",
       "hidden": false
@@ -251,7 +251,7 @@
         "樱桃",
         "芒果"
       ],
-      "image": "assets/drinks/an.png",
+      "image": "assets/drinks/an.webp",
       "color": "#e0436a",
       "description": "红酒般醇厚丝滑的口感，带有明显的果香和坚果香",
       "hidden": false
@@ -271,7 +271,7 @@
         ]
       },
       "fruit": "青柠",
-      "image": "assets/drinks/fanfan.png",
+      "image": "assets/drinks/fanfan.webp",
       "color": "#bccb4e",
       "description": "层次丰富，酒味比较明显且后劲很足，不太建议酒量不好的朋友尝试。",
       "hidden": false
@@ -291,7 +291,7 @@
         ]
       },
       "fruit": "橘子",
-      "image": "assets/drinks/weilan.png",
+      "image": "assets/drinks/weilan.webp",
       "color": "#f08a3c",
       "description": "浓郁的橙皮果香，度数较低，刚入口时可能有比较重的苦味，但有清甜的回甘",
       "hidden": false
@@ -310,7 +310,7 @@
           "蓝莓"
         ]
       },
-      "image": "assets/drinks/jinfashuo.png",
+      "image": "assets/drinks/jinfashuo.webp",
       "color": "#f6cf3e",
       "description": "成熟的果香，口感浓郁丝滑，是这个季节的限定酒",
       "hidden": false
@@ -332,7 +332,7 @@
           "蓝莓"
         ]
       },
-      "image": "assets/drinks/chengbo.png",
+      "image": "assets/drinks/chengbo.webp",
       "color": "#f27a2a",
       "description": "根据某个古早秘方酿造而成。入口微甜，带柑橘果香，后调呈酸味",
       "hidden": false
@@ -351,7 +351,7 @@
           "蓝莓"
         ]
       },
-      "image": "assets/drinks/noname.png",
+      "image": "assets/drinks/noname.webp",
       "color": "#f1e38a",
       "description": "口感清冽干爽，整体比较轻盈，没什么酒味但度数较高",
       "hidden": false

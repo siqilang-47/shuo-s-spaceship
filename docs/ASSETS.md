@@ -220,17 +220,17 @@
 | 调酒：水果放进杯子的「扑通」声（不放就用代码合成） | `public/assets/drinks/plop.mp3` | mp3，128kbps，0.3 秒以内 | 占位（文件还没放） |
 | 调酒菜单：没解锁的问号卡（不放就用代码画的问号） | `public/assets/drinks/locked.png` | png，正方形 512×512 | 占位（文件还没放） |
 | 调酒：「普通的一杯」的图（不放就按选的三样配色画一杯） | `public/assets/drinks/plain.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「奶娃朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/naiwashuo.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「陈明亮」的图（不放就用代码画的酒杯） | `public/assets/drinks/chenmingliang.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「小六」的图（不放就用代码画的酒杯） | `public/assets/drinks/xiaoliu.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「1900」的图（不放就用代码画的酒杯） | `public/assets/drinks/1900.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「吉米」的图（不放就用代码画的酒杯） | `public/assets/drinks/jimi.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「安」的图（不放就用代码画的酒杯） | `public/assets/drinks/an.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「范范」的图（不放就用代码画的酒杯） | `public/assets/drinks/fanfan.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「微岚」的图（不放就用代码画的酒杯） | `public/assets/drinks/weilan.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「金发朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/jinfashuo.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「程勃」的图（不放就用代码画的酒杯） | `public/assets/drinks/chengbo.png` | png 透明底，512×512 | 占位（文件还没放） |
-| 酒「noname」的图（不放就用代码画的酒杯） | `public/assets/drinks/noname.png` | png 透明底，512×512 | 占位（文件还没放） |
+| 酒「奶娃朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/naiwashuo.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「陈明亮」的图（不放就用代码画的酒杯） | `public/assets/drinks/chenmingliang.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「小六」的图（不放就用代码画的酒杯） | `public/assets/drinks/xiaoliu.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「1900」的图（不放就用代码画的酒杯） | `public/assets/drinks/1900.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「吉米」的图（不放就用代码画的酒杯） | `public/assets/drinks/jimi.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「安」的图（不放就用代码画的酒杯） | `public/assets/drinks/an.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「范范」的图（不放就用代码画的酒杯） | `public/assets/drinks/fanfan.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「微岚」的图（不放就用代码画的酒杯） | `public/assets/drinks/weilan.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「金发朔」的图（不放就用代码画的酒杯） | `public/assets/drinks/jinfashuo.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「程勃」的图（不放就用代码画的酒杯） | `public/assets/drinks/chengbo.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
+| 酒「noname」的图（不放就用代码画的酒杯） | `public/assets/drinks/noname.webp` | 透明底竖版 3:4 → 转成 webp，高 800 | 正式 |
 
 ### 背景音乐（`public/content/audio.json`）
 

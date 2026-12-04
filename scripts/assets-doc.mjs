@@ -37,7 +37,7 @@ const CONTENT_INFO = {
   'safe.certificate': ['保险柜里的捐赠证书', 'jpg / webp，长边 1600 左右'],
   'safe.sounds.purr': ['摸黑猫时的呼噜声（留空 = 代码生成）', 'mp3，1–2 秒'],
   'safe.sounds.click': ['密码盘按键的「嗒」声（留空 = 代码生成）', 'mp3，很短'],
-  'drinks.recipes[].image': ['酒「{name}」的图（不放就用代码画的酒杯）', 'png 透明底，512×512'],
+  'drinks.recipes[].image': ['酒「{name}」的图（不放就用代码画的酒杯）', '透明底竖版 3:4 → 转成 webp，高 800'],
   'drinks.locked': ['调酒菜单：没解锁的问号卡（不放就用代码画的问号）', 'png，正方形 512×512'],
   'drinks.plain.image': ['调酒：「普通的一杯」的图（不放就按选的三样配色画一杯）', 'png 透明底，512×512'],
   'drinks.options.base[].image': ['调酒架子上的基酒「{name}」（不放就用代码画的酒瓶）', 'png 透明底，竖版 320×400，瓶底贴着图片下边'],
