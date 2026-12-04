@@ -15,6 +15,10 @@ export interface ShapeDef {
   scale: number;
 }
 
+/** 炸开的种类（见 engine.ts 开头的说明） */
+export type BurstType = 'peony' | 'double' | 'ring' | 'willow' | 'glitter' | 'crossette' | 'heart' | 'shape';
+const BURST_TYPES: BurstType[] = ['peony', 'double', 'ring', 'willow', 'glitter', 'crossette', 'heart'];
+
 export interface FireworksConfig {
   shapes: ShapeDef[];
   shapeChance: number;
@@ -29,6 +33,19 @@ export interface FireworksConfig {
   showCameraVideo: boolean;
   /** 没人操作时自动放：停手 idleSeconds 秒后开始，每隔 minSeconds~maxSeconds 秒放一发 */
   auto: { enabled: boolean; idleSeconds: number; minSeconds: number; maxSeconds: number };
+  /** 每发烟花的大小倍数（普通烟花和图案都算；1 = 原来的大小） */
+  burstSize: number;
+  /** 平时随机放的烟花里，各种类的权重 */
+  burstTypes: Record<Exclude<BurstType, 'shape'>, number>;
+  /** 粒子圣诞树 */
+  tree: {
+    /** 一进烟花界面就自动聚成圣诞树、一直留在屏幕上 */
+    enabled: boolean;
+    count: number;
+    /** 每秒转多少（弧度） */
+    spin: number;
+    colors: { leaves: string[]; lights: string[]; ornaments: string[]; star: string; snow: string[] };
+  };
   ui: Record<UiKey, string>;
 }
 
@@ -47,7 +64,8 @@ export type UiKey =
   | 'denied'
   | 'noCamera'
   | 'failed'
-  | 'noHand';
+  | 'noHand'
+  | 'treeHint';
 
 const UI: Record<UiKey, string> = {
   back: '返回',
@@ -65,7 +83,22 @@ const UI: Record<UiKey, string> = {
   noCamera: '没有找到摄像头，已切换到按键模式',
   failed: '手势识别没加载成功，已切换到按键模式',
   noHand: '把手举到摄像头前面',
+  treeHint: '用鼠标 / 手指（手势模式：食指）拨一拨',
 };
+
+const TREE: FireworksConfig['tree'] = {
+  enabled: true,
+  count: 2600,
+  spin: 0.5,
+  colors: {
+    leaves: ['#2fbf71', '#5fe08f', '#1e8f55', '#9cf0b8'],
+    lights: ['#ffd27a', '#fff3d6'],
+    ornaments: ['#ff4d6d', '#6fb4f2', '#ff9ecb', '#ffd27a', '#c9b6ff'],
+    star: '#ffe08a',
+    snow: ['#ffffff', '#e8f0ff', '#bfe4ff'],
+  },
+};
+const BURSTS: FireworksConfig['burstTypes'] = { peony: 0, double: 2, ring: 1.2, willow: 1.2, glitter: 1.6, crossette: 1.2, heart: 0.6 };
 
 const DEFAULTS: FireworksConfig = {
   shapes: [],
@@ -77,7 +110,10 @@ const DEFAULTS: FireworksConfig = {
   sounds: { launch: '', burst: '', volume: 0.6 },
   fullChargeShape: true,
   showCameraVideo: false,
-  auto: { enabled: true, idleSeconds: 4, minSeconds: 1.6, maxSeconds: 3.2 },
+  auto: { enabled: true, idleSeconds: 1.5, minSeconds: 0.6, maxSeconds: 1.3 },
+  burstSize: 0.7,
+  burstTypes: BURSTS,
+  tree: TREE,
   ui: UI,
 };
 
@@ -134,10 +170,39 @@ export function readConfig(): FireworksConfig {
     showCameraVideo: raw.showCameraVideo === true,
     auto: {
       enabled: typeof a.enabled === 'boolean' ? a.enabled : true,
-      idleSeconds: Math.max(0, num(a.idleSeconds, 4)),
-      minSeconds: Math.max(0.3, num(a.minSeconds, 1.6)),
-      maxSeconds: Math.max(Math.max(0.3, num(a.minSeconds, 1.6)), num(a.maxSeconds, 3.2)),
+      idleSeconds: Math.max(0, num(a.idleSeconds, DEFAULTS.auto.idleSeconds)),
+      minSeconds: Math.max(0.2, num(a.minSeconds, DEFAULTS.auto.minSeconds)),
+      maxSeconds: Math.max(Math.max(0.2, num(a.minSeconds, DEFAULTS.auto.minSeconds)), num(a.maxSeconds, DEFAULTS.auto.maxSeconds)),
     },
+    burstSize: Math.min(2, Math.max(0.3, num(raw.burstSize, DEFAULTS.burstSize))),
+    burstTypes: readBursts(raw.burstTypes),
+    tree: readTree(raw.tree),
     ui,
+  };
+}
+
+const colors = (v: unknown, d: string[]) => (Array.isArray(v) && v.length ? v.map(String) : d);
+
+function readBursts(v: unknown): FireworksConfig['burstTypes'] {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const out = { ...BURSTS };
+  for (const t of BURST_TYPES) if (t !== 'shape') out[t as keyof typeof out] = Math.max(0, num(o[t], BURSTS[t as keyof typeof BURSTS]));
+  return out;
+}
+
+function readTree(v: unknown): FireworksConfig['tree'] {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const c = (o.colors ?? {}) as Record<string, unknown>;
+  return {
+    enabled: typeof o.enabled === 'boolean' ? o.enabled : TREE.enabled,
+    count: Math.min(6000, Math.max(300, num(o.count, TREE.count))),
+    spin: num(o.spin, TREE.spin),
+    colors: {
+      leaves: colors(c.leaves, TREE.colors.leaves),
+      lights: colors(c.lights, TREE.colors.lights),
+      ornaments: colors(c.ornaments, TREE.colors.ornaments),
+      star: str(c.star, TREE.colors.star),
+      snow: colors(c.snow, TREE.colors.snow),
+    },
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { FireworksConfig } from './config';
+import type { BurstType, FireworksConfig } from './config';
 import { loadShape, pickPoints, type ShapePoints } from './shapes';
 
 /**
@@ -7,9 +7,15 @@ import { loadShape, pickPoints, type ShapePoints } from './shapes';
  *
  * 所有发光的点都是「粒子」，放在一大块预先分配好的数组里（不会边放边申请内存，所以不卡）：
  *   ROCKET 升空的火箭头：从屏幕下方飞到瞄准点，到了就炸开
- *   BALL   普通球形烟花的星点：往四面八方飞、越飞越慢、往下掉、闪一闪熄灭
- *   SHAPE  形状烟花的星点：从爆点飞到图片里白线的位置拼成形状 → 停 shapeHoldSeconds 秒 → 慢慢下沉消失
- *   SPARK  小火花：火箭尾巴、星点掉下的碎屑、仙女棒的火花
+ *   BALL   球形一类烟花的星点：往外飞、越飞越慢、往下掉、熄灭
+ *   SHAPE  图案烟花的星点：从爆点飞到图片白线的位置拼成形状 → 停一会儿 → 慢慢下沉消失
+ *   SPARK  小火花：火箭尾巴、掉下的碎屑、仙女棒
+ *   FORM   粒子造型（圣诞树）：旋转着聚拢成一棵立体的树、一直转；手指 / 鼠标靠近会把粒子拨开，离开再弹回去
+ *
+ * 炸开的种类（BurstType）：
+ *   peony 牡丹（普通球形）  double 双层球（内外两种颜色）  ring 圆环（斜着的光圈）
+ *   willow 垂柳（金色长尾巴往下垂）  glitter 满天星（一大片一闪一闪的小星星，久久挂在天上）
+ *   crossette 分裂（十几颗星飞出去再各自炸成小十字）  heart 爱心  shape 图片 / 文字图案
  * 全场粒子有上限（particles.max，手机 × mobileFactor）：满了就少放一点，不会越积越多。
  */
 
@@ -17,29 +23,69 @@ const ROCKET = 0;
 const BALL = 1;
 const SHAPE = 2;
 const SPARK = 3;
+const FORM = 4;
+
+// 粒子的小特效
+const FX_NONE = 0;
+const FX_STROBE = 1; // 一闪一闪（满天星、树上的彩灯）
+const FX_TRAIL = 2; // 一路掉金色碎屑（垂柳）
+const FX_SPLIT = 3; // 到时间分裂成小十字（分裂烟花）
+const FX_FACE = 4; // 造型里一直朝着屏幕、不跟着转（树顶的星星）
 
 export interface LaunchOptions {
-  /** 'shape' 一定是形状、'ball' 一定是球形；不写就按 shapeChance 随机 */
+  /** 'shape' 一定是图案、'ball' 一定不是图案；不写就按 shapeChance 随机 */
   kind?: 'shape' | 'ball';
-  /** 指定哪个形状（fireworks.json 里的 name），调试用 */
+  /** 指定炸开的种类（不是 shape 时用）；不写就按 burstTypes 的权重随机 */
+  type?: BurstType;
+  /** 指定哪个图案（fireworks.json 里的 name） */
   shapeName?: string;
+  /** 指定颜色（1–2 个） */
+  colors?: string[];
+  /** 火箭飞多久（秒）；想让它准时在某一刻炸开时用 */
+  flight?: number;
+  /** 大小倍数，默认 1 */
+  size?: number;
+  /** 不放升空哨声 */
+  quiet?: boolean;
 }
 
 export interface BurstInfo {
   x: number;
   y: number;
   power: number;
-  shape: boolean;
+  type: BurstType;
 }
 
 interface Payload {
   power: number;
+  type: BurstType;
   shape: ShapePoints | null;
   colors: THREE.Color[];
+  size: number;
 }
 
 const SPARKLER_COLORS = ['#ffd27a', '#ffe6b8', '#ffb347', '#fff3d6'].map((c) => new THREE.Color(c));
 const ROCKET_COLOR = new THREE.Color('#ffe6b8');
+const WILLOW_GOLD = new THREE.Color('#ffc65c');
+const GLITTER_COLORS = ['#ffffff', '#e8f0ff', '#fff3d6', '#ffe6b8'].map((c) => new THREE.Color(c));
+
+/** 爱心的轮廓点（只算一次） */
+const HEART: ShapePoints = (() => {
+  const n = 600;
+  const pts = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    pts[i * 2] = (16 * Math.sin(t) ** 3) / 34;
+    pts[i * 2 + 1] = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 34 - 0.03;
+  }
+  return {
+    def: { name: '爱心', image: '', text: '', colors: ['#ff6b9a', '#ffb3c8'], weight: 0, scale: 0.8 },
+    pts,
+    count: n,
+    halfW: 0.48,
+    halfH: 0.45,
+  };
+})();
 
 const VERT = /* glsl */ `
   attribute float aSize;
@@ -73,6 +119,20 @@ const FRAG = /* glsl */ `
   }
 `;
 
+/** 粒子造型（圣诞树）的状态 */
+interface Formation {
+  cx: number;
+  cy: number;
+  /** 树高（像素） */
+  s: number;
+  angle: number;
+  /** 每秒转多少（弧度） */
+  spin: number;
+  /** 聚拢用多久（秒） */
+  gather: number;
+  age: number;
+}
+
 export class FireworksEngine {
   readonly canvas: HTMLCanvasElement;
   /** 每颗烟花炸开时调用（放爆炸声） */
@@ -86,6 +146,7 @@ export class FireworksEngine {
   private readonly geo = new THREE.BufferGeometry();
   private readonly mat: THREE.ShaderMaterial;
   private readonly cap: number;
+  private readonly mobile: boolean;
 
   // 每个粒子的数据（同一个下标 = 同一个粒子）
   private n = 0;
@@ -93,13 +154,14 @@ export class FireworksEngine {
   private readonly y: Float32Array;
   private readonly vx: Float32Array;
   private readonly vy: Float32Array;
-  private readonly ax: Float32Array; // 出发点
+  private readonly ax: Float32Array; // 出发点；FORM：这一帧算出的深度
   private readonly ay: Float32Array;
-  private readonly tx: Float32Array; // 目标点
+  private readonly tx: Float32Array; // 目标点；FORM：造型里的 x / y / z
   private readonly ty: Float32Array;
+  private readonly tz: Float32Array;
   private readonly age: Float32Array;
   private readonly life: Float32Array;
-  private readonly t1: Float32Array; // 形状：飞到位用多久；火箭：飞多久
+  private readonly t1: Float32Array; // 形状：飞到位用多久；火箭：飞多久；分裂：什么时候分裂
   private readonly t2: Float32Array; // 形状：停到什么时候开始下沉
   private readonly size: Float32Array;
   private readonly r: Float32Array;
@@ -110,6 +172,8 @@ export class FireworksEngine {
   private readonly seed: Float32Array;
   private readonly pid: Int32Array; // 火箭带的「弹药」编号
   private readonly mode: Uint8Array;
+  private readonly fx: Uint8Array;
+  private readonly floats: Float32Array[];
 
   // 交给显卡的数据
   private readonly aPos: Float32Array;
@@ -129,6 +193,9 @@ export class FireworksEngine {
   private fpsValue = 60;
   private sparkler: { x: number; y: number } | null = null;
   private sparklerLast: { x: number; y: number } | null = null;
+  /** 会拨开造型粒子的点（鼠标 / 手指 / 食指指尖） */
+  private pusher: { x: number; y: number } | null = null;
+  private formation: Formation | null = null;
   private disposed = false;
 
   constructor(
@@ -136,6 +203,7 @@ export class FireworksEngine {
     private readonly cfg: FireworksConfig,
     mobile: boolean,
   ) {
+    this.mobile = mobile;
     this.cap = Math.round(cfg.particles.max * (mobile ? cfg.particles.mobileFactor : 1));
     const N = this.cap;
     const f = () => new Float32Array(N);
@@ -147,6 +215,7 @@ export class FireworksEngine {
     this.ay = f();
     this.tx = f();
     this.ty = f();
+    this.tz = f();
     this.age = f();
     this.life = f();
     this.t1 = f();
@@ -160,6 +229,11 @@ export class FireworksEngine {
     this.seed = f();
     this.pid = new Int32Array(N);
     this.mode = new Uint8Array(N);
+    this.fx = new Uint8Array(N);
+    this.floats = [
+      this.x, this.y, this.vx, this.vy, this.ax, this.ay, this.tx, this.ty, this.tz, this.age, this.life,
+      this.t1, this.t2, this.size, this.r, this.g, this.b, this.drag, this.grav, this.seed,
+    ];
     this.aPos = new Float32Array(N * 3);
     this.aColor = new Float32Array(N * 3);
     this.aSize = f();
@@ -230,9 +304,14 @@ export class FireworksEngine {
     this.sparkler = p;
   }
 
+  /** 会拨开圣诞树粒子的点（鼠标 / 手指 / 指尖）；null = 没有 */
+  setPusher(p: { x: number; y: number } | null): void {
+    this.pusher = p;
+  }
+
   /**
    * 发射一发：从屏幕下方升空，飞到 (x, y) 炸开。
-   * power 0.6（轻轻一点）~ 1.4（蓄满力）：越大炸得越大、形状粒子越多
+   * power 0.6（轻轻一点）~ 1.4（蓄满力）：越大炸得越大、粒子越多
    */
   launch(x: number, y: number, power: number, opt: LaunchOptions = {}): void {
     power = Math.min(1.4, Math.max(0.5, power));
@@ -250,7 +329,7 @@ export class FireworksEngine {
     this.ty[i] = y;
     this.vx[i] = 0;
     this.vy[i] = 0;
-    this.t1[i] = 0.85 + 0.45 * ((sy - y) / this.h);
+    this.t1[i] = opt.flight ?? 0.85 + 0.45 * ((sy - y) / this.h);
     this.life[i] = this.t1[i] + 1;
     this.size[i] = 4.5;
     this.setColor(i, ROCKET_COLOR);
@@ -258,12 +337,75 @@ export class FireworksEngine {
     const id = this.nextPid++;
     this.payloads.set(id, payload);
     this.pid[i] = id;
-    this.onLaunch(this.t1[i]);
+    if (!opt.quiet) this.onLaunch(this.t1[i]);
   }
 
-  /** 不升空、直接在 (x, y) 炸开（调试用） */
+  /** 不升空、直接在 (x, y) 炸开 */
   burstAt(x: number, y: number, power: number, opt: LaunchOptions = {}): void {
     this.explode(x, y, this.makePayload(Math.min(1.4, Math.max(0.5, power)), opt));
+  }
+
+  /** 现在有没有圣诞树 */
+  hasFormation(): boolean {
+    return !!this.formation;
+  }
+
+  /**
+   * 粒子旋转着聚拢成一棵立体的圣诞树（一直慢慢转）。已经有树就什么都不做。
+   * gather：聚拢用几秒
+   */
+  formTree(gather = 3.2): void {
+    if (this.formation) return;
+    const t = this.cfg.tree;
+    const want = Math.round(t.count * (this.mobile ? this.cfg.particles.mobileFactor : 1));
+    const count = Math.min(want, Math.floor(this.free() * 0.95));
+    if (count < 100) return;
+    const f: Formation = { ...this.treeBox(), angle: 0, spin: t.spin, gather, age: 0 };
+    this.formation = f;
+    const pts = treePoints(count, t.colors, (hex) => this.color(hex));
+    for (const p of pts) {
+      const i = this.spawn();
+      if (i < 0) break;
+      this.mode[i] = FORM;
+      this.fx[i] = p.fx;
+      // 从屏幕四周、下方随机的地方出发，绕着中心旋进去
+      const a = Math.random() * Math.PI * 2;
+      const rr = Math.max(this.w, this.h) * (0.45 + Math.random() * 0.4);
+      this.x[i] = f.cx + Math.cos(a) * rr;
+      this.y[i] = f.cy + Math.sin(a) * rr * 0.8;
+      this.vx[i] = -Math.sin(a) * 300;
+      this.vy[i] = Math.cos(a) * 300;
+      this.tx[i] = p.x;
+      this.ty[i] = p.y;
+      this.tz[i] = p.z;
+      this.life[i] = 1e9;
+      this.size[i] = p.size;
+      this.seed[i] = Math.random() * 100;
+      this.t1[i] = Math.random() * 0.6; // 晚一点才被吸进去，一圈一圈陆续到位
+      this.setColor(i, p.color);
+    }
+  }
+
+  /** 圣诞树炸开散掉（变成一闪一闪往外飞的星星） */
+  releaseTree(): void {
+    const f = this.formation;
+    if (!f) return;
+    this.formation = null;
+    for (let i = 0; i < this.n; i++) {
+      if (this.mode[i] !== FORM) continue;
+      const dx = this.x[i] - f.cx;
+      const dy = this.y[i] - f.cy;
+      const d = Math.hypot(dx, dy) || 1;
+      const sp = 120 + Math.random() * 380;
+      this.mode[i] = BALL;
+      this.fx[i] = FX_STROBE;
+      this.vx[i] = (dx / d) * sp + (Math.random() - 0.5) * 80;
+      this.vy[i] = (dy / d) * sp + (Math.random() - 0.5) * 80 - 60;
+      this.drag[i] = 1.8;
+      this.grav[i] = 60;
+      this.age[i] = 0;
+      this.life[i] = 1.6 + Math.random() * 1.4;
+    }
   }
 
   dispose(): void {
@@ -284,7 +426,13 @@ export class FireworksEngine {
     this.h = Math.max(1, window.innerHeight);
     this.renderer.setSize(this.w, this.h, false);
     (this.mat.uniforms.uRes.value as THREE.Vector2).set(this.w, this.h);
+    if (this.formation) Object.assign(this.formation, this.treeBox());
   };
+
+  /** 圣诞树放在哪、多大：屏幕正中稍微偏下，留出上面的天空给烟花 */
+  private treeBox(): { cx: number; cy: number; s: number } {
+    return { cx: this.w / 2, cy: this.h * 0.56, s: Math.min(this.h * 0.62, this.w * 0.95) };
+  }
 
   private color(hex: string): THREE.Color {
     let c = this.colorCache.get(hex);
@@ -301,15 +449,26 @@ export class FireworksEngine {
   }
 
   private makePayload(power: number, opt: LaunchOptions): Payload {
+    const size = (opt.size ?? 1) * this.cfg.burstSize;
     let shape: ShapePoints | null = null;
     if (opt.shapeName) shape = this.shapes.find((s) => s.def.name === opt.shapeName) ?? null;
-    else if (opt.kind === 'shape' || (opt.kind !== 'ball' && Math.random() < this.cfg.shapeChance)) shape = this.pickShape();
-    if (shape) return { power, shape, colors: shape.def.colors.map((c) => this.color(c)) };
-    // 普通烟花：调色板里挑 1–2 个颜色
-    const pal = this.cfg.palette;
-    const a = pal[Math.floor(Math.random() * pal.length)];
-    const b = Math.random() < 0.5 ? pal[Math.floor(Math.random() * pal.length)] : a;
-    return { power, shape: null, colors: [this.color(a), this.color(b)] };
+    else if (opt.kind === 'shape' || (opt.kind !== 'ball' && !opt.type && Math.random() < this.cfg.shapeChance)) shape = this.pickShape();
+    if (shape) {
+      const colors = (opt.colors?.length ? opt.colors : shape.def.colors).map((c) => this.color(c));
+      return { power, type: 'shape', shape, colors, size };
+    }
+    const type = opt.type && opt.type !== 'shape' ? opt.type : this.pickType();
+    let colors: THREE.Color[];
+    if (opt.colors?.length) colors = opt.colors.map((c) => this.color(c));
+    else {
+      // 调色板里挑 1–2 个颜色（双层球一定是两个不同的）
+      const pal = this.cfg.palette;
+      const a = pal[Math.floor(Math.random() * pal.length)];
+      let b = Math.random() < 0.5 || type === 'double' ? pal[Math.floor(Math.random() * pal.length)] : a;
+      if (type === 'double' && b === a && pal.length > 1) b = pal[(pal.indexOf(a) + 1 + Math.floor(Math.random() * (pal.length - 1))) % pal.length];
+      colors = [this.color(a), this.color(b)];
+    }
+    return { power, type, shape: type === 'heart' ? HEART : null, colors, size };
   }
 
   private pickShape(): ShapePoints | null {
@@ -324,6 +483,18 @@ export class FireworksEngine {
     return list[list.length - 1];
   }
 
+  private pickType(): BurstType {
+    const entries = Object.entries(this.cfg.burstTypes).filter(([, w]) => w > 0) as [BurstType, number][];
+    const total = entries.reduce((s, [, w]) => s + w, 0);
+    if (!total) return 'glitter';
+    let r = Math.random() * total;
+    for (const [t, w] of entries) {
+      r -= w;
+      if (r <= 0) return t;
+    }
+    return 'glitter';
+  }
+
   /** 拿一个空位；满了返回 -1 */
   private spawn(): number {
     if (this.n >= this.cap) return -1;
@@ -332,6 +503,7 @@ export class FireworksEngine {
     this.drag[i] = 0;
     this.grav[i] = 0;
     this.pid[i] = 0;
+    this.fx[i] = FX_NONE;
     return i;
   }
 
@@ -345,9 +517,9 @@ export class FireworksEngine {
     this.b[i] = c.b;
   }
 
-  private spark(x: number, y: number, vx: number, vy: number, life: number, size: number, c: THREE.Color, drag = 2.5, grav = 160): void {
+  private spark(x: number, y: number, vx: number, vy: number, life: number, size: number, c: THREE.Color, drag = 2.5, grav = 160): number {
     const i = this.spawn();
-    if (i < 0) return;
+    if (i < 0) return -1;
     this.mode[i] = SPARK;
     this.x[i] = x;
     this.y[i] = y;
@@ -359,74 +531,104 @@ export class FireworksEngine {
     this.grav[i] = grav;
     this.setColor(i, c);
     this.seed[i] = Math.random() * 100;
+    return i;
   }
 
   private explode(x: number, y: number, p: Payload): void {
     const unit = Math.min(this.w, this.h);
     const pn = (p.power - 0.5) / 0.9; // 0 ~ 1
-    const free = this.free();
-    if (p.shape) {
-      const { shapeMin, shapeMax } = this.cfg.particles;
-      const big = p.shape.def.scale;
-      // 大的形状（生日系列）粒子也多一点，不然会显得稀
-      // 文字是实心笔画，点要更多才清楚
-      const more = p.shape.def.text ? 2.2 : Math.min(1.6, Math.max(1, big));
-      let count = Math.round((shapeMin + (shapeMax - shapeMin) * pn) * more);
-      count = Math.min(count, Math.floor(free * 0.85));
-      if (count >= 40) {
-        const { halfW, halfH } = p.shape;
-        // 大小：屏幕短边 × (0.34~0.54，蓄力越久越大) × 形状自己的 scale；但不能超出屏幕
-        const scale = Math.min(unit * (0.34 + 0.2 * pn) * big, (this.w * 0.92) / (2 * halfW), (this.h * 0.8) / (2 * halfH));
-        // 炸在边上时，形状整体往里挪一点，别被屏幕边切掉
-        const mx = halfW * scale + this.w * 0.03;
-        const my = halfH * scale + this.h * 0.03;
-        const cx = Math.min(this.w - mx, Math.max(mx, x));
-        const cy = Math.min(this.h - my, Math.max(my, y));
-        const pts = pickPoints(p.shape, count);
-        const [c0, c1] = [p.colors[0], p.colors[1] ?? p.colors[0]];
-        const tmp = new THREE.Color();
-        const hold = this.cfg.shapeHoldSeconds;
-        for (let k = 0; k < pts.length / 2; k++) {
-          const i = this.spawn();
-          if (i < 0) break;
-          const px = pts[k * 2];
-          const py = pts[k * 2 + 1];
-          this.mode[i] = SHAPE;
-          this.ax[i] = x;
-          this.ay[i] = y;
-          this.x[i] = x;
-          this.y[i] = y;
-          this.tx[i] = cx + px * scale;
-          this.ty[i] = cy + py * scale;
-          this.vx[i] = (Math.random() - 0.5) * 16;
-          this.vy[i] = 0;
-          this.t1[i] = 0.55 + Math.random() * 0.25;
-          this.t2[i] = this.t1[i] + hold + Math.random() * 0.3;
-          this.life[i] = this.t2[i] + 1.6 + Math.random() * 0.9;
-          this.size[i] = 3 + Math.random() * 1.2;
-          this.grav[i] = 26 + Math.random() * 22;
-          this.seed[i] = Math.random() * 100;
-          // 两个颜色：上面偏第一个、下面偏第二个，带一点随机
-          tmp.copy(c0).lerp(c1, Math.min(1, Math.max(0, py + 0.5 + (Math.random() - 0.5) * 0.35)));
-          this.setColor(i, tmp);
-        }
-        // 炸开那一下：几颗很快熄灭的小火花（不留在中间，免得挡住形状里的五官）
-        for (let k = 0, m = Math.min(30, this.free()); k < m; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const v = unit * (0.3 + Math.random() * 0.5);
-          this.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.25 + Math.random() * 0.2, 2.2, p.colors[k % p.colors.length], 4, 0);
-        }
-      } else {
-        this.ball(x, y, Math.min(this.cfg.particles.ball, Math.floor(free * 0.9)), unit * (0.18 + 0.14 * pn), p.colors, 1);
-      }
-    } else {
-      const count = Math.min(Math.round(this.cfg.particles.ball * (0.7 + 0.6 * pn)), Math.floor(free * 0.9));
-      this.ball(x, y, count, unit * (0.18 + 0.14 * pn), p.colors, 1);
+    const R = unit * (0.18 + 0.14 * pn) * p.size; // 炸开的半径
+    const ball = this.cfg.particles.ball * (0.7 + 0.6 * pn) * Math.sqrt(p.size);
+    const budget = (n: number) => Math.min(Math.round(n), Math.floor(this.free() * 0.9));
+    const [c0, c1] = [p.colors[0], p.colors[1] ?? p.colors[0]];
+    switch (p.type) {
+      case 'shape':
+      case 'heart':
+        if (!this.explodeShape(x, y, p, pn, unit)) this.ball(x, y, budget(ball), R, p.colors, 1);
+        break;
+      case 'double':
+        this.ball(x, y, budget(ball * 0.7), R * 1.05, [c0], 1);
+        this.ball(x, y, budget(ball * 0.45), R * 0.5, [c1], 0.9);
+        break;
+      case 'ring':
+        this.ring(x, y, budget(ball * 0.6), R * 1.1, c0);
+        this.ball(x, y, budget(30), R * 0.25, [c1], 0.8);
+        break;
+      case 'willow':
+        // 垂柳：金色为主，稍微带一点指定的颜色
+        this.ball(x, y, budget(ball * 0.6), R * 1.05, [WILLOW_GOLD, WILLOW_GOLD.clone().lerp(c0, 0.3)], 2.1, FX_TRAIL);
+        break;
+      case 'glitter':
+        // 满天星：一大片小星星，飞得远、停在天上一闪一闪
+        this.ball(x, y, budget(ball * 2.2), R * 1.4, [...GLITTER_COLORS, c0], 1.9, FX_STROBE);
+        break;
+      case 'crossette':
+        this.ball(x, y, budget(10 + 6 * pn), R * 0.75, p.colors, 1, FX_SPLIT);
+        break;
+      default:
+        this.ball(x, y, budget(ball), R, p.colors, 1);
     }
-    this.onBurst({ x, y, power: p.power, shape: !!p.shape });
+    this.onBurst({ x, y, power: p.power, type: p.type });
   }
 
-  private ball(x: number, y: number, count: number, radius: number, colors: THREE.Color[], lifeK: number): void {
+  /** 图案（图片 / 文字 / 爱心）：粒子飞到图案的线上，停一会儿再下沉。粒子不够时返回 false */
+  private explodeShape(x: number, y: number, p: Payload, pn: number, unit: number): boolean {
+    const shape = p.shape;
+    if (!shape) return false;
+    const { shapeMin, shapeMax } = this.cfg.particles;
+    const big = shape.def.scale * p.size;
+    // 大的图案粒子也多一点，不然会显得稀；文字是实心笔画，点要更多才清楚
+    const more = shape.def.text ? 2.2 : Math.min(1.6, Math.max(1, big));
+    let count = Math.round((shapeMin + (shapeMax - shapeMin) * pn) * more);
+    if (shape === HEART) count = Math.round(count * 0.5);
+    count = Math.min(count, Math.floor(this.free() * 0.85));
+    if (count < 40) return false;
+    const { halfW, halfH } = shape;
+    // 大小：屏幕短边 × (0.34~0.54，蓄力越久越大) × 图案自己的 scale；但不能超出屏幕
+    const scale = Math.min(unit * (0.34 + 0.2 * pn) * big, (this.w * 0.92) / (2 * halfW), (this.h * 0.8) / (2 * halfH));
+    // 炸在边上时，图案整体往里挪一点，别被屏幕边切掉
+    const mx = halfW * scale + this.w * 0.03;
+    const my = halfH * scale + this.h * 0.03;
+    const cx = Math.min(this.w - mx, Math.max(mx, x));
+    const cy = Math.min(this.h - my, Math.max(my, y));
+    const pts = pickPoints(shape, count);
+    const [c0, c1] = [p.colors[0], p.colors[1] ?? p.colors[0]];
+    const tmp = new THREE.Color();
+    const hold = this.cfg.shapeHoldSeconds;
+    for (let k = 0; k < pts.length / 2; k++) {
+      const i = this.spawn();
+      if (i < 0) break;
+      const px = pts[k * 2];
+      const py = pts[k * 2 + 1];
+      this.mode[i] = SHAPE;
+      this.ax[i] = x;
+      this.ay[i] = y;
+      this.x[i] = x;
+      this.y[i] = y;
+      this.tx[i] = cx + px * scale;
+      this.ty[i] = cy + py * scale;
+      this.vx[i] = (Math.random() - 0.5) * 16;
+      this.vy[i] = 0;
+      this.t1[i] = 0.55 + Math.random() * 0.25;
+      this.t2[i] = this.t1[i] + hold + Math.random() * 0.3;
+      this.life[i] = this.t2[i] + 1.6 + Math.random() * 0.9;
+      this.size[i] = 3 + Math.random() * 1.2;
+      this.grav[i] = 26 + Math.random() * 22;
+      this.seed[i] = Math.random() * 100;
+      // 两个颜色：上面偏第一个、下面偏第二个，带一点随机
+      tmp.copy(c0).lerp(c1, Math.min(1, Math.max(0, py + 0.5 + (Math.random() - 0.5) * 0.35)));
+      this.setColor(i, tmp);
+    }
+    // 炸开那一下：几颗很快熄灭的小火花（不留在中间，免得挡住图案里的五官）
+    for (let k = 0, m = Math.min(30, this.free()); k < m; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = unit * (0.3 + Math.random() * 0.5);
+      this.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, 0.25 + Math.random() * 0.2, 2.2, p.colors[k % p.colors.length], 4, 0);
+    }
+    return true;
+  }
+
+  private ball(x: number, y: number, count: number, radius: number, colors: THREE.Color[], lifeK: number, fx = FX_NONE): void {
     const c = 2.2; // 阻力：v 每秒乘 e^-c，飞出去的距离 ≈ v0 / c
     for (let k = 0; k < count; k++) {
       const i = this.spawn();
@@ -436,6 +638,7 @@ export class FireworksEngine {
       const ph = Math.acos(2 * Math.random() - 1);
       const s = Math.sin(ph) * radius * c * (0.92 + Math.random() * 0.12);
       this.mode[i] = BALL;
+      this.fx[i] = fx;
       this.x[i] = x;
       this.y[i] = y;
       this.vx[i] = Math.cos(th) * s;
@@ -446,6 +649,64 @@ export class FireworksEngine {
       this.size[i] = 3.2 + Math.random() * 1.6;
       this.seed[i] = Math.random() * 100;
       this.setColor(i, colors[k % colors.length]);
+      if (fx === FX_STROBE) {
+        this.size[i] = 2.2 + Math.random() * 1.2;
+        this.grav[i] = 16;
+        this.drag[i] = 2.8;
+      } else if (fx === FX_TRAIL) {
+        this.size[i] = 2.6 + Math.random();
+        this.drag[i] = 1.7;
+        this.grav[i] = 75;
+      } else if (fx === FX_SPLIT) {
+        this.t1[i] = 0.45 + Math.random() * 0.2;
+        this.life[i] = this.t1[i] + 0.02;
+        this.size[i] = 4.5;
+        this.drag[i] = 1.6;
+        this.grav[i] = 40;
+      }
+    }
+  }
+
+  /** 斜着的光圈：一圈点在一个倾斜的平面上往外飞 */
+  private ring(x: number, y: number, count: number, radius: number, color: THREE.Color): void {
+    const c = 2.2;
+    const tilt = 0.3 + Math.random() * 0.9;
+    const rot = Math.random() * Math.PI;
+    const ct = Math.cos(tilt);
+    const cr = Math.cos(rot);
+    const sr = Math.sin(rot);
+    for (let k = 0; k < count; k++) {
+      const i = this.spawn();
+      if (i < 0) break;
+      const th = (k / count) * Math.PI * 2;
+      const dx = Math.cos(th);
+      const dy = Math.sin(th) * ct;
+      const s = radius * c * (0.97 + Math.random() * 0.06);
+      this.mode[i] = BALL;
+      this.x[i] = x;
+      this.y[i] = y;
+      this.vx[i] = (dx * cr - dy * sr) * s;
+      this.vy[i] = (dx * sr + dy * cr) * s;
+      this.drag[i] = c;
+      this.grav[i] = 45;
+      this.life[i] = 1.5 + Math.random() * 0.6;
+      this.size[i] = 3.4;
+      this.seed[i] = Math.random() * 100;
+      this.setColor(i, color);
+    }
+  }
+
+  /** 分裂烟花的一颗星到时间了：炸成一个小十字 */
+  private split(i: number): void {
+    const x = this.x[i];
+    const y = this.y[i];
+    const c = new THREE.Color(this.r[i], this.g[i], this.b[i]);
+    const a0 = Math.random() * Math.PI;
+    const sp = Math.min(this.w, this.h) * 0.22;
+    for (let k = 0; k < 4; k++) {
+      const a = a0 + (k * Math.PI) / 2;
+      const j = this.spark(x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.7 + Math.random() * 0.3, 3, c, 2.4, 60);
+      if (j >= 0) this.fx[j] = FX_TRAIL;
     }
   }
 
@@ -460,6 +721,15 @@ export class FireworksEngine {
 
   private update(dt: number): void {
     this.emitSparkler(dt);
+    const f = this.formation;
+    if (f) {
+      f.age += dt;
+      f.angle += f.spin * dt * (f.age < f.gather ? 2.5 - (1.5 * f.age) / f.gather : 1); // 聚拢时转得快一点
+    }
+    const cosA = f ? Math.cos(f.angle) : 1;
+    const sinA = f ? Math.sin(f.angle) : 0;
+    const push = this.pusher ?? this.sparkler;
+    const pushR = Math.min(this.w, this.h) * 0.14;
     const bursts: [number, number, Payload | undefined][] = [];
     const lowLoad = this.n < this.cap * 0.75;
     let i = 0;
@@ -467,6 +737,7 @@ export class FireworksEngine {
       this.age[i] += dt;
       const age = this.age[i];
       if (age >= this.life[i]) {
+        if (this.fx[i] === FX_SPLIT && this.mode[i] === BALL) this.split(i);
         this.kill(i);
         continue;
       }
@@ -477,8 +748,6 @@ export class FireworksEngine {
         const wob = Math.sin(age * 9 + this.seed[i]) * 3 * (1 - t);
         const nx = this.ax[i] + (this.tx[i] - this.ax[i]) * e + wob;
         const ny = this.ay[i] + (this.ty[i] - this.ay[i]) * e;
-        this.vx[i] = (nx - this.x[i]) / dt;
-        this.vy[i] = (ny - this.y[i]) / dt;
         this.x[i] = nx;
         this.y[i] = ny;
         // 尾巴
@@ -490,6 +759,51 @@ export class FireworksEngine {
           this.kill(i);
           continue;
         }
+      } else if (m === FORM && f) {
+        // 造型里的目标点：绕竖轴转，近大远小
+        let X = this.tx[i];
+        let Z = this.tz[i];
+        if (this.fx[i] !== FX_FACE) {
+          const rx = X * cosA + Z * sinA;
+          Z = -X * sinA + Z * cosA;
+          X = rx;
+        }
+        const persp = 1 / (1 + Z * 0.55);
+        const gx = f.cx + X * f.s * persp;
+        const gy = f.cy + this.ty[i] * f.s * persp;
+        this.ax[i] = Z;
+        const g = Math.min(1, Math.max(0, (f.age - this.t1[i]) / f.gather));
+        const k = 2 + 34 * g * g; // 一开始松松地被吸过去，越来越紧
+        let ax = (gx - this.x[i]) * k;
+        let ay = (gy - this.y[i]) * k;
+        // 聚拢时绕着树中心旋转（漩涡）
+        if (g < 1) {
+          const dx = this.x[i] - f.cx;
+          const dy = this.y[i] - f.cy;
+          const d = Math.hypot(dx, dy) || 1;
+          const sw = 1400 * (1 - g);
+          ax += (-dy / d) * sw;
+          ay += (dx / d) * sw;
+        }
+        // 鼠标 / 手指靠近：把粒子拨开，离开后被弹簧拉回去
+        if (push) {
+          const dx = this.x[i] - push.x;
+          const dy = this.y[i] - push.y;
+          const d = Math.hypot(dx, dy);
+          if (d < pushR && d > 0.01) {
+            const s = (1 - d / pushR) * 9000;
+            ax += (dx / d) * s;
+            ay += (dy / d) * s;
+          }
+        }
+        const damp = Math.exp(-(3 + 5 * g) * dt);
+        this.vx[i] = (this.vx[i] + ax * dt) * damp;
+        this.vy[i] = (this.vy[i] + ay * dt) * damp;
+        this.x[i] += this.vx[i] * dt;
+        this.y[i] += this.vy[i] * dt;
+      } else if (m === FORM) {
+        this.life[i] = age + 1.5; // 树没了还剩下的：慢慢消失
+        this.mode[i] = SPARK;
       } else if (m === SHAPE) {
         if (age < this.t1[i]) {
           const t = age / this.t1[i];
@@ -503,7 +817,7 @@ export class FireworksEngine {
           this.vy[i] += this.grav[i] * dt;
           this.x[i] += this.vx[i] * dt;
           this.y[i] += this.vy[i] * dt;
-          if (lowLoad && Math.random() < 0.012) this.dropSpark(i);
+          if (lowLoad && Math.random() < 0.012) this.dropSpark(i, 0.4);
         }
       } else {
         const d = Math.exp(-this.drag[i] * dt);
@@ -511,15 +825,20 @@ export class FireworksEngine {
         this.vy[i] = this.vy[i] * d + this.grav[i] * dt;
         this.x[i] += this.vx[i] * dt;
         this.y[i] += this.vy[i] * dt;
-        if (m === BALL && lowLoad && Math.random() < 0.05) this.dropSpark(i);
+        if (m === BALL && lowLoad) {
+          const fxi = this.fx[i];
+          if (fxi === FX_TRAIL || fxi === FX_SPLIT) {
+            if (Math.random() < 0.5) this.dropSpark(i, fxi === FX_TRAIL ? 1 : 0.5);
+          } else if (fxi === FX_NONE && Math.random() < 0.05) this.dropSpark(i, 0.4);
+        } else if (m === SPARK && this.fx[i] === FX_TRAIL && lowLoad && Math.random() < 0.3) this.dropSpark(i, 0.4);
       }
       i++;
     }
     for (const [x, y, p] of bursts) if (p) this.explode(x, y, p);
   }
 
-  /** 星点后面掉下来的小碎屑，拖出一点尾巴 */
-  private dropSpark(i: number): void {
+  /** 星点后面掉下来的小碎屑，拖出一点尾巴；long 越大尾巴越长 */
+  private dropSpark(i: number, long: number): void {
     const j = this.spawn();
     if (j < 0) return;
     this.mode[j] = SPARK;
@@ -527,7 +846,7 @@ export class FireworksEngine {
     this.y[j] = this.y[i];
     this.vx[j] = this.vx[i] * 0.1;
     this.vy[j] = this.vy[i] * 0.1 + 10;
-    this.life[j] = 0.4 + Math.random() * 0.4;
+    this.life[j] = (0.4 + Math.random() * 0.4) * (1 + long);
     this.size[j] = this.size[i] * 0.55;
     this.drag[j] = 3;
     this.grav[j] = 40;
@@ -568,27 +887,10 @@ export class FireworksEngine {
     const last = --this.n;
     if (this.mode[i] === ROCKET) this.payloads.delete(this.pid[i]);
     if (i === last) return;
-    this.x[i] = this.x[last];
-    this.y[i] = this.y[last];
-    this.vx[i] = this.vx[last];
-    this.vy[i] = this.vy[last];
-    this.ax[i] = this.ax[last];
-    this.ay[i] = this.ay[last];
-    this.tx[i] = this.tx[last];
-    this.ty[i] = this.ty[last];
-    this.age[i] = this.age[last];
-    this.life[i] = this.life[last];
-    this.t1[i] = this.t1[last];
-    this.t2[i] = this.t2[last];
-    this.size[i] = this.size[last];
-    this.r[i] = this.r[last];
-    this.g[i] = this.g[last];
-    this.b[i] = this.b[last];
-    this.drag[i] = this.drag[last];
-    this.grav[i] = this.grav[last];
-    this.seed[i] = this.seed[last];
+    for (const a of this.floats) a[i] = a[last];
     this.pid[i] = this.pid[last];
     this.mode[i] = this.mode[last];
+    this.fx[i] = this.fx[last];
   }
 
   private render(): void {
@@ -597,12 +899,17 @@ export class FireworksEngine {
       const age = this.age[i];
       const life = this.life[i];
       const m = this.mode[i];
+      const fx = this.fx[i];
       let a = 1;
       let flash = 0;
+      let size = this.size[i];
       if (m === BALL) {
         const t = age / life;
         a = 1 - t * t;
-        if (t > 0.6) a *= 0.55 + 0.45 * Math.sin(this.seed[i] + age * 38);
+        if (fx === FX_STROBE) {
+          // 满天星：一闪一闪（每颗节奏不一样），快熄的时候闪得更厉害
+          a = (1 - t * t * t) * (Math.sin(this.seed[i] * 7 + age * (14 + (this.seed[i] % 9))) > -0.2 ? 1 : 0.12);
+        } else if (t > 0.6) a *= 0.55 + 0.45 * Math.sin(this.seed[i] + age * 38);
         flash = Math.max(0, 1 - age / 0.12);
       } else if (m === SHAPE) {
         if (age < this.t2[i]) {
@@ -614,6 +921,14 @@ export class FireworksEngine {
         }
       } else if (m === SPARK) {
         a = 1 - age / life;
+      } else if (m === FORM) {
+        // 前面的亮、大，后面的暗、小，看起来是立体的；彩灯和星星会闪
+        const z = this.ax[i];
+        const near = Math.min(1, Math.max(0, 0.5 - z));
+        a = Math.min(1, age / 0.6) * (0.35 + 0.65 * near);
+        size *= 0.75 + 0.5 * near;
+        if (fx === FX_STROBE) a *= 0.55 + 0.45 * Math.sin(this.seed[i] * 5 + age * 4);
+        if (fx === FX_FACE) a = Math.min(1, age / 0.6) * (0.85 + 0.15 * Math.sin(age * 3 + this.seed[i]));
       }
       const j = i * 3;
       this.aPos[j] = this.x[i];
@@ -622,7 +937,7 @@ export class FireworksEngine {
       this.aColor[j] = this.r[i] + (1 - this.r[i]) * flash;
       this.aColor[j + 1] = this.g[i] + (1 - this.g[i]) * flash;
       this.aColor[j + 2] = this.b[i] + (1 - this.b[i]) * flash;
-      this.aSize[i] = this.size[i] * (1 + flash * 0.6);
+      this.aSize[i] = size * (1 + flash * 0.6);
       this.aAlpha[i] = Math.max(0, a);
     }
     const attrs = this.geo.attributes;
@@ -635,4 +950,87 @@ export class FireworksEngine {
     this.geo.setDrawRange(0, n);
     this.renderer.render(this.scene, this.camera);
   }
+}
+
+// ------------------------------------------------------------------ 圣诞树的点
+
+interface TreePoint {
+  x: number;
+  y: number;
+  z: number;
+  color: THREE.Color;
+  size: number;
+  fx: number;
+}
+
+/**
+ * 一棵立体圣诞树（高 1，y 从 -0.5 树顶到 0.5 树底，底部半径 0.36）：
+ *   树叶 52%（圆锥表面，越往下越多）、金色彩带 18%（绕树螺旋 5 圈）、彩球 12%（一小团一小团会闪）、
+ *   树顶五角星 6%（一直朝着屏幕）、树下一圈雪 12%
+ */
+function treePoints(n: number, colors: FireworksConfig['tree']['colors'], col: (hex: string) => THREE.Color): TreePoint[] {
+  const out: TreePoint[] = [];
+  const pick = (arr: string[]) => col(arr[Math.floor(Math.random() * arr.length)] ?? '#ffffff');
+  const top = -0.42;
+  const bottom = 0.45;
+  const radiusAt = (y: number) => (0.36 * (y - top)) / (bottom - top);
+  const leaves = Math.round(n * 0.52);
+  for (let k = 0; k < leaves; k++) {
+    const y = top + (bottom - top) * Math.sqrt(Math.random());
+    const r = radiusAt(y) * (0.72 + 0.28 * Math.sqrt(Math.random()));
+    const a = Math.random() * Math.PI * 2;
+    out.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, color: pick(colors.leaves), size: 2.4 + Math.random() * 1.2, fx: FX_NONE });
+  }
+  const garland = Math.round(n * 0.18);
+  for (let k = 0; k < garland; k++) {
+    const t = k / garland;
+    const y = top + 0.02 + (bottom - top - 0.04) * t;
+    const r = radiusAt(y) + 0.015;
+    const a = t * Math.PI * 2 * 5;
+    out.push({ x: Math.cos(a) * r, y, z: Math.sin(a) * r, color: pick(colors.lights), size: 2.6 + Math.random(), fx: FX_STROBE });
+  }
+  const balls = 30;
+  const per = Math.max(3, Math.round((n * 0.12) / balls));
+  for (let b = 0; b < balls; b++) {
+    const y = top + 0.08 + (bottom - top - 0.1) * Math.sqrt(Math.random());
+    const r = radiusAt(y) * 0.98;
+    const a = Math.random() * Math.PI * 2;
+    const c = pick(colors.ornaments);
+    for (let k = 0; k < per; k++) {
+      out.push({
+        x: Math.cos(a) * r + (Math.random() - 0.5) * 0.024,
+        y: y + (Math.random() - 0.5) * 0.024,
+        z: Math.sin(a) * r + (Math.random() - 0.5) * 0.024,
+        color: c,
+        size: 3.4 + Math.random(),
+        fx: FX_STROBE,
+      });
+    }
+  }
+  const star = Math.round(n * 0.06);
+  const star5 = (t: number) => {
+    // 五角星的轮廓：10 个顶点（外 0.075 / 内 0.032）之间连线
+    const seg = Math.floor(t * 10);
+    const f = t * 10 - seg;
+    const p = (s: number) => {
+      const r = s % 2 === 0 ? 0.075 : 0.032;
+      const a = -Math.PI / 2 + (s * Math.PI) / 5;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    };
+    const [x0, y0] = p(seg);
+    const [x1, y1] = p(seg + 1);
+    return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+  };
+  for (let k = 0; k < star; k++) {
+    const inner = Math.random() < 0.3;
+    const [sx, sy] = star5(Math.random());
+    const s = inner ? Math.random() * 0.7 : 1;
+    out.push({ x: sx * s, y: top - 0.06 + sy * s, z: 0, color: col(colors.star), size: 3.6 + Math.random() * 1.2, fx: FX_FACE });
+  }
+  while (out.length < n) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.12 + Math.random() * 0.34;
+    out.push({ x: Math.cos(a) * r, y: bottom + 0.03 + Math.random() * 0.02, z: Math.sin(a) * r, color: pick(colors.snow), size: 1.8 + Math.random(), fx: FX_STROBE });
+  }
+  return out;
 }

@@ -59,7 +59,8 @@ class FireworksView {
   private readonly mobile = window.matchMedia('(pointer: coarse)').matches;
   private readonly engine: FireworksEngine;
   private readonly root: HTMLElement;
-  private readonly releaseDuck = duck();
+  /** 进烟花界面时把背景音乐压低，出去恢复 */
+  private readonly releaseDuck: () => void = duck();
   private readonly cleanups: (() => void)[] = [];
   private mode: Mode = 'keys';
   private sounds = { launch: null as string | null, burst: null as string | null };
@@ -75,6 +76,9 @@ class FireworksView {
   private readonly toastEl: HTMLElement;
   private readonly loadingEl: HTMLElement;
   private readonly fpsEl: HTMLElement | null;
+  private readonly loadingText: HTMLElement;
+  private treeHinted = false;
+  private readonly openedAt = performance.now();
   private modal: HTMLElement | null = null;
 
   // 按键模式
@@ -114,8 +118,9 @@ class FireworksView {
     document.body.classList.add('fw-open');
 
     this.engine = new FireworksEngine(root, this.cfg, this.mobile);
-    this.engine.onLaunch = (s) => playLaunch(this.sounds.launch, this.cfg.sounds.volume, s);
-    this.engine.onBurst = (b) => playBurst(this.sounds.burst, this.cfg.sounds.volume, b.power, b.shape);
+    const vol = () => this.cfg.sounds.volume;
+    this.engine.onLaunch = (s) => playLaunch(this.sounds.launch, vol(), s);
+    this.engine.onBurst = (b) => playBurst(this.sounds.burst, vol(), b.power, b.type === 'shape' || b.type === 'glitter' || b.type === 'crossette');
 
     const capture = el('div', 'fw-capture', root);
     capture.addEventListener('pointerdown', this.onDown);
@@ -151,6 +156,7 @@ class FireworksView {
     this.modeBtns = { gesture: mk('gesture', ui.gesture), keys: mk('keys', ui.keys) };
     this.hint = el('p', 'fw-hint', panel);
 
+
     this.camBox = el('div', 'fw-cam', root);
     this.camBox.hidden = true;
     const mirror = el('div', 'fw-cam-mirror', this.camBox);
@@ -169,13 +175,19 @@ class FireworksView {
     this.loadingEl = el('div', 'fw-loading', root);
     this.loadingEl.hidden = true;
     el('span', 'fw-spinner', this.loadingEl);
-    el('span', '', this.loadingEl).textContent = ui.loading;
+    this.loadingText = el('span', '', this.loadingEl);
+    this.loadingText.textContent = ui.loading;
 
     this.fpsEl = DEBUG ? el('div', 'fw-fps', root) : null;
 
     window.addEventListener('keydown', this.onKey);
     this.cleanups.push(() => window.removeEventListener('keydown', this.onKey));
-    this.cleanups.push(onStoryActiveChange((on) => on && this.resetInput()));
+    this.cleanups.push(
+      onStoryActiveChange((on) => {
+        if (!on) return;
+        this.resetInput();
+      }),
+    );
 
     this.setMode('keys');
     this.raf = requestAnimationFrame(this.frame);
@@ -203,6 +215,11 @@ class FireworksView {
     this.salvoMin = { until: performance.now() + 6000, min: 999 };
   }
 
+  /** 调试：在屏幕中间炸一个指定种类（peony double ring willow glitter crossette heart） */
+  testBurst(type: string): void {
+    this.engine.burstAt(this.engine.width / 2, this.engine.height * 0.4, 1.2, { type: type as never });
+  }
+
   private shapeTurn = 0;
   /** 在屏幕中间直接炸一个形状；不写名字就按 fireworks.json 的顺序轮流 */
   testShape(name?: string): string {
@@ -211,6 +228,26 @@ class FireworksView {
     name ??= names[this.shapeTurn++ % names.length];
     this.engine.burstAt(this.engine.width / 2, this.engine.height * 0.42, 1.2, { shapeName: name });
     return name;
+  }
+
+  // ---------------------------------------------------------------- 圣诞树
+
+  /**
+   * 圣诞树一直在：一进来 0.5 秒后自动聚拢；没有树（粒子不够、调试时散开了）就每帧再试一次。
+   * fireworks.json 的 tree.enabled = false 关掉。
+   */
+  private keepTree(now: number): void {
+    if (!this.cfg.tree.enabled || now - this.openedAt < 500 || this.engine.hasFormation()) return;
+    this.engine.formTree();
+    if (this.engine.hasFormation() && !this.treeHinted) {
+      this.treeHinted = true;
+      window.setTimeout(() => this.toast(this.cfg.ui.treeHint), 2500);
+    }
+  }
+
+  /** 调试：树散开，下一帧自动重新聚拢 */
+  regatherTree(): void {
+    this.engine.releaseTree();
   }
 
   // ---------------------------------------------------------------- 模式
@@ -323,8 +360,8 @@ class FireworksView {
     e.preventDefault(); // 不让页面滚动
     if (e.repeat || this.mode !== 'keys' || this.blocked()) return;
     this.touch();
-    const { width: w, height: h } = this.engine;
-    this.engine.launch(w * (0.15 + Math.random() * 0.7), h * (0.15 + Math.random() * 0.35), 0.7 + Math.random() * 0.5);
+    const [x, y] = this.randomSpot();
+    this.engine.launch(x, y, 0.7 + Math.random() * 0.5);
   };
 
   private readonly onDown = (e: PointerEvent) => {
@@ -489,8 +526,18 @@ class FireworksView {
     if (!this.nextAuto) this.nextAuto = now + 400; // 刚停手：很快放第一发
     if (now < this.nextAuto) return;
     this.nextAuto = now + (a.minSeconds + Math.random() * (a.maxSeconds - a.minSeconds)) * 1000;
+    const [x, y] = this.randomSpot();
+    this.engine.launch(x, y, 0.7 + Math.random() * 0.6);
+  }
+
+  /** 随机炸开的位置：有圣诞树时放在树的左右两边和上方，不挡住树 */
+  private randomSpot(): [number, number] {
     const { width: w, height: h } = this.engine;
-    this.engine.launch(w * (0.15 + Math.random() * 0.7), h * (0.18 + Math.random() * 0.3), 0.7 + Math.random() * 0.6);
+    if (!this.engine.hasFormation()) return [w * (0.15 + Math.random() * 0.7), h * (0.15 + Math.random() * 0.35)];
+    const r = Math.random();
+    if (r < 0.2) return [w * (0.38 + Math.random() * 0.24), h * (0.08 + Math.random() * 0.1)]; // 树顶上方
+    const side = r < 0.6 ? 0 : 1;
+    return [w * (side ? 0.66 + Math.random() * 0.26 : 0.08 + Math.random() * 0.26), h * (0.12 + Math.random() * 0.45)];
   }
 
   private readonly frame = (now: number) => {
@@ -499,6 +546,7 @@ class FireworksView {
     this.last = now;
     this.updateGesture(dt, now);
     this.updateAuto(now);
+    this.keepTree(now);
     if (this.fpsEl) {
       const s = this.engine.stats();
       if (this.salvoMin) {
@@ -538,11 +586,14 @@ const module: FocusModule = {
   attach() {
     addDebugButton('手势烟花', '连发 5 发（看 FPS）', () => withView((v) => v.salvo()));
     addDebugButton('手势烟花', '放一个形状（轮流）', () => withView((v) => console.info(`${TAG} 形状：${v.testShape()}`)));
+    addDebugButton('手势烟花', '圣诞树散开再聚拢', () => withView((v) => v.regatherTree()));
     // 控制台里也能用：fireworksDebug.shape('黑猫1')、fireworksDebug.salvo()
     if (DEBUG) {
       (window as unknown as Record<string, unknown>).fireworksDebug = {
         shape: (name?: string) => withView((v) => v.testShape(name)),
         salvo: () => withView((v) => v.salvo()),
+        tree: () => withView((v) => v.regatherTree()),
+        burst: (type: string) => withView((v) => v.testBurst(type)),
       };
     }
   },

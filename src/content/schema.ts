@@ -168,6 +168,32 @@ export const CONTENT_FILES = {
         'showCameraVideo?': 'boolean', // 摄像头小窗显示真实画面（默认 false：只画手的骨架）
         // 没人操作时自动放烟花
         'auto?': { fields: { 'enabled?': 'boolean', 'idleSeconds?': 'number', 'minSeconds?': 'number', 'maxSeconds?': 'number' } },
+        // 每发烟花的大小倍数（1 = 原来的大小）
+        'burstSize?': 'number',
+        // 平时随机放的烟花各种类的权重：peony 普通球形 double 双层 ring 光环 willow 金柳 glitter 满天星 crossette 分裂 heart 爱心
+        'burstTypes?': {
+          fields: {
+            'peony?': 'number', 'double?': 'number', 'ring?': 'number', 'willow?': 'number',
+            'glitter?': 'number', 'crossette?': 'number', 'heart?': 'number',
+          },
+        },
+        // 粒子圣诞树：count 粒子数（手机减半）、spin 转速、colors 各部分颜色
+        'tree?': {
+          fields: {
+            'enabled?': 'boolean',
+            'count?': 'number',
+            'spin?': 'number',
+            'colors?': {
+              fields: {
+                'leaves?': { list: 'color', min: 1 },
+                'lights?': { list: 'color', min: 1 },
+                'ornaments?': { list: 'color', min: 1 },
+                'star?': 'color',
+                'snow?': { list: 'color', min: 1 },
+              },
+            },
+          },
+        },
         // 声音：launch 升空哨声、burst 爆炸声，留空用代码合成
         'sounds?': { fields: { 'launch?': 'optionalAsset', 'burst?': 'optionalAsset', 'volume?': 'number' } },
         'ui?': {
@@ -187,6 +213,7 @@ export const CONTENT_FILES = {
             'noCamera?': 'text',
             'failed?': 'text',
             'noHand?': 'text',
+            'treeHint?': 'text',
           },
         },
       },

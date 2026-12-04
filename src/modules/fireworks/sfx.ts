@@ -78,7 +78,7 @@ export function playLaunch(file: string | null, volume: number, seconds: number)
   );
 }
 
-/** 炸开；power 0.5~1.4 越大越响越长，shape 形状烟花多一点噼啪声 */
+/** 炸开；power 0.5~1.4 越大越响越长，shape = true（图案、满天星、分裂）多一点噼啪声 */
 export function playBurst(file: string | null, volume: number, power: number, shape: boolean): void {
   const v = volume * (0.6 + 0.4 * Math.min(1, power));
   if (file) return voice(() => playEffect(assetUrl(file), { volume: v, duck: false }));

@@ -80,6 +80,9 @@ const INBOX_HINT = {
     '**文字烟花**：不用图片，写 `"text": "生日快乐"` 代替 `image` 就会用这几个字拼烟花（字别太多，4–6 个字最清楚）。' +
     '**没人操作时自动放**：`auto`（`idleSeconds` 停手几秒后开始、每隔 `minSeconds`~`maxSeconds` 秒一发，`enabled: false` 关掉）。' +
     '**摄像头小窗**：默认只画手的骨架、不显示画面（看不到脸），`showCameraVideo: true` 才显示画面。`fullChargeShape`：手势蓄满力一定出图案。' +
+    '\n\n'+
+    '**烟花种类**：`burstTypes` 普通烟花里各种类的权重（double 双层、ring 光环、willow 金柳、glitter 满天星、crossette 分裂、heart 爱心；peony 普通球形现在是 0 = 不出现）。`burstSize` 每发烟花的大小倍数（现在 0.7，图案也跟着变）。' +
+    '**圣诞树**（一进烟花界面自动出现、一直留着；`tree.enabled: false` 关掉）：`tree.count` 粒子数、`spin` 转速、`colors` 树叶 / 灯串 / 彩球 / 星星 / 雪的颜色；移动鼠标或手指能把粒子拨开。' +
     '其他参数：`shapeChance` 每发是形状烟花的概率（0.4 = 40%）；`palette` 普通球形烟花的颜色；`particles` 粒子数（`shapeMin`~`shapeMax` 一个形状用多少粒子、蓄力越久越多；`max` 全场上限，手机 × `mobileFactor`）；`shapeHoldSeconds` 形状停留几秒；`gestureFps` 手势识别每秒最多几次；`sounds` 升空 / 爆炸声（留空 = 代码合成）；`ui` 界面上的字。',
   photos:
     '**加照片**：照片放进 `_inbox`（可以放在子文件夹里，jpg / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`，然后说「整理收件箱」。会自动压到长边 1600、每张不超过 400 KB 的 webp，并写进 photos.json（横竖自动判断）。\n\n' +
