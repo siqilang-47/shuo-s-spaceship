@@ -60,10 +60,10 @@ docs/style/          概念图（参考用）
 
 ## 像素小游戏的「放弃」功能（所有关卡都要有，包括以后做的第 4、5 关）
 - 小游戏进行中右上角有像素风「放弃」按钮（手机上至少 44×44 像素，不和右下角操作键重叠）；失败弹窗里「再来一次 / 退出」旁边也有。
-- 防误触：第一次点变成「确定放弃？」，3 秒内再点才生效，否则变回原样。
+- 一步一步「劝退」（12/4）：`giveUp.steps` 每行是第 n 次点之后按钮上的字。现在：1「确定放弃？」→ 2「真的要放弃吗？」→ 3「再想想嘛……」+ 放 `giveup-1.mp3` → 4「真的真的？」→ 5「好吧，确定放弃」+ 按钮往旁边跳开（`move`，右上角的往左、弹窗里的往右）+ 放 `giveup-2.mp3` → **第 6 次点才真的放弃**。放声音的时候按钮变灰、点不动；`resetSeconds`（6）秒没再点就从头来。`steps` 空着就用老规则（`needConfirm`：点一次变「确定放弃？」，3 秒内再点生效）。
 - 生效后：小游戏暂停、所有操作（包括 Esc）失效；画面变暗，正中像素沙漏（沙子往下流、每秒翻一次）+ 倒计时，不能跳过。沙漏默认代码画（`src/modules/game/hourglass.ts`）；`public/assets/game/hourglass.png` 存在就用图。
 - 倒计时结束 = **和真的赢了完全一样**：发收藏、关卡打勾、算进「5 个收藏全亮」和 `isGameCleared()`（结局信、黑化剧情解法 1 都认它），收藏界面不区分。存档里只在 `gaveUp` 记一笔，按 D 的调试面板显示「本关是否放弃」。
-- 配置在 `public/content/game.json` 的 `giveUp`（enabled / seconds / label / confirmLabel / needConfirm / hourglass）。
+- 配置在 `public/content/game.json` 的 `giveUp`（enabled / seconds / label / confirmLabel / needConfirm / hourglass / steps / resetSeconds）。
 - 实现在游戏主体 `src/modules/game/game.ts`，新关卡**不用自己做按钮**；但小游戏要能“暂停”：用 `minigames/kit.ts` 的 `runMiniGame` 写就自动支持（有声音的在 `Play.pause` 里停掉）；不用 kit 的要自己实现 `MiniGame.pause()`。顶部字幕右边的数字用 `caption()` 会自动给按钮让位，自己画在右上角的东西要让开 `p.reserveRight`。
 
 ## 结局信（小游戏 5 个收藏全亮后，电脑桌面「信」图标）
@@ -99,7 +99,8 @@ docs/style/          概念图（参考用）
 ## 舷窗传送门彩蛋（左墙，`src/modules/easter`）
 - 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。舷窗不算在可点物件数里。
 - 玻璃 `window_glass` 换成 `portal.ts` 的 shader：平时缓慢漂移的星空；点一下绿色漩涡从中心展开（`back.out` 稍微弹一下），旁边一块叠加发光面片（光晕）+ 一盏绿色点光（照亮墙面，一直开着只改亮度，免得开关灯卡一下）。`stayOpenSeconds` 后或再点一下收回。
-- 音效 `sfx.ts`：`sound` 文件在就放文件，不在就合成「嗡——」；收回时合成一个短「呼」。都走 `sound.ts`。
+- 音效 `sfx.ts`：`sound`（现在是 `assets/easter/portal.mp3`，约 3.8 秒）文件在就放文件，**放完传送门自动收回**（不再叠「呼」）；放不出来（文件坏、浏览器不让放）就按 `openSeconds + stayOpenSeconds` 收回。不在就合成「嗡——」、按时间收回，收回时合成一个短「呼」。提前再点一下收回会把声音一起停掉。都走 `sound.ts`。
+- 漩涡 shader 的花纹噪声在圆上取样（`portal.ts` 的 `ring`），左边水平方向不会再出现一根接缝横线。
 - 素材：`assets/easter/portal.mp4`（优先）或 `portal.png`（会转）存在就代替代码画的漩涡（运行时 HEAD 检查，视频第一次开门才加载）；没有不报错。不用任何剧中角色、logo、原声。
 - 参数：`public/content/easter.json` 的 `porthole`（enabled / openSeconds / stayOpenSeconds / closeSeconds / spinSpeed / colors / glow / light / image / video / sound / volume）。
 - 黑化剧情进行中（`isStoryActive()`）点了没反应，剧情开始时开着的门马上收回。

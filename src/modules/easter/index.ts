@@ -6,6 +6,7 @@ import type { PlacedObject } from '../../scene/shipRoom';
 import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule } from '../types';
 import { makeGlowMaterial, makePortalMaterial, type PortalColors } from './portal';
+import type { Effect } from '../../state/sound';
 import { playClose, playOpen } from './sfx';
 
 /**
@@ -83,6 +84,8 @@ class Portal {
   private video: HTMLVideoElement | null = null;
   private videoFile = '';
   private soundFile: string | null = null;
+  /** 正在放的开门声音（关门时停掉） */
+  private sound: Effect | null = null;
   private readonly clock = new THREE.Clock();
 
   constructor(
@@ -186,23 +189,42 @@ class Portal {
   private openUp(): void {
     this.state = 'opening';
     this.startVideo();
-    playOpen(this.soundFile, this.cfg.volume);
     this.tween?.kill();
     this.tween = gsap.to(this.open, {
       value: 1,
       duration: this.cfg.openSeconds,
       ease: 'back.out(1.6)',
-      onComplete: () => (this.state = 'open'),
+      onComplete: () => {
+        if (this.state === 'opening') this.state = 'open';
+      },
     });
     window.clearTimeout(this.timer);
+    // 保底：声音放不出来（没文件、加载失败、浏览器不让放）就按 openSeconds + stayOpenSeconds 收回
     this.timer = window.setTimeout(() => this.close(), (this.cfg.openSeconds + this.cfg.stayOpenSeconds) * 1000);
+    const fx = playOpen(this.soundFile, this.cfg.volume);
+    this.sound = fx;
+    if (!this.soundFile) return; // 代码合成的「嗡——」很短，还是按时间收回
+    const startedAt = performance.now();
+    void fx.done.then(() => {
+      if (this.sound !== fx) return; // 已经被点着关掉 / 又重新开了
+      this.sound = null;
+      // 不到 1 秒就「结束」= 其实没放出来，交给上面的保底计时
+      if (performance.now() - startedAt < 1000) return;
+      // 音频放完：传送门跟着收回（音频自己有收尾，不再叠「呼」）
+      this.close(false);
+    });
   }
 
-  close(): void {
+  /** 收回传送门；whoosh = 要不要放收回的「呼」 */
+  close(whoosh = true): void {
     if (this.state === 'closed' || this.state === 'closing') return;
     this.state = 'closing';
     window.clearTimeout(this.timer);
-    playClose(this.cfg.volume);
+    // 提前点着关掉：开门的声音一起停
+    const fx = this.sound;
+    this.sound = null;
+    fx?.stop();
+    if (whoosh) playClose(this.cfg.volume);
     this.tween?.kill();
     this.tween = gsap.to(this.open, {
       value: 0,

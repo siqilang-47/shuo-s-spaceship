@@ -68,6 +68,19 @@ export interface GiveUpConfig {
   needConfirm: boolean;
   /** 沙漏图（public/ 下的路径）；文件不在就用代码画的像素沙漏 */
   hourglass: string;
+  /**
+   * 一步一步拦着玩家放弃：第 n 次点「放弃」后按钮变成 steps[n-1].label，有 sound 就放（放的时候点不动），
+   * move = 按钮往旁边跳开。点完所有 steps 再点一次才真的放弃。空数组 = 用 needConfirm / confirmLabel 的老规则。
+   */
+  steps: GiveUpStep[];
+  /** 多少秒没再点就从头来（steps 用） */
+  resetSeconds: number;
+}
+
+export interface GiveUpStep {
+  label: string;
+  sound: string;
+  move: boolean;
 }
 
 export interface GameContent {
@@ -170,5 +183,10 @@ function readGiveUp(v: unknown): GiveUpConfig {
     confirmLabel: text(g.confirmLabel, '确定放弃？'),
     needConfirm: bool(g.needConfirm, true),
     hourglass: typeof g.hourglass === 'string' ? g.hourglass.trim() : 'assets/game/hourglass.png',
+    steps: (Array.isArray(g.steps) ? g.steps : []).map((x) => {
+      const st = obj(x);
+      return { label: text(st.label, '确定放弃？'), sound: path(st.sound), move: st.move === true };
+    }),
+    resetSeconds: typeof g.resetSeconds === 'number' && g.resetSeconds > 0 ? g.resetSeconds : 6,
   };
 }

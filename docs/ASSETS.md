@@ -67,6 +67,8 @@
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | game.player | `public/assets/game/player.png` | — | 正式 |
+| game.giveUp.steps[].sound | `public/assets/game/giveup-1.mp3` | — | 正式 |
+| game.giveUp.steps[].sound | `public/assets/game/giveup-2.mp3` | — | 正式 |
 
 ### 结局信件（`public/content/letter.json`）
 
@@ -331,7 +333,7 @@
 | --- | --- | --- | --- |
 | 舷窗彩蛋：传送门漩涡图（放了就用它代替代码画的漩涡，会慢慢转） | `public/assets/easter/portal.png` | png，正方形 1024×1024，圆形画面放正中，四周黑色或透明 | 占位（文件还没放） |
 | 舷窗彩蛋：传送门漩涡视频（放了就优先用它，静音循环） | `public/assets/easter/portal.mp4` | mp4（H.264），正方形 720×720，几秒钟能首尾相接 | 占位（文件还没放） |
-| 舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」） | `public/assets/easter/portal.mp3` | mp3，128kbps，2 秒左右 | 占位（文件还没放） |
+| 舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」） | `public/assets/easter/portal.mp3` | mp3，128kbps，2 秒左右 | 正式 |
 
 ### 左墙信箱（点了晃一下、有时掉出一封信）（`public/content/mailbox.json`）
 

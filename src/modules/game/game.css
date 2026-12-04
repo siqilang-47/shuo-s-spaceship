@@ -389,6 +389,35 @@
   color: #12204a;
 }
 
+/* 第 5 次点：往旁边跳开（右上角的往左，弹窗里的往右），像在躲着不让点 */
+.gm-giveup.is-moved {
+  --hop: -130%;
+  translate: var(--hop) 0;
+  animation: gm-giveup-hop 0.45s steps(5) both;
+}
+.gm-btn-giveup.is-moved {
+  --hop: 60%;
+  translate: var(--hop) 0;
+  animation: gm-giveup-hop 0.45s steps(5) both;
+}
+@keyframes gm-giveup-hop {
+  0% { translate: 0 0; }
+  50% { translate: calc(var(--hop) * 0.5) -1.4cqw; }
+  100% { translate: var(--hop) 0; }
+}
+/* 正在放「劝你别放弃」的声音：按钮点不动，有点灰 */
+.gm-giveup.is-busy,
+.gm-btn-giveup.is-busy {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-giveup.is-moved,
+  .gm-btn-giveup.is-moved {
+    animation: none;
+  }
+}
+
 .gm-giveup.is-focus::before,
 .gm-btn-giveup.is-armed::before {
   content: none;

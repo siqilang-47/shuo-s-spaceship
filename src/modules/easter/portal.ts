@@ -83,7 +83,10 @@ export function makePortalMaterial(colors: PortalColors): THREE.ShaderMaterial {
         float t = uTime * uSpin;
         // 螺旋：角度 + 半径的对数（越靠中心卷得越紧），随时间转
         float tw = a * 2.0 + log(r + 0.04) * 4.5 + t * 3.2;
-        float n = noise(vec2(tw * 1.3, r * 6.0 - t * 1.5)) * 1.6 + noise(c * 9.0 + t * 0.7) * 0.6;
+        // 花纹的噪声要绕一圈首尾接上：atan 在左边水平方向会从 π 跳到 −π，直接拿 tw 当坐标会在那里断开成一根横线。
+        // 所以把 tw 放到一个圆上取样（a 转一圈 tw 变 4π，tw * 0.5 正好转一整圈，接得上）
+        vec2 ring = vec2(cos(tw * 0.5), sin(tw * 0.5)) * 2.6;
+        float n = noise(ring + vec2(r * 6.0 - t * 1.5, r * 2.0)) * 1.6 + noise(c * 9.0 + t * 0.7) * 0.6;
         float band = 0.5 + 0.5 * sin(tw * 3.0 + n * 2.5);
         float fine = 0.5 + 0.5 * sin(tw * 9.0 + n * 4.0 - t * 2.0);
         vec3 col = mix(uDeep, uSwirl, smoothstep(0.15, 0.95, band));

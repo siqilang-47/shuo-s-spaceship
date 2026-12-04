@@ -1,3 +1,5 @@
+import { assetUrl } from '../../content/loadContent';
+import { playEffect, type Effect } from '../../state/sound';
 import { TAG, readGameContent, type GameContent, type Level } from './content';
 import { GameInput, type GameKey } from './input';
 import { miniGameFor, type MiniGame } from './minigames';
@@ -365,31 +367,66 @@ export class ShuoGame {
 
   /**
    * 做一个「放弃」按钮（game.json 的 giveUp 关掉时返回 null）。
-   * needConfirm 时：第一次点变成「确定放弃？」，3 秒内再点一次才生效，否则变回原样。
+   * 有 steps 时一步一步拦着：第 n 次点后按钮换成 steps[n-1] 的字，有 sound 就放（放的时候按钮点不动），
+   * move 的那一步按钮往旁边跳开；点完所有 steps 再点一次才生效。resetSeconds 秒没再点就从头来。
+   * 没有 steps 时按老规则：needConfirm = 第一次点变成「确定放弃？」，3 秒内再点一次才生效。
    */
   private giveUpButton(className: string, onConfirm: () => void): { el: HTMLButtonElement; dispose(): void } | null {
     const cfg = this.content.giveUp;
     if (!cfg.enabled) return null;
+    const steps = cfg.steps.length ? cfg.steps : cfg.needConfirm ? [{ label: cfg.confirmLabel, sound: '', move: false }] : [];
+    const waitMs = cfg.steps.length ? cfg.resetSeconds * 1000 : 3000;
     const b = btn(`gm-btn ${className}`, cfg.label);
-    let armed = false;
+    let clicks = 0;
     let timer = 0;
+    let busy = false; // 正在放这一步的声音：点不动
+    let sound: Effect | null = null;
     const reset = () => {
-      armed = false;
+      clicks = 0;
+      busy = false;
       window.clearTimeout(timer);
+      sound?.stop();
+      sound = null;
       b.textContent = cfg.label;
-      b.classList.remove('is-armed');
+      b.classList.remove('is-armed', 'is-moved', 'is-busy');
+    };
+    const waitThenReset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reset, waitMs);
     };
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (cfg.needConfirm && !armed) {
-        armed = true;
-        b.textContent = cfg.confirmLabel;
-        b.classList.add('is-armed');
-        timer = window.setTimeout(reset, 3000);
+      if (busy) return;
+      if (clicks >= steps.length) {
+        reset();
+        onConfirm();
         return;
       }
-      reset();
-      onConfirm();
+      const step = steps[clicks];
+      clicks++;
+      b.textContent = step.label;
+      b.classList.add('is-armed');
+      if (step.move) {
+        b.classList.add('is-moved');
+        // 重新触发「跳开」的小动画
+        b.style.animation = 'none';
+        void b.offsetWidth;
+        b.style.animation = '';
+      }
+      window.clearTimeout(timer);
+      if (step.sound) {
+        busy = true;
+        b.classList.add('is-busy');
+        const fx = playEffect(assetUrl(step.sound), { volume: 0.9 });
+        sound = fx;
+        void fx.done.then(() => {
+          if (sound !== fx) return; // 已经重来过了
+          sound = null;
+          busy = false;
+          b.classList.remove('is-busy');
+          waitThenReset();
+        });
+      } else waitThenReset();
     });
     // 手机上手指按下时别让游戏把它当成点画面
     b.addEventListener('pointerdown', (e) => e.stopPropagation());

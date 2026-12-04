@@ -61,6 +61,9 @@ export const CONTENT_FILES = {
             confirmLabel: 'text',
             needConfirm: 'boolean', // true = 要点两次（3 秒内）才生效
             'hourglass?': 'text', // 沙漏图片路径；文件不在就用代码画的（所以不检查文件在不在）
+            // 一步一步拦着玩家放弃：第 n 次点后按钮变成第 n 行的 label；sound 放一段声音（放的时候点不动）；move 按钮跳开
+            'steps?': { list: { fields: { label: 'text', 'sound?': 'optionalAsset', 'move?': 'boolean' } } },
+            'resetSeconds?': 'number', // 多少秒没再点就从头来
           },
         },
         // 界面上的固定文字（按钮、提示）；{reward} 会换成奖励的名字
