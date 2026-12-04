@@ -27,7 +27,7 @@ import { alarm, black, caption, danmaku, tip } from './ui';
  *     解法 2（没通关）字幕「怎么办」，镜头转到右墙 →「……电话？」→「接电话……？」→「接电话！」→ 变粗
  *                     → 全屏红字「接电话！！！」，红色电话震动响铃，只有它能点 → 点了放音频
  *                     → 音频放完画面黑 1.5 秒，淡回来一切恢复
- *   做完以后 story.done，之后放歌不再触发；红色电话可以点了重听（story.json 的 allowReplay）。
+ *   做完以后 story.done，之后放歌不再触发；红色电话平时都点不了（只有解法 2 响铃时能点），story.json 的 allowReplay 改 true 才能结束后点了重听。
  *
  * 一次性 + 刷新：进度存在全站存档 src/state/save.ts 的 story（刷新后接着算），「重新开始」按钮或，?reset=1 清掉；
  * 剧情进行中刷新，回到警告阶段重新走一遍同一个解法。

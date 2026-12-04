@@ -48,15 +48,25 @@ docs/style/          概念图（参考用）
 - **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
 
 ## 存档（`src/state/save.ts`）+「重新开始」按钮
-- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`desk.doodle`（台历涂鸦）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
+- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`desk.doodle`（台历涂鸦）、`achievements`（成就）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
 - 用法：`getSave().xxx` 读 / 改，改完马上 `commitSave()`；页面关闭、切到后台时 save.ts 自己再存一次。`main.ts` 第一个 import 它（先读存档再初始化模块）。
 - **以后加功能要存档：一律加到 `save.ts`**——在 `SaveData` 加字段、`defaults()` 写默认值、`normalize()` 加一行读取（类型不对就用默认值），再在 `src/ui/saveViewer.ts` 的 `lines()` 加一行中文显示。**不要自己 `localStorage.setItem`**，这样「重新开始」按钮会自动一起清掉。
 - 版本号 `SAVE_VERSION`：加字段不用改；旧存档缺的字段自动补默认值，认不出的字段原样保留。**绝不因为版本变了就清空存档**；字段意思变了才 +1 并在 `migrate()` 里转换。旧版本分散的键（`shuo.game.progress`、`shuo.story`…）第一次打开会自动搬进来。存档 JSON 坏了：备份到 `shuo.save.broken`，从头开始。
 - localStorage 用不了（无痕、App 内置浏览器）：照常能玩，只是不存，`commitSave()` 返回 false，不报错。
-- **「重新开始」按钮**（`src/ui/resetButton.ts` + `.css`）：右上角小喇叭左边的弯箭头，悬停显示「重新开始」；手机 44×44。点了弹网站风格确认框（写过祝福多一行小字）→「重新开始」= `resetSave()`（清空所有进度，**只保留静音开关**）→ 淡出到黑 → 刷新回开场。黑化剧情进行中（`isStoryActive()`）变灰不可点。文字 / 开关在 `public/content/save.json` 的 `resetButton`。
+- **「重新开始」按钮**（`src/ui/resetButton.ts` + `.css`）：右上角小喇叭左边的弯箭头，悬停显示「重新开始」；手机 44×44。点了弹网站风格确认框（写过祝福多一行小字）→「重新开始」= `resetSave()`（清空所有进度，**只保留静音开关和成就**）→ 淡出到黑 → 刷新回开场。黑化剧情进行中（`isStoryActive()`）变灰不可点。文字 / 开关在 `public/content/save.json` 的 `resetButton`。
 - **老玩家「继续旅程 →」**：存档里 `visited` 为真时开场右下角出现，点了跳过推进圆窗动画（`introView.ts` 的 `showContinue / playSkip`）；第一次来、刚重新开始的人不显示。文字 / 开关在 `save.json` 的 `continueJourney`。
 - `?reset=1`（调试用）：清空全部存档（包括静音），然后用 `history.replaceState` 马上把它从地址栏去掉（不刷新），避免链接被收藏 / 转发后每次都清。`?debug=1` 不影响存档。
 - 调试：`?debug=1` 右下角面板「存档」组的「查看存档」用中文列出当前存了什么。
+
+## 成就系统（12/4，`src/modules/achievements`）
+- 右上角「重新开始」左边一个四角星按钮（悬停显示「成就」；手机 44×44；烟花界面里藏起来，那里右上角是「返回」）。有新解锁没看过时按钮右上角一个暖白小亮点。点开 = 成就面板：十张卡片，**只写成就名字，不写怎么解锁**（12/4 用户定，解锁提示也只有名字）（解锁的亮、显示解锁日期；没解锁的暗、写「未解锁」）+「已解锁 x / 10」进度条；全解锁后多一个「再看一遍那封信」。Esc / × / 点外面关。
+- 解锁时屏幕上方滑下一张小卡片（3.2 秒，点它打开面板）+ 两声小玻璃铃（`sfx.ts`，走 `sound.ts` 的 `playSynth`）；一次解锁好几个（比如老存档第一次打开）合成一张。
+- 十个成就（`index.ts` 顶部注释写了每个的条件；**id 别改**，name 在 `achievements.json` 随便改）：永不言弃（5 关都通关、没有一关是靠放弃过的——放弃过的关再真赢一次就算）/ 知难而退（5 关全靠放弃）/ 电话那头（剧情解法 2 走完）/ 我想活很多次（剧情解法 1 走完）/ 线下达人（照片墙点亮 ≥ `photowallRatio` 三分之一，照片墙 `refresh()` 里 `reportPhotowall` 报数）/ 调酒大师（drinks.json 里全部非 hidden 的 10 款）/ 被奶娃选中的人（hidden 款）/ 粉丝来信（结局信输入框写了字）/ 来自猫星的人（保险柜里点开证书，`cat` 的 `showCertificate` 调 `markCertificateSeen`）/ 星际漫游（烟花手势 5 种都试过：握拳→张开放烟花、食指仙女棒、比耶圣诞树、手指一滑流星、两手一高一低倾斜；烟花模块调 `noteGesture`）。
+- 大部分条件从存档算：`save.ts` 的 `onCommit` 每次 `commitSave()` 后通知成就模块检查一遍。别的模块要加新成就：在 `achievements.json` 的 `list` 加一行，在 `index.ts` 的 `check()` 加条件（或在那个模块里调 `unlock(id)`）。
+- 存档 `achievements`（`unlocked` id → 解锁时间、`gestures` 试过的手势、`finaleSeen`）。**「重新开始」不清成就**（两条剧情线互斥，要走两趟才能都拿到）；`?reset=1` 才清。
+- **十个全解锁 → 结尾的信**（`finale.ts`）：等 `finale.delaySeconds`（3）秒（黑化剧情进行中就等它结束）自动弹一次。铺满屏幕，整封信从屏幕下面慢慢升上来（`seconds` 22 秒升完），每行升进来时渐渐显出；点一下屏幕跳到最后；信太长时停在最后一行露出来，之后可以往上滚。升完出现「回到飞船」「重新开始新的旅程」；后者弹和右上角同一个确认框（`resetButton.ts` 的 `openResetDialog`，文字换成 `confirmTitle / confirmMessage`），确认 = 清空进度刷新回开场（成就保留）。
+- 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**二维码图**：放好图片后把路径填进 `finale.qrcode`（比如 `assets/achievements/qrcode.png`），空着就不显示那一行。致谢里的 `@` 后面名字还空着，等用户给。
+- 调试：`?debug=1` 面板「成就」组：解锁全部 / 解锁下一个 / 清空成就 / 播放结尾的信；「查看存档」里有成就一栏。
 
 ## 像素小游戏的「放弃」功能（所有关卡都要有，包括以后做的第 4、5 关）
 - 小游戏进行中右上角有像素风「放弃」按钮（手机上至少 44×44 像素，不和右下角操作键重叠）；失败弹窗里「再来一次 / 退出」旁边也有。
@@ -80,7 +90,7 @@ docs/style/          概念图（参考用）
 - 气泡文字在 `story.json` 的 `tips.list`（12/4 删掉了「声线 偏红」）。
 - 第 12 首（`thresholds.warn`）：红到满 → 音乐失真中断（`sound.ts` 的 `breakMusic`）→ 震屏 + 警报音（**不要旋转红光**）+ 屏幕约 4 秒裂满夹雪花 → 读 `isGameCleared()`（放弃拿到的也算）：
   - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。过场站位（12/4）：小游戏五个角色的像素图都**面朝左**，所以小蛙在画面左边，角色从右边缘依次走进来、在右半边错落站两排（`SPOTS`，前排往下站 `FRONT_DROP`），道具效果都从右往左飞；以后换成朝右的图就把 `FACES_RIGHT` 对应项改 true（自动水平翻转）。
-  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → **满屏「接电话」弹幕**（`ui.ts` 的 `danmaku`，字在 `subtitles.danmaku`：一行一行从左往右飘、循环不停，不挡鼠标，12/4 起**不会自己退出**）→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 点了弹幕和字幕一下子全部消失 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）：字幕按 `phoneCaptions`（音频里第几秒出哪句：0–3.6 秒是两声嘟、4.5 秒接起，5.3「我叫徐均朔」/ 7.1「今年六月份刚刚毕业于上海音乐学院音乐戏剧系」/ 11.0「声部是男高音」，之前显示「通话中……」），红色跟着音频慢慢退（放完时还剩 `phoneEnd.redAtEnd`（0.45），剩下的趁黑屏退掉；数越大退得越慢），最后 `phoneEnd.fadeOutSeconds`（1.2）秒淡出（`sound.ts` 的 `fadeMusic`）→ 听筒放回 → 黑屏 `phoneEnd.blackSeconds`（3）秒（比解法 1 的结尾停得久）后一切恢复。`allowReplay` = 结束后电话还能点了重听（同样先拿起听筒）；否则电话藏起来。
+  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → **满屏「接电话」弹幕**（`ui.ts` 的 `danmaku`，字在 `subtitles.danmaku`：一行一行从左往右飘、循环不停，不挡鼠标，12/4 起**不会自己退出**）→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 点了弹幕和字幕一下子全部消失 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）：字幕按 `phoneCaptions`（音频里第几秒出哪句：0–3.6 秒是两声嘟、4.5 秒接起，5.3「我叫徐均朔」/ 7.1「今年六月份刚刚毕业于上海音乐学院音乐戏剧系」/ 11.0「声部是男高音」，之前显示「通话中……」），红色跟着音频慢慢退（放完时还剩 `phoneEnd.redAtEnd`（0.45），剩下的趁黑屏退掉；数越大退得越慢），最后 `phoneEnd.fadeOutSeconds`（1.2）秒淡出（`sound.ts` 的 `fadeMusic`）→ 听筒放回 → 黑屏 `phoneEnd.blackSeconds`（3）秒（比解法 1 的结尾停得久）后一切恢复。**红色电话平时（剧情前、解法 1、剧情结束后）都点不了、不发光、不出声**，只有解法 2 响铃时能点（12/4 用户定，`allowReplay: false`）；`allowReplay` 改 true = 结束后还能点了重听（同样先拿起听筒）。
 - 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
 - 一次性：存在全站存档的 `story`（`count / phase / solution`；红色等级、裂纹由 count 算出来，不单独存），刷新不清；剧情进行到一半刷新会从警报重新开始。「重新开始」按钮或 `?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。

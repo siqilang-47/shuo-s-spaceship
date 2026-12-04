@@ -1,0 +1,52 @@
+{
+  "enabled": true,
+  "ui": {
+    "button": "成就",
+    "title": "成就",
+    "progress": "已解锁 {n} / {total}",
+    "toastTitle": "成就解锁",
+    "locked": "未解锁",
+    "openLetter": "再看一遍那封信",
+    "close": "关闭"
+  },
+  "list": [
+    { "id": "never-give-up", "name": "永不言弃" },
+    { "id": "give-up-all", "name": "知难而退" },
+    { "id": "phone-call", "name": "电话那头" },
+    { "id": "live-again", "name": "我想活很多次" },
+    { "id": "offline-fan", "name": "线下达人" },
+    { "id": "bartender", "name": "调酒大师" },
+    { "id": "milk-baby", "name": "被奶娃选中的人" },
+    { "id": "fan-letter", "name": "粉丝来信" },
+    { "id": "cat-star", "name": "来自猫星的人" },
+    { "id": "star-roam", "name": "星际漫游" }
+  ],
+  "photowallRatio": 0.3333,
+  "finale": {
+    "enabled": true,
+    "lines": [
+      { "text": "To 每一个玩到这里的人", "style": "to" },
+      { "text": "感谢你无论出于什么原因点进这个网站并且看到这里，这是一个极其粗糙但也极尽用心的作品，希望我们的爱能隔着屏幕传递给你。" },
+      { "text": "祝音乐剧演员徐均朔 30 岁生日快乐，也祝屏幕前的你天天开心。" },
+      { "text": "如果你愿意，欢迎扫描这个二维码给作者一些反馈，单纯的评论或者建议都非常欢迎。" },
+      { "text": "", "style": "qrcode" },
+      { "text": "From 47", "style": "from" },
+      { "text": "灵感来源感谢 @", "style": "thanks" },
+      { "text": "网站测试感谢 @", "style": "thanks" },
+      { "text": "联合公益感谢 @", "style": "thanks" },
+      { "text": "部分照片授权感谢 @", "style": "thanks" },
+      { "text": "视频授权感谢 @", "style": "thanks" },
+      { "text": "部分来信内容感谢 @", "style": "thanks" }
+    ],
+    "qrcode": "",
+    "seconds": 22,
+    "delaySeconds": 3,
+    "skipHint": "点一下屏幕跳到最后",
+    "back": "回到飞船",
+    "restart": "重新开始新的旅程",
+    "confirmTitle": "重新开始新的旅程？",
+    "confirmMessage": "重启后所有进度归零，确认吗？已经解锁的成就会保留。",
+    "confirmCancel": "再想想",
+    "confirmOk": "确认重启"
+  }
+}

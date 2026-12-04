@@ -345,3 +345,9 @@
 ### 存档（右上角「重新开始」按钮、开场「继续旅程」）（`public/content/save.json`）
 
 （没有素材文件）
+
+### 成就（右上角四角星按钮、解锁提示、十个全解锁后的信）（`public/content/achievements.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| achievements.finale.qrcode | （空） | — | 占位（还没填） |

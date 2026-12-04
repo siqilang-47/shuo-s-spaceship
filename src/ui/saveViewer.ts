@@ -48,6 +48,9 @@ function lines(): Array<[group: string, rows: Row[]]> {
   };
   const litList = Object.keys(s.photowall.lit);
 
+  const achList = (content('achievements').list as Array<{ id?: string; name?: string }>) ?? [];
+  const gestureName: Record<string, string> = { fire: '握拳放烟花', sparkler: '仙女棒', tree: '比耶圣诞树', meteor: '滑动流星', tilt: '双手倾斜' };
+
   const doodle = s.desk.doodle as { strokes?: unknown[]; stickers?: unknown[] } | null;
 
   return [
@@ -99,6 +102,19 @@ function lines(): Array<[group: string, rows: Row[]]> {
       [['涂鸦', doodle ? `${doodle.strokes?.length ?? 0} 笔、${doodle.stickers?.length ?? 0} 个贴纸` : '（没画）']],
     ],
     ['声音', [['静音', yes(s.sound.muted)]]],
+    [
+      '成就（「重新开始」不清）',
+      [
+        [
+          '已解锁',
+          `${Object.keys(s.achievements.unlocked).length} / ${achList.length || 10}：${join(
+            Object.keys(s.achievements.unlocked).map((id) => achList.find((a) => a.id === id)?.name ?? id),
+          )}`,
+        ],
+        ['烟花里试过的手势', join(s.achievements.gestures.map((g) => gestureName[g] ?? g))],
+        ['结尾的信自动弹过', yes(s.achievements.finaleSeen)],
+      ],
+    ],
   ];
 }
 

@@ -1,0 +1,476 @@
+/* 成就：右上角按钮（「重新开始」左边）、面板、解锁提示、结尾的信。颜色按 docs/STYLE.md：深海军蓝 + 冷白 + 暖白点缀 */
+
+/* ------------------------------------------------------------ 按钮 */
+.ach-toggle {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: calc(max(16px, env(safe-area-inset-right)) + 100px);
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: 50%;
+  background: var(--ui-bg);
+  box-shadow: var(--ui-shadow);
+  color: var(--ink-dim);
+  cursor: pointer;
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.4s ease, background 0.2s, border-color 0.2s, color 0.2s;
+}
+.ach-toggle.on {
+  opacity: 0.85;
+}
+.ach-toggle:hover,
+.ach-toggle:focus-visible {
+  opacity: 1;
+  color: var(--warm);
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line-hover);
+}
+.ach-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ach-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+/* 烟花界面右上角是「返回」：成就按钮先藏起来 */
+body.fw-open .ach-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+/* 有新解锁、还没打开面板看过：右上角一个暖白小亮点 */
+.ach-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warm);
+  box-shadow: 0 0 8px rgba(255, 230, 184, 0.9);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ach-toggle.has-new .ach-dot {
+  opacity: 1;
+}
+.ach-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(18, 32, 74, 0.9);
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.ach-toggle:hover .ach-tip,
+.ach-toggle:focus-visible .ach-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (pointer: coarse) {
+  .ach-toggle {
+    width: 44px;
+    height: 44px;
+    top: calc(max(16px, env(safe-area-inset-top)) - 2px);
+    right: calc(max(16px, env(safe-area-inset-right)) + 100px);
+  }
+  .ach-tip {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ 解锁提示 */
+.ach-toasts {
+  position: fixed;
+  top: calc(max(16px, env(safe-area-inset-top)) + 54px);
+  left: 50%;
+  z-index: 150;
+  transform: translateX(-50%);
+  width: min(340px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.ach-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 230, 184, 0.45);
+  border-radius: 16px;
+  background: rgba(18, 32, 74, 0.94);
+  box-shadow: 0 12px 34px rgba(5, 6, 11, 0.45), 0 0 24px rgba(255, 230, 184, 0.12);
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(-14px) scale(0.97);
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.ach-toast.on {
+  opacity: 1;
+  transform: none;
+}
+.ach-toast-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 230, 184, 0.14);
+  color: var(--warm);
+}
+.ach-toast-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  animation: ach-twinkle 1.6s ease-in-out infinite;
+}
+.ach-toast-body p {
+  margin: 0;
+}
+.ach-toast-label {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--warm);
+}
+.ach-toast-name {
+  margin-top: 2px !important;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+@keyframes ach-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 0 rgba(255, 230, 184, 0));
+  }
+  50% {
+    transform: scale(1.15) rotate(12deg);
+    filter: drop-shadow(0 0 6px rgba(255, 230, 184, 0.9));
+  }
+}
+
+/* ------------------------------------------------------------ 面板 */
+.ach-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 6, 11, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.ach-dialog.on {
+  opacity: 1;
+}
+.ach-card {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 22px 22px 20px;
+  border: 1px solid var(--ui-line);
+  border-radius: 20px;
+  background: rgba(18, 32, 74, 0.95);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transform: translateY(8px) scale(0.98);
+  transition: transform 0.22s ease;
+}
+.ach-dialog.on .ach-card {
+  transform: none;
+}
+.ach-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-right: 44px;
+}
+.ach-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.ach-progress {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.ach-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.ach-close:hover,
+.ach-close:focus-visible {
+  color: var(--ink);
+  background: rgba(244, 245, 247, 0.08);
+}
+.ach-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ach-bar {
+  height: 4px;
+  margin: 12px 0 16px;
+  border-radius: 2px;
+  background: rgba(184, 190, 200, 0.18);
+  overflow: hidden;
+}
+.ach-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--silver), var(--warm));
+  transition: width 0.5s ease;
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid rgba(184, 190, 200, 0.18);
+  border-radius: 14px;
+  background: rgba(5, 6, 11, 0.25);
+  opacity: 0.55;
+}
+.ach-item.is-got {
+  opacity: 1;
+  border-color: rgba(255, 230, 184, 0.4);
+  background: rgba(255, 230, 184, 0.06);
+}
+.ach-item-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(184, 190, 200, 0.12);
+  color: rgba(184, 190, 200, 0.6);
+}
+.ach-item.is-got .ach-item-icon {
+  background: rgba(255, 230, 184, 0.15);
+  color: var(--warm);
+}
+.ach-item-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+.ach-item-body p {
+  margin: 0;
+}
+.ach-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.ach-item-meta {
+  margin-top: 3px !important;
+  font-size: 11px;
+  color: rgba(184, 190, 200, 0.7);
+}
+.ach-item.is-got .ach-item-meta {
+  color: rgba(255, 230, 184, 0.75);
+}
+.ach-letter {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 16px;
+  border: 1px solid rgba(255, 230, 184, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 230, 184, 0.12);
+  color: var(--warm);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.ach-letter:hover,
+.ach-letter:focus-visible {
+  background: rgba(255, 230, 184, 0.22);
+}
+@media (max-width: 560px) {
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------ 结尾的信 */
+.ach-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 190; /* 在面板、提示上面，在「重新开始」确认框（200）下面 */
+  background: radial-gradient(ellipse at 50% 110%, #12204a, #05060b 70%);
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.ach-finale.on {
+  opacity: 1;
+}
+.ach-finale-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ach-finale.is-done .ach-finale-scroll {
+  overflow-y: auto;
+}
+.ach-finale-roll {
+  width: min(560px, calc(100vw - 48px));
+  margin: 0 auto;
+  padding: max(64px, 12vh) 0 max(48px, 8vh);
+  will-change: transform;
+}
+.ach-line {
+  margin: 0 0 1.3em;
+  font-size: 16px;
+  line-height: 2;
+  letter-spacing: 0.06em;
+  text-align: justify;
+  opacity: 0;
+}
+.ach-line-to {
+  margin-bottom: 1.6em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: left;
+}
+.ach-line-from {
+  margin-top: 2em;
+  margin-bottom: 2.4em;
+  font-size: 18px;
+  text-align: right;
+  color: var(--warm);
+}
+.ach-line-thanks {
+  margin: 0 0 0.5em;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+  color: var(--ink-dim);
+}
+.ach-line-qrcode {
+  display: flex;
+  justify-content: center;
+}
+.ach-line-qrcode img {
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--white);
+}
+.ach-finale-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 3em;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+}
+.ach-finale.is-done .ach-finale-actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.ach-finale-btn {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: var(--ui-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.ach-finale-btn:hover,
+.ach-finale-btn:focus-visible {
+  background: var(--ui-bg-hover);
+  border-color: var(--ui-line-hover);
+}
+.ach-finale-btn.is-primary {
+  border-color: rgba(255, 230, 184, 0.55);
+  color: var(--warm);
+}
+.ach-finale-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: rgba(244, 245, 247, 0.35);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.ach-finale.is-done .ach-finale-hint {
+  opacity: 0;
+}
+@media (max-width: 480px) {
+  .ach-finale-actions {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ach-toast,
+  .ach-toast-icon svg {
+    transition: opacity 0.3s;
+    animation: none;
+  }
+}

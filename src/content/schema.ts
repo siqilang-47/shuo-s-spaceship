@@ -548,6 +548,47 @@ export const CONTENT_FILES = {
       },
     },
   },
+  achievements: {
+    label: '成就（右上角四角星按钮、解锁提示、十个全解锁后的信）',
+    rule: {
+      fields: {
+        enabled: 'boolean', // false = 没有成就系统（不显示按钮、不弹提示）
+        // 界面文字；progress / gestureProgress 里的 {n} {total} 会换成数字
+        ui: {
+          fields: {
+            button: 'text',
+            title: 'text',
+            progress: 'text',
+            toastTitle: 'text',
+            locked: 'text',
+            openLetter: 'text',
+            close: 'text',
+          },
+        },
+        // 十个成就：id 是代码认的（别改，改了解锁条件就对不上），name 随便改，顺序 = 面板里的顺序。
+        // 面板和提示里只显示名字，不写怎么解锁（让玩家自己发现）
+        list: { list: { fields: { id: 'text', name: 'text' } }, min: 1 },
+        photowallRatio: 'number', // 「线下达人」：照片墙点亮多少比例算数（0.3333 = 三分之一）
+        finale: {
+          fields: {
+            enabled: 'boolean', // false = 全解锁也不弹信
+            // 信的每一段：style 可写 to（开头）/ from（落款）/ thanks（致谢小字）/ qrcode（这里放二维码图，text 留空）；不写 = 正文
+            lines: { list: { fields: { text: 'text', 'style?': 'text' } }, min: 1 },
+            qrcode: 'optionalAsset', // 二维码图片（png / webp），留空 = 不显示二维码那一行
+            seconds: 'number', // 整封信从下往上升完用几秒
+            delaySeconds: 'number', // 第十个成就解锁后等几秒再弹信（先让解锁提示看完）
+            skipHint: 'text',
+            back: 'text', // 「回到飞船」
+            restart: 'text', // 「重新开始新的旅程」
+            confirmTitle: 'text',
+            confirmMessage: 'text',
+            confirmCancel: 'text',
+            confirmOk: 'text',
+          },
+        },
+      },
+    },
+  },
 } satisfies Record<string, { label: string; rule: Rule }>;
 
 export type ContentName = keyof typeof CONTENT_FILES;

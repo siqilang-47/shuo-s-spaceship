@@ -29,6 +29,7 @@ import { FocusUi } from './ui/focusUi';
 import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
 import { mountResetButton } from './ui/resetButton';
+import { mountAchievements } from './modules/achievements';
 import { mountSaveViewer } from './ui/saveViewer';
 import { mountSoundToggle } from './ui/soundToggle';
 
@@ -156,6 +157,7 @@ function enterShip(): void {
   ui.showShipUi();
   mountSoundToggle(); // 右上角小喇叭：静音 / 恢复
   mountResetButton(); // 小喇叭左边：「重新开始」（清空存档回到开场）
+  mountAchievements(); // 再左边：成就（四角星按钮、解锁提示、十个全解锁后的信）
   markVisited(); // 存档记下「来过」，下次开场显示「继续旅程 →」
   startBackgroundMusic();
 }

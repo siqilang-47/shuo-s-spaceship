@@ -3,6 +3,7 @@ import { assetUrl } from '../../content/loadContent';
 import { ship } from '../../scene/interaction';
 import { attachMusic, duck, musicLevel } from '../../state/sound';
 import { addDebugButton, DEBUG } from '../../ui/debugPanel';
+import { noteGesture } from '../achievements';
 import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule, ModuleContext } from '../types';
 import { readConfig, type FireworksConfig } from './config';
@@ -603,6 +604,7 @@ class FireworksView {
         this.engine.sparkleAt(h.aim.x, h.aim.y, Math.round(10 + 14 * charge)); // 张开手的地方闪一圈亮星（蓄得越久越多）
         this.engine.launch(h.aim.x, h.aim.y, 0.6 + 0.8 * charge, { kind });
         h.charging = false;
+        noteGesture('fire'); // 成就「星际漫游」
       }
       this.drawReticle(h, now);
     }
@@ -614,6 +616,7 @@ class FireworksView {
       this.tip.x += (t.x - this.tip.x) * Math.min(1, dt * 20);
       this.tip.y += (t.y - this.tip.y) * Math.min(1, dt * 20);
       this.engine.setSparkler({ ...this.tip });
+      if (!this.wasPointing) noteGesture('sparkler');
       this.wasPointing = true;
     } else if (this.wasPointing) {
       this.engine.setSparkler(null);
@@ -627,6 +630,7 @@ class FireworksView {
       if (!this.victoryUsed && now - this.victoryStart > TREE_GESTURE_HOLD) {
         this.victoryUsed = true;
         this.toggleTree();
+        noteGesture('tree');
       }
     } else {
       this.victoryStart = 0;
@@ -655,6 +659,7 @@ class FireworksView {
     // 从屏幕边上进来，高度跟着手（限制在天空上半部分）
     const y = Math.min(0.55, Math.max(0.12, (first.y + f.tip.y) / 2)) * this.engine.height;
     this.engine.meteor(dir > 0 ? -40 : this.engine.width + 40, y, dir, speed * 0.8);
+    noteGesture('meteor');
   }
 
   /** 调试：放一颗流星（往右 / 往左轮流） */
@@ -714,6 +719,7 @@ class FireworksView {
     if (!this.steering && (now - this.bothOpenSince < STEER_HOLD || Math.abs(angle) < STEER_START)) return;
     if (!this.steering) {
       this.steering = true;
+      noteGesture('tilt');
       for (const h of this.hands.values()) {
         h.charging = false;
         h.trail.length = 0;

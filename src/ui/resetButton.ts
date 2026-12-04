@@ -24,7 +24,7 @@ const DEFAULT_TEXT: ResetText = {
   enabled: true,
   tooltip: '重新开始',
   title: '要从头开始旅程吗？',
-  message: '小游戏、收藏、调酒、照片墙、剧情等所有进度都会清空。',
+  message: '小游戏、收藏、调酒、照片墙、剧情等所有进度都会清空（已经解锁的成就会保留）。',
   wishNote: '你写的祝福也会清除，可以先去结局信里保存到相册',
   cancel: '再想想',
   confirm: '重新开始',
@@ -88,6 +88,23 @@ export function mountResetButton(): void {
 }
 
 // ------------------------------------------------------------ 确认框
+
+/**
+ * 别的地方也能弹同一个确认框（比如成就结尾信的「重新开始新的旅程」），只换文字；确认后的流程完全一样。
+ * 黑化剧情进行中不弹。
+ */
+export function openResetDialog(text: Partial<Pick<ResetText, 'title' | 'message' | 'cancel' | 'confirm'>> = {}): void {
+  if (isStoryActive()) return;
+  const base = readText();
+  const pick = (v: string | undefined, d: string) => (typeof v === 'string' && v.trim() ? v : d);
+  openDialog({
+    ...base,
+    title: pick(text.title, base.title),
+    message: pick(text.message, base.message),
+    cancel: pick(text.cancel, base.cancel),
+    confirm: pick(text.confirm, base.confirm),
+  });
+}
 
 let dialog: HTMLElement | null = null;
 let lastFocus: HTMLElement | null = null;

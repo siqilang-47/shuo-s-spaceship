@@ -82,5 +82,5 @@
     "alarm": "",
     "ring": ""
   },
-  "allowReplay": true
+  "allowReplay": false
 }

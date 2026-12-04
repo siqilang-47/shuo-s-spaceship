@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import * as THREE from 'three';
 import { isObjectAllowed, ship } from '../../scene/interaction';
 import { addDebugButton } from '../../ui/debugPanel';
+import { reportPhotowall } from '../achievements';
 import type { FocusModule, ShipContext } from '../types';
 import {
   TAG,
@@ -199,6 +200,7 @@ class WallUi {
   refresh(): void {
     const total = Math.min(wall?.count ?? 0, photos.length);
     this.counter.textContent = cfg.counter.text.replace('{lit}', String(wall?.litCount ?? 0)).replace('{total}', String(total));
+    reportPhotowall(wall?.litCount ?? 0, total); // 成就「线下达人」
   }
 
   private tick(): void {

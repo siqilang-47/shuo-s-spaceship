@@ -5,6 +5,7 @@ import { commitSave, getSave } from '../../state/save';
 import { findPart } from '../../scene/models';
 import type { PlacedObject } from '../../scene/shipRoom';
 import { addDebugButton } from '../../ui/debugPanel';
+import { markCertificateSeen } from '../achievements';
 import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule, ModuleContext } from '../types';
 import { CertificateViewer, Keypad } from './keypad';
@@ -185,6 +186,7 @@ class SafeSession {
     this.tip.hidden = true;
     door?.highlightCertificate(false);
     if (this.stage) this.stage.style.cursor = '';
+    markCertificateSeen(); // 成就「来自猫星的人」
     this.viewer = new CertificateViewer(certificateUrl(), typeof c.certificateTitle === 'string' ? c.certificateTitle : '捐赠证书', () => {
       this.viewer = null;
       if (!this.abort.signal.aborted) this.tip.hidden = false;

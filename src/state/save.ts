@@ -10,7 +10,7 @@
  * - 这个文件在 main.ts 里第一个 import：先读存档，各模块再初始化。
  * - 存档带版本号（version）。以后加新功能：在 SaveData 里加字段、在 DEFAULTS 里写默认值、
  *   在 normalize() 里补一行读取。旧存档缺的字段自动补默认值——**绝不因为版本变了就清空旧存档**。
- * - 「重新开始」按钮（src/ui/resetButton.ts）调 resetSave()：除了静音开关，全部清空。
+ * - 「重新开始」按钮（src/ui/resetButton.ts）调 resetSave()：除了静音开关和成就，全部清空。
  * - 网址带 ?reset=1（调试用）：清空存档（包括静音），然后马上把这个参数从地址栏去掉（不刷新）。
  * - 浏览器不让用存储（无痕模式、某些 App 内置浏览器）：照常能玩，只是不存档，绝不报错卡住。
  */
@@ -46,6 +46,12 @@ export interface SaveData {
   bar: { unlocked: string[] };
   /** 书桌台历涂鸦（笔画和贴纸，格式见 desk/doodle.ts；null = 没画） */
   desk: { doodle: unknown };
+  /**
+   * 成就（src/modules/achievements）：unlocked = 成就 id → 解锁时间（毫秒）；gestures = 烟花界面试过的手势；
+   * finaleSeen = 十个全解锁后的那封信自动弹过没有。
+   * **「重新开始」不清它**（两条剧情线要走两趟才能都拿到）；?reset=1 才清。
+   */
+  achievements: { unlocked: Record<string, number>; gestures: string[]; finaleSeen: boolean };
 }
 
 function defaults(): SaveData {
@@ -61,6 +67,7 @@ function defaults(): SaveData {
     photowall: { lit: {}, order: [], layout: '' },
     bar: { unlocked: [] },
     desk: { doodle: null },
+    achievements: { unlocked: {}, gestures: [], finaleSeen: false },
   };
 }
 
@@ -105,6 +112,9 @@ function normalize(raw: unknown): SaveData {
   const photo = obj(r.photowall);
   const lit: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(obj(photo.lit))) if (v === true) lit[k] = true;
+  const ach = obj(r.achievements);
+  const unlocked: Record<string, number> = {};
+  for (const [k, v] of Object.entries(obj(ach.unlocked))) if (typeof v === 'number') unlocked[k] = v;
   const count = typeof story.count === 'number' && story.count >= 0 ? Math.floor(story.count) : 0;
   return {
     ...r, // 保留认不出来的字段
@@ -123,6 +133,7 @@ function normalize(raw: unknown): SaveData {
     photowall: { lit, order: strList(photo.order), layout: typeof photo.layout === 'string' ? photo.layout : '' },
     bar: { unlocked: strList(obj(r.bar).unlocked) },
     desk: { doodle: obj(r.desk).doodle ?? d.desk.doodle },
+    achievements: { unlocked, gestures: strList(ach.gestures), finaleSeen: bool(ach.finaleSeen) },
   };
 }
 
@@ -236,13 +247,34 @@ export function getSave(): SaveData {
   return data;
 }
 
+const commitListeners = new Set<() => void>();
+/** 每次 commitSave() 之后通知（成就模块用它检查「是不是该解锁了」）。返回取消函数 */
+export function onCommit(fn: () => void): () => void {
+  commitListeners.add(fn);
+  return () => commitListeners.delete(fn);
+}
+let notifying = false;
+function notifyCommit(): void {
+  if (notifying) return; // 监听里再 commitSave 不会套娃
+  notifying = true;
+  try {
+    for (const fn of commitListeners) fn();
+  } catch (err) {
+    console.warn(`${TAG} 存档变化的监听出错了：`, err);
+  } finally {
+    notifying = false;
+  }
+}
+
 let warned = false;
 /** 点了「重新开始」以后锁住：页面马上刷新，这期间模块再改什么都不写进去 */
 let locked = false;
 
 /** 马上写进浏览器。返回 false = 没存进去（无痕模式 / 空间满了），这次打开照样有效 */
 export function commitSave(): boolean {
-  if (!storage || locked) return false;
+  if (locked) return false;
+  notifyCommit();
+  if (!storage) return false;
   try {
     data.savedAt = Date.now();
     storage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -266,11 +298,13 @@ export function markVisited(): void {
   commitSave();
 }
 
-/** 「重新开始」：所有进度清空，只留静音开关（那是这台设备的设置，不算进度） */
+/** 「重新开始」：所有进度清空，只留静音开关（那是这台设备的设置，不算进度）和已经拿到的成就 */
 export function resetSave(): void {
   const muted = data.sound.muted;
+  const achievements = data.achievements;
   data = defaults();
   data.sound.muted = muted;
+  data.achievements = achievements;
   if (storage) {
     try {
       removeOldKeys(storage);
