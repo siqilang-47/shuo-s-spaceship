@@ -1,12 +1,563 @@
-import { createPlaceholderModule } from '../placeholder';
-import type { FocusModule } from '../types';
+import './fireworks.css';
+import { assetUrl } from '../../content/loadContent';
+import { ship } from '../../scene/interaction';
+import { duck } from '../../state/sound';
+import { addDebugButton, DEBUG } from '../../ui/debugPanel';
+import { isStoryActive, onStoryActiveChange } from '../story';
+import type { FocusModule, ModuleContext } from '../types';
+import { readConfig, type FireworksConfig } from './config';
+import { FireworksEngine } from './engine';
+import { GestureError, GestureSession, type HandFrame } from './gesture';
+import { playBurst, playLaunch } from './sfx';
+import { preloadShapes } from './shapes';
 
 /**
- * fireworks 模块：驾驶舱窗（手势烟花）。
- * 现在是占位实现；做真模块时只需要换掉这个文件夹里的内容，
- * 保证默认导出一个有 open() / close() 的对象就行（接口见 ../types.ts）。
- * 占位卡片放在屏幕下方，不挡住窗外星空。
+ * 前墙驾驶舱的手势烟花（PRD 4.4）。点驾驶舱窗 → 镜头穿出窗外、满屏星空 → open()。
+ *
+ * 界面：右上角「返回」；左下角小面板选「手势 / 按键」；手势模式右下角摄像头小画面（镜像）。
+ *   按键：空格随机位置发射；点击在点的位置发射；移动鼠标 = 仙女棒。手机：点一下发射，手指滑动 = 仙女棒。
+ *   手势：握拳蓄力（手的位置 = 准星，越久准星越大）→ 张开发射（蓄力越久越大）；只伸食指 = 仙女棒。
+ *        选「手势」时先弹说明，同意了才请求摄像头；拒绝 / 没摄像头 / 加载失败 → 自动切回按键并提示。
+ *        离开烟花界面就关摄像头。
+ * 进来时背景音乐压低（sound.ts 的 duck），出去恢复。黑化剧情进行中（isStoryActive）什么都不响应。
+ * 粒子：engine.ts；形状图片采样：shapes.ts；声音：sfx.ts；手势识别：gesture.ts。参数都在 public/content/fireworks.json。
  */
-const module: FocusModule = createPlaceholderModule('bottom');
+const TAG = '[烟花]';
+const COCKPIT = 'cockpit-window';
+/** 握拳蓄满力要多久（秒） */
+const FULL_CHARGE = 2;
+/** 手离开画面多久就取消蓄力（毫秒） */
+const LOST_CANCEL = 700;
+
+type Mode = 'keys' | 'gesture';
+
+/** 手的骨架连线（MediaPipe 21 个关键点：0 手腕，1–4 拇指，5–8 食指，9–12 中指，13–16 无名指，17–20 小指） */
+const HAND_LINES: [number, number][] = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
+];
+
+/** 素材文件在不在（找不到时 vite / vercel 会返回网页本身，所以也看类型） */
+const existCache = new Map<string, Promise<boolean>>();
+function exists(path: string): Promise<boolean> {
+  if (!path) return Promise.resolve(false);
+  let p = existCache.get(path);
+  if (!p) {
+    p = fetch(assetUrl(path), { method: 'HEAD' })
+      .then((r) => r.ok && !(r.headers.get('content-type') ?? '').includes('text/html'))
+      .catch(() => false);
+    existCache.set(path, p);
+  }
+  return p;
+}
+
+class FireworksView {
+  private readonly cfg: FireworksConfig;
+  private readonly mobile = window.matchMedia('(pointer: coarse)').matches;
+  private readonly engine: FireworksEngine;
+  private readonly root: HTMLElement;
+  private readonly releaseDuck = duck();
+  private readonly cleanups: (() => void)[] = [];
+  private mode: Mode = 'keys';
+  private sounds = { launch: null as string | null, burst: null as string | null };
+
+  // 界面
+  private readonly reticle: HTMLElement;
+  private readonly camBox: HTMLElement;
+  private readonly video: HTMLVideoElement;
+  private readonly camCanvas: HTMLCanvasElement;
+  private readonly camLabel: HTMLElement;
+  private readonly hint: HTMLElement;
+  private readonly modeBtns: Record<Mode, HTMLButtonElement>;
+  private readonly toastEl: HTMLElement;
+  private readonly loadingEl: HTMLElement;
+  private readonly fpsEl: HTMLElement | null;
+  private modal: HTMLElement | null = null;
+
+  // 按键模式
+  private down: { id: number; x: number; y: number; t: number; type: string; drag: boolean } | null = null;
+  private sparkTimer = 0;
+
+  // 手势模式
+  private session: GestureSession | null = null;
+  private token = 0;
+  private hand: HandFrame | null = null;
+  private handSeenAt = 0;
+  private aim = { x: 0, y: 0 };
+  private tip = { x: 0, y: 0 };
+  private charging = false;
+  private chargeStart = 0;
+  private wasPointing = false;
+
+  private raf = 0;
+  private last = performance.now();
+  /** 最后一次有人操作的时间；停手 auto.idleSeconds 秒后开始自动放 */
+  private activeAt = performance.now();
+  private nextAuto = 0;
+  private toastTimer = 0;
+  private fpsTimer = 0;
+  private salvoMin: { until: number; min: number } | null = null;
+
+  constructor(ctx: ModuleContext) {
+    this.cfg = readConfig();
+    const ui = this.cfg.ui;
+    preloadShapes(this.cfg.shapes);
+    void exists(this.cfg.sounds.launch).then((ok) => (this.sounds.launch = ok ? this.cfg.sounds.launch : null));
+    void exists(this.cfg.sounds.burst).then((ok) => (this.sounds.burst = ok ? this.cfg.sounds.burst : null));
+
+    const root = (this.root = document.createElement('div'));
+    root.className = 'fw-root';
+    ctx.container.appendChild(root);
+    document.body.classList.add('fw-open');
+
+    this.engine = new FireworksEngine(root, this.cfg, this.mobile);
+    this.engine.onLaunch = (s) => playLaunch(this.sounds.launch, this.cfg.sounds.volume, s);
+    this.engine.onBurst = (b) => playBurst(this.sounds.burst, this.cfg.sounds.volume, b.power, b.shape);
+
+    const capture = el('div', 'fw-capture', root);
+    capture.addEventListener('pointerdown', this.onDown);
+    capture.addEventListener('pointermove', this.onMove);
+    capture.addEventListener('pointerup', this.onUp);
+    capture.addEventListener('pointercancel', this.onCancel);
+    capture.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') this.engine.setSparkler(null);
+    });
+
+    this.reticle = el('div', 'fw-reticle', root);
+    this.reticle.hidden = true;
+
+    const back = el('button', 'fw-back', root) as HTMLButtonElement;
+    back.type = 'button';
+    back.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span>`;
+    back.querySelector('span')!.textContent = ui.back;
+    back.addEventListener('click', () => ctx.close());
+
+    const panel = el('div', 'fw-panel', root);
+    el('div', 'fw-panel-title', panel).textContent = ui.modeTitle;
+    const seg = el('div', 'fw-seg', panel);
+    const mk = (m: Mode, text: string) => {
+      const b = el('button', 'fw-seg-btn', seg) as HTMLButtonElement;
+      b.type = 'button';
+      b.textContent = text;
+      b.addEventListener('click', () => {
+        b.blur(); // 不然按空格会再点一次这个按钮
+        this.chooseMode(m);
+      });
+      return b;
+    };
+    this.modeBtns = { gesture: mk('gesture', ui.gesture), keys: mk('keys', ui.keys) };
+    this.hint = el('p', 'fw-hint', panel);
+
+    this.camBox = el('div', 'fw-cam', root);
+    this.camBox.hidden = true;
+    const mirror = el('div', 'fw-cam-mirror', this.camBox);
+    this.video = el('video', 'fw-cam-video', mirror) as HTMLVideoElement;
+    this.video.muted = true;
+    this.video.playsInline = true;
+    this.video.setAttribute('playsinline', '');
+    // 默认不显示真实画面（看不到脸），只画手的骨架；fireworks.json 的 showCameraVideo 改成 true 才显示
+    this.video.classList.toggle('fw-cam-hidden', !this.cfg.showCameraVideo);
+    this.camCanvas = el('canvas', 'fw-cam-dots', mirror) as HTMLCanvasElement;
+    this.camCanvas.width = 320;
+    this.camCanvas.height = 240;
+    this.camLabel = el('div', 'fw-cam-label', this.camBox);
+
+    this.toastEl = el('div', 'fw-toast', root);
+    this.loadingEl = el('div', 'fw-loading', root);
+    this.loadingEl.hidden = true;
+    el('span', 'fw-spinner', this.loadingEl);
+    el('span', '', this.loadingEl).textContent = ui.loading;
+
+    this.fpsEl = DEBUG ? el('div', 'fw-fps', root) : null;
+
+    window.addEventListener('keydown', this.onKey);
+    this.cleanups.push(() => window.removeEventListener('keydown', this.onKey));
+    this.cleanups.push(onStoryActiveChange((on) => on && this.resetInput()));
+
+    this.setMode('keys');
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  destroy(): void {
+    this.token++; // 正在等摄像头 / 模型的那次作废
+    this.stopGesture();
+    cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.sparkTimer);
+    window.clearTimeout(this.toastTimer);
+    for (const c of this.cleanups) c();
+    this.engine.dispose();
+    this.releaseDuck();
+    document.body.classList.remove('fw-open');
+  }
+
+  // ---------------------------------------------------------------- 调试
+
+  salvo(): void {
+    const { width: w, height: h } = this.engine;
+    for (let k = 0; k < 5; k++) {
+      this.engine.launch(w * (0.18 + k * 0.16), h * (0.26 + (k % 2) * 0.12), 1.4, { kind: 'shape' });
+    }
+    this.salvoMin = { until: performance.now() + 6000, min: 999 };
+  }
+
+  private shapeTurn = 0;
+  /** 在屏幕中间直接炸一个形状；不写名字就按 fireworks.json 的顺序轮流 */
+  testShape(name?: string): string {
+    const names = this.engine.shapeNames();
+    if (!names.length) return '';
+    name ??= names[this.shapeTurn++ % names.length];
+    this.engine.burstAt(this.engine.width / 2, this.engine.height * 0.42, 1.2, { shapeName: name });
+    return name;
+  }
+
+  // ---------------------------------------------------------------- 模式
+
+  private chooseMode(m: Mode): void {
+    if (m === this.mode) return;
+    if (m === 'keys') {
+      this.token++;
+      this.stopGesture();
+      this.setMode('keys');
+      return;
+    }
+    this.askCamera();
+  }
+
+  private setMode(m: Mode): void {
+    this.mode = m;
+    const ui = this.cfg.ui;
+    for (const k of ['keys', 'gesture'] as Mode[]) {
+      this.modeBtns[k].classList.toggle('on', k === m);
+      this.modeBtns[k].setAttribute('aria-pressed', String(k === m));
+    }
+    this.hint.textContent = m === 'gesture' ? ui.hintGesture : this.mobile ? ui.hintTouch : ui.hintKeys;
+    this.camBox.hidden = m !== 'gesture' || !this.session;
+    this.resetInput();
+  }
+
+  /** 请求摄像头之前先说清楚：只在本机识别、不上传、不录像 */
+  private askCamera(): void {
+    if (this.modal) return;
+    const ui = this.cfg.ui;
+    const modal = (this.modal = el('div', 'fw-modal', this.root));
+    const card = el('div', 'fw-modal-card', modal);
+    el('p', 'fw-modal-text', card).textContent = ui.privacy;
+    const row = el('div', 'fw-modal-row', card);
+    const no = el('button', 'fw-btn', row) as HTMLButtonElement;
+    no.type = 'button';
+    no.textContent = ui.privacyCancel;
+    const ok = el('button', 'fw-btn fw-btn-main', row) as HTMLButtonElement;
+    ok.type = 'button';
+    ok.textContent = ui.privacyOk;
+    const done = () => {
+      modal.remove();
+      this.modal = null;
+    };
+    no.addEventListener('click', done);
+    ok.addEventListener('click', () => {
+      done();
+      void this.startGesture();
+    });
+    ok.focus();
+  }
+
+  private async startGesture(): Promise<void> {
+    const my = ++this.token;
+    this.setMode('gesture');
+    this.loadingEl.hidden = false;
+    try {
+      const s = await GestureSession.start(this.video, this.cfg.gestureFps, (f) => this.onHand(f), () => my !== this.token);
+      if (my !== this.token) {
+        s?.stop();
+        return;
+      }
+      this.session = s;
+      this.loadingEl.hidden = true;
+      this.camBox.hidden = !s;
+      this.camLabel.textContent = this.cfg.ui.noHand;
+    } catch (err) {
+      if (my !== this.token) return;
+      this.loadingEl.hidden = true;
+      const kind = err instanceof GestureError ? err.kind : 'failed';
+      if (!(err instanceof GestureError)) console.warn(`${TAG} 手势识别出错：`, err);
+      else console.info(`${TAG} ${err.message}`);
+      this.toast(this.cfg.ui[kind]);
+      this.setMode('keys');
+    }
+  }
+
+  private stopGesture(): void {
+    this.session?.stop();
+    this.session = null;
+    this.hand = null;
+    this.loadingEl.hidden = true;
+    this.camBox.hidden = true;
+  }
+
+  private resetInput(): void {
+    this.charging = false;
+    this.wasPointing = false;
+    this.reticle.hidden = true;
+    this.engine.setSparkler(null);
+    this.down = null;
+  }
+
+  private toast(text: string): void {
+    this.toastEl.textContent = text;
+    this.toastEl.classList.add('on');
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('on'), 3600);
+  }
+
+  // ---------------------------------------------------------------- 按键模式
+
+  private blocked(): boolean {
+    return isStoryActive() || !!this.modal;
+  }
+
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    e.preventDefault(); // 不让页面滚动
+    if (e.repeat || this.mode !== 'keys' || this.blocked()) return;
+    this.touch();
+    const { width: w, height: h } = this.engine;
+    this.engine.launch(w * (0.15 + Math.random() * 0.7), h * (0.15 + Math.random() * 0.35), 0.7 + Math.random() * 0.5);
+  };
+
+  private readonly onDown = (e: PointerEvent) => {
+    if (this.mode !== 'keys' || this.blocked() || !e.isPrimary) return;
+    this.touch();
+    this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType, drag: false };
+    if (e.pointerType !== 'mouse') (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  private readonly onMove = (e: PointerEvent) => {
+    if (this.mode !== 'keys' || this.blocked() || !e.isPrimary) return;
+    this.touch();
+    if (e.pointerType === 'mouse') {
+      // 电脑：移动鼠标就是仙女棒，停下 0.3 秒后收起
+      this.engine.setSparkler({ x: e.clientX, y: e.clientY });
+      window.clearTimeout(this.sparkTimer);
+      this.sparkTimer = window.setTimeout(() => this.engine.setSparkler(null), 300);
+      return;
+    }
+    const d = this.down;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.drag && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) d.drag = true;
+    if (d.drag) this.engine.setSparkler({ x: e.clientX, y: e.clientY });
+  };
+
+  private readonly onUp = (e: PointerEvent) => {
+    const d = this.down;
+    this.down = null;
+    if (e.pointerType !== 'mouse') this.engine.setSparkler(null);
+    if (!d || d.id !== e.pointerId || this.mode !== 'keys' || this.blocked()) return;
+    const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if (d.drag || moved > 12) return; // 滑动是仙女棒，不算点
+    this.engine.launch(e.clientX, e.clientY, 0.8 + Math.random() * 0.35);
+  };
+
+  private readonly onCancel = () => {
+    this.down = null;
+    this.engine.setSparkler(null);
+  };
+
+  // ---------------------------------------------------------------- 手势模式
+
+  private onHand(f: HandFrame): void {
+    this.hand = f;
+    if (f.pose) this.handSeenAt = performance.now();
+    this.camLabel.textContent = f.pose ? '' : this.cfg.ui.noHand;
+    this.drawDots(f);
+  }
+
+  /** 摄像头小窗上画出手的骨架：21 个关键点 + 连线（画布和视频一起镜像，所以直接用原始坐标） */
+  private drawDots(f: HandFrame): void {
+    const c = this.camCanvas.getContext('2d');
+    if (!c) return;
+    const { width: w, height: h } = this.camCanvas;
+    c.clearRect(0, 0, w, h);
+    const lm = f.landmarks;
+    if (!lm) return;
+    const color = f.pose === 'fist' ? '#ffd27a' : f.pose === 'point' ? '#ffe6b8' : f.pose === 'open' ? '#8fc8ff' : '#ece8ff';
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.shadowColor = color;
+    c.shadowBlur = 8;
+    c.beginPath();
+    for (const [a, b] of HAND_LINES) {
+      c.moveTo(lm[a].x * w, lm[a].y * h);
+      c.lineTo(lm[b].x * w, lm[b].y * h);
+    }
+    c.stroke();
+    for (const p of lm) {
+      c.beginPath();
+      c.arc(p.x * w, p.y * h, 4, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  /** 摄像头里的位置（0~1）→ 屏幕像素。边上放大一点，手不用伸到画面最边上 */
+  private toScreen(p: { x: number; y: number }): { x: number; y: number } {
+    const s = (v: number) => Math.min(0.97, Math.max(0.03, (v - 0.5) * 1.4 + 0.5));
+    return { x: s(p.x) * this.engine.width, y: s(p.y) * this.engine.height };
+  }
+
+  private updateGesture(dt: number, now: number): void {
+    const f = this.hand;
+    if (this.mode !== 'gesture' || !this.session || this.blocked() || !f) {
+      if (this.charging || this.wasPointing) this.resetInput();
+      return;
+    }
+    if (!f.pose) {
+      // 手不见了：仙女棒收起；蓄力等一会儿再取消（可能只是一两帧没认出来）
+      this.engine.setSparkler(null);
+      this.wasPointing = false;
+      if (this.charging && now - this.handSeenAt > LOST_CANCEL) {
+        this.charging = false;
+        this.reticle.hidden = true;
+      }
+      return;
+    }
+    if (f.pose !== 'other' && (f.pose !== 'open' || this.charging)) this.touch();
+    const k = Math.min(1, dt * 14);
+    if (f.palm) {
+      const t = this.toScreen(f.palm);
+      this.aim.x += (t.x - this.aim.x) * k;
+      this.aim.y += (t.y - this.aim.y) * k;
+    }
+
+    if (f.pose === 'point' && f.tip) {
+      const t = this.toScreen(f.tip);
+      if (!this.wasPointing) this.tip = t;
+      this.tip.x += (t.x - this.tip.x) * Math.min(1, dt * 20);
+      this.tip.y += (t.y - this.tip.y) * Math.min(1, dt * 20);
+      this.engine.setSparkler({ ...this.tip });
+      this.wasPointing = true;
+      this.charging = false;
+      this.reticle.hidden = true;
+      return;
+    }
+    if (this.wasPointing) {
+      this.engine.setSparkler(null);
+      this.wasPointing = false;
+    }
+
+    if (f.pose === 'fist') {
+      if (!this.charging) {
+        this.charging = true;
+        this.chargeStart = now;
+        if (f.palm) this.aim = this.toScreen(f.palm);
+      }
+    } else if (f.pose === 'open' && this.charging) {
+      const charge = Math.min(1, (now - this.chargeStart) / 1000 / FULL_CHARGE);
+      // 蓄满力一定是图案烟花（fireworks.json 的 fullChargeShape）；没蓄满按 shapeChance 随机
+      const kind = charge >= 1 && this.cfg.fullChargeShape ? 'shape' : undefined;
+      this.engine.launch(this.aim.x, this.aim.y, 0.6 + 0.8 * charge, { kind });
+      this.charging = false;
+    }
+
+    if (this.charging) {
+      const charge = Math.min(1, (now - this.chargeStart) / 1000 / FULL_CHARGE);
+      const size = 30 + charge * 90;
+      this.reticle.hidden = false;
+      this.reticle.style.width = this.reticle.style.height = `${size}px`;
+      this.reticle.style.transform = `translate(${this.aim.x - size / 2}px, ${this.aim.y - size / 2}px)`;
+      this.reticle.classList.toggle('full', charge >= 1);
+    } else {
+      this.reticle.hidden = true;
+    }
+  }
+
+  private touch(): void {
+    this.activeAt = performance.now();
+  }
+
+  /** 没人操作时按一定频率自动放（fireworks.json 的 auto）；在蓄力、仙女棒、弹窗、黑化剧情时不放 */
+  private updateAuto(now: number): void {
+    const a = this.cfg.auto;
+    if (!a.enabled || this.blocked() || this.charging || this.wasPointing || this.down) return;
+    if (now - this.activeAt < a.idleSeconds * 1000) {
+      this.nextAuto = 0;
+      return;
+    }
+    if (!this.nextAuto) this.nextAuto = now + 400; // 刚停手：很快放第一发
+    if (now < this.nextAuto) return;
+    this.nextAuto = now + (a.minSeconds + Math.random() * (a.maxSeconds - a.minSeconds)) * 1000;
+    const { width: w, height: h } = this.engine;
+    this.engine.launch(w * (0.15 + Math.random() * 0.7), h * (0.18 + Math.random() * 0.3), 0.7 + Math.random() * 0.6);
+  }
+
+  private readonly frame = (now: number) => {
+    this.raf = requestAnimationFrame(this.frame);
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.updateGesture(dt, now);
+    this.updateAuto(now);
+    if (this.fpsEl) {
+      const s = this.engine.stats();
+      if (this.salvoMin) {
+        if (now > this.salvoMin.until) this.salvoMin = null;
+        else this.salvoMin.min = Math.min(this.salvoMin.min, s.fps);
+      }
+      if (now - this.fpsTimer > 250) {
+        this.fpsTimer = now;
+        this.fpsEl.textContent =
+          `FPS ${s.fps.toFixed(0)} · 粒子 ${s.alive} / ${s.cap}` + (this.salvoMin ? ` · 连发中最低 ${this.salvoMin.min.toFixed(0)}` : '');
+      }
+    }
+  };
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
+
+// ------------------------------------------------------------------ 模块
+
+let view: FireworksView | null = null;
+/** 调试面板按了「连发」但烟花还没打开：先推镜头，打开后马上放 */
+let pending: ((v: FireworksView) => void) | null = null;
+
+function withView(fn: (v: FireworksView) => void): void {
+  if (view) return fn(view);
+  if (isStoryActive()) return;
+  pending = fn;
+  if (!ship.focusObject(COCKPIT)) pending = null;
+}
+
+const module: FocusModule = {
+  attach() {
+    addDebugButton('手势烟花', '连发 5 发（看 FPS）', () => withView((v) => v.salvo()));
+    addDebugButton('手势烟花', '放一个形状（轮流）', () => withView((v) => console.info(`${TAG} 形状：${v.testShape()}`)));
+    // 控制台里也能用：fireworksDebug.shape('黑猫1')、fireworksDebug.salvo()
+    if (DEBUG) {
+      (window as unknown as Record<string, unknown>).fireworksDebug = {
+        shape: (name?: string) => withView((v) => v.testShape(name)),
+        salvo: () => withView((v) => v.salvo()),
+      };
+    }
+  },
+  open(ctx) {
+    view?.destroy();
+    view = new FireworksView(ctx);
+    const fn = pending;
+    pending = null;
+    if (fn) window.setTimeout(() => view && fn(view), 300);
+  },
+  close() {
+    pending = null;
+    view?.destroy();
+    view = null;
+  },
+};
 
 export default module;

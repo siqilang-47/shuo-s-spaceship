@@ -85,11 +85,34 @@
 
 ### 手势烟花（`public/content/fireworks.json`）
 
+**加一个新的烟花形状**（两种办法任选）：
+1. 图片命名成 `烟花-名字.png`（比如 `烟花-星星.png`）放进 `_inbox`（或 `_inbox/烟花/` 文件夹），说「整理收件箱」：自动缩到 512 以内的灰度 png 放进 `public/assets/fireworks/名字.png`，并在 fireworks.json 的 `shapes` 最后加一行（颜色默认白色，记得改）。
+2. 自己把 png 放进 `public/assets/fireworks/`，在 `public/content/fireworks.json` 的 `shapes` 里加一行：`{ "name": "星星", "image": "assets/fireworks/星星.png", "colors": ["#ffd27a", "#ffffff"], "weight": 1 }`。
+
+**图片要求**：黑底白线（或透明底白线），白色的地方就是烟花粒子拼出来的线条；线条粗一点、形状简单一点更好认。正方形最好，512×512 左右就够。
+
+**每一行的意思**：`colors` 1–2 个颜色（两个时上半偏第一个、下半偏第二个）；`weight` 权重，越大越常出现（0 = 不出现）；`scale` 大小倍数（不写 = 1，生日系列现在是 1.3）。**文字烟花**：不用图片，写 `"text": "生日快乐"` 代替 `image` 就会用这几个字拼烟花（字别太多，4–6 个字最清楚）。**没人操作时自动放**：`auto`（`idleSeconds` 停手几秒后开始、每隔 `minSeconds`~`maxSeconds` 秒一发，`enabled: false` 关掉）。**摄像头小窗**：默认只画手的骨架、不显示画面（看不到脸），`showCameraVideo: true` 才显示画面。`fullChargeShape`：手势蓄满力一定出图案。其他参数：`shapeChance` 每发是形状烟花的概率（0.4 = 40%）；`palette` 普通球形烟花的颜色；`particles` 粒子数（`shapeMin`~`shapeMax` 一个形状用多少粒子、蓄力越久越多；`max` 全场上限，手机 × `mobileFactor`）；`shapeHoldSeconds` 形状停留几秒；`gestureFps` 手势识别每秒最多几次；`sounds` 升空 / 爆炸声（留空 = 代码合成）；`ui` 界面上的字。
+
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 烟花形状「修树六感」 | `public/assets/fireworks/xiushu.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
-| 烟花形状「黑猫」 | `public/assets/fireworks/cat.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
-| 烟花形状「生日蛋糕」 | `public/assets/fireworks/cake.png` | png，黑底白形或透明底，512×512 | 占位（文件还没放） |
+| 烟花形状「生日蛋糕」 | `public/assets/fireworks/蛋糕.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「礼物」 | `public/assets/fireworks/生日1.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「派对帽」 | `public/assets/fireworks/生日2.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「礼花筒」 | `public/assets/fireworks/生日3.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「气球」 | `public/assets/fireworks/生日4.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树1」 | `public/assets/fireworks/修树1.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树2」 | `public/assets/fireworks/修树2.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树3」 | `public/assets/fireworks/修树3.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树4」 | `public/assets/fireworks/修树4.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树5」 | `public/assets/fireworks/修树5.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树6」 | `public/assets/fireworks/修树6.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「修树7」 | `public/assets/fireworks/修树7.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「黑猫1」 | `public/assets/fireworks/黑猫1.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「黑猫2」 | `public/assets/fireworks/黑猫2.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「黑猫3」 | `public/assets/fireworks/黑猫3.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花形状「黑猫4」 | `public/assets/fireworks/黑猫4.png` | png，黑底白线或透明底白线，512×512 以内 | 正式 |
+| 烟花升空的哨声（留空 = 代码合成） | （空） | mp3，1 秒左右 | 占位（还没填） |
+| 烟花炸开的声音（留空 = 代码合成） | （空） | mp3，2 秒左右 | 占位（还没填） |
 
 ### 黑胶买手店专辑（`public/content/albums.json`）
 

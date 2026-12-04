@@ -27,6 +27,7 @@ src/
 public/
   content/*.json     所有可替换文案与素材路径（PRD 第 5 节）
   assets/            models textures audio video fireworks photos albums
+  vendor/mediapipe/  手势识别的 wasm 和 hand_landmarker 模型（自己网站加载，不连 Google / CDN）
 docs/PRD.md          需求文档（Markdown，最新版）
 docs/PRD-更正.md     PRD 的更正（和 PDF 冲突时以它为准）
 docs/STYLE.md        风格说明（外观一律以它为准）
@@ -107,6 +108,22 @@ docs/style/          概念图（参考用）
 - 地上最多 `maxLetters`（默认 8）封，满了就不再掉；**不存档**，刷新就没了。掉出来的信不能点（`raycast` 关掉）。
 - 黑化剧情进行中（`isStoryActive()`）点了没反应。参数全在 `public/content/mailbox.json`。
 
+## 驾驶舱手势烟花（PRD 4.4，`src/modules/fireworks`）
+- 点驾驶舱窗（物件 `cockpit-window`，`focus: 'window'`）→ 镜头穿出窗外满屏星空 → 烟花界面。右上角「返回」（在「重新开始」和小喇叭左边；烟花界面里左上角的「返回飞船」藏起来，`body.fw-open`）。进来时背景音乐压低（`sound.ts` 的 `duck()`），出去恢复。
+- 左下角面板选「按键 / 手势」，默认按键：
+  - 按键：空格随机位置发射；点击在点的位置发射；移动鼠标 = 仙女棒（停 0.3 秒收起）。手机：点一下发射、手指滑动 = 仙女棒。
+  - 手势：先弹说明「摄像头只在你的设备上识别手势，不会上传、不会录像」，点「打开摄像头」才请求权限；同时加载 MediaPipe，显示「正在准备手势识别…」。握拳 = 蓄力（掌心位置 = 发光准星，2 秒蓄满，越久越大）→ 张开 = 发射（蓄力越久越大，power 0.6~1.4；**蓄满必出图案烟花**，`fullChargeShape`）；只伸食指 = 仙女棒跟着指尖。右下角小窗（镜像）**默认不显示摄像头画面、看不到脸**，只画手的骨架（21 个点 + 连线，颜色随姿势变）；`showCameraVideo: true` 才显示真实画面（视频元素一直在跑给识别用，只是透明）。手离开画面 0.7 秒取消蓄力。识别每秒最多 `gestureFps`（默认 20）次，姿势连续两次一样才算。
+  - 拒绝权限 / 没摄像头 / 模型加载失败 → 自动切回按键并在上方提示。切回按键或离开烟花界面就关摄像头。
+- **MediaPipe 文件全在 `public/vendor/mediapipe/`**（`wasm/vision_wasm_internal.js|.wasm` + `hand_landmarker.task`），JS 部分是 npm 包 `@mediapipe/tasks-vision`（打包成单独一块，第一次选手势才下载）。**不要改成从 Google / jsdelivr 加载**（国内连不上）。升级 npm 包后要把 `node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.*` 重新拷过来（版本要一致）。
+- 粒子（`engine.ts`）：一张铺满屏幕的透明 WebGL 画布（自己的 three.js 渲染器，屏幕像素坐标），所有粒子在预先分配的数组里，全场上限 `particles.max`（手机 × `mobileFactor`），满了就少放。形状烟花（`shapes.ts`）：图片缩到 220 像素找白色像素，挑 `shapeMin~shapeMax` 个点，粒子从爆点飞过去拼成形状 → 停 `shapeHoldSeconds` 秒 → 慢慢下沉消失。每发 `shapeChance`（40%）是形状，其余是普通球形（颜色从 `palette` 挑 1–2 个）。
+- **没人操作时自动放**（`auto`）：停手 `idleSeconds`（4）秒后，每 `minSeconds~maxSeconds`（1.6~3.2）秒在随机位置放一发（也按 40% 出图案）。点击、空格、移动鼠标 / 手指、手势握拳 / 指 / 发射都算操作；蓄力、仙女棒、弹窗、黑化剧情时不自动放。
+- **生日系列更大更常见**：`shapes` 每行可写 `scale`（大小倍数，默认 1；生日系列 1.3、蛋糕 1.35）、`weight` 调高（生日系列 2~3）；放大后超出屏幕会自动缩小、炸在边上会整体往里挪。还有一个**文字形状**「生日快乐」：`{ "name": "生日快乐", "text": "生日快乐", ... "weight": 5, "scale": 1.6 }`——`text` 代替 `image`，用系统粗体中文字现场画出来再采样（粒子数 × 2.2，实心笔画要多点才清楚）。现在图案烟花里一半多是生日系列。
+- 声音（`sfx.ts`）：升空哨声 + 爆炸声，`sounds.launch / burst` 有文件就放，空着用代码合成（`playSynth`，同时最多 8 个声音）。
+- **加新形状**：`烟花-名字.png` 放 `_inbox` 说「整理收件箱」（自动转 512 以内灰度 png + 在 fireworks.json 加一行），或自己把 png 放进 `public/assets/fireworks/` 再在 `shapes` 加一行 `{ name, image, colors(1–2 个), weight }`。图片黑底白线或透明底白线。详细说明在 `docs/ASSETS.md`「手势烟花」。
+- 黑化剧情进行中（`isStoryActive()`）点击、空格、手势都不响应（剧情开始时也会自动退出聚焦）。
+- 调试：`?debug=1` 进烟花界面顶部显示 FPS 和粒子数；调试面板「手势烟花」组：「连发 5 发（看 FPS）」（5 发蓄满力的形状烟花同时炸，顶部多显示「连发中最低 FPS」）、「放一个形状（轮流）」。控制台 `fireworksDebug.shape('黑猫1')` 直接在屏幕中间炸指定形状、`fireworksDebug.salvo()` 连发。不在烟花界面时会先自动推镜头进去。
+- 文字在 `public/content/fireworks.json` 的 `ui`。
+
 ## 吧台调酒（PRD 4.7，`src/modules/bar`）
 - 点吧台（右墙物件 `bar`，正式模型明天到，现在是代码拼的占位）→ 调酒面板：左边三层胡桃木架子（基酒 / 饮料 / 水果各 6 样），右边一个空杯子。**按住拖进杯子**（鼠标、手指都行；只点不拖会晃一下并提示「按住它，拖进杯子里」；键盘回车 / 空格直接放进去）。酒和饮料：瓶子飞到杯口歪过来倒，杯里一层层满上来；水果掉到杯沿上。每样只能放一个，再拖同类的就换掉；杯子下面每样旁边的 × 拿出来，「倒掉重来」全清。松手那一刻就算放进去了（`choice`，清单和按钮马上更新）；杯子画面（`shown`）的倒酒动画排队慢慢跟上，**动画永远不挡操作**：倒的时候也能拖下一样、点 ×、点「制作完成」（会等最多 3 秒让最后一样倒完再摇）；每段动画超过 8 秒自动跳过，做完一杯 `round` +1，旧动画不再往杯子里画。放到右边整块杯子区（杯子、清单、按钮）都算放进杯子。声音文件查不到最多等 1.5 秒就用合成声，摇酒不等声音。三样齐了点「制作完成」→ 摇酒壶摇 `shake.seconds`（默认 1.5 秒）→ 收藏卡（图、酒名、介绍），杯子同时倒空。命中配方就解锁进「菜单」；都不命中是「普通的一杯」（`plain`），不进菜单。菜单格子数 = 配方条数（现在 11 款，12/4 取消了马特、黑猫朔；216 种组合全部对应角色，「普通的一杯」只是保底），没解锁是问号卡，右上角「已收集 x / 11」；隐藏款（`hidden: true`，现在是奶娃朔）解锁后带闪光。
 - 文件：`index.ts` 界面和拖动、`items.ts` 代码画的酒瓶 / 饮料 / 水果、`recipes.ts` 配方判定（纯计算，测试也用它）、`save.ts` 存档、`glass.ts` 代码画的占位酒杯 / 问号卡、`sfx.ts` 摇酒、倒酒、水果的声音、`bar.css`。拖动时跟着手指的那个挂在 `document.body` 上（`.bar-ghost`），关吧台时清掉。
@@ -136,10 +153,11 @@ docs/style/          概念图（参考用）
 
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
-1. 先运行 `npm run inbox`，它会自动处理三种有固定规则的文件，并打印每个文件处理前后的大小：
+1. 先运行 `npm run inbox`，它会自动处理这几种有固定规则的文件，并打印每个文件处理前后的大小：
    - `数字-专辑名.jpg/png` + `数字-专辑名.mp3` → 专辑封面（512×512 webp）和音频（128kbps mp3），写进 `albums.json`
    - `背景音乐.mp3` → `assets/audio/bgm.mp3`（128kbps），写进 `audio.json`
    - `模型-物件名.glb` → 按 `objects.ts` 里的中文 `name` 找到 id，压缩（meshopt + webp 贴图）后放到 `assets/models/<id>.glb`
+   - `烟花-名字.png`（可以在 `_inbox/烟花/` 文件夹里）→ 烟花形状（512 以内灰度 png，`assets/fireworks/名字.png`），fireworks.json 没有就加一行（颜色默认白色，要手动改）
    - `六位日期+演出名.jpg/heic`（可以在一层子文件夹里，比如 `桃乐丝/260912上海南墙.JPG`）→ 照片墙照片（长边 1600、≤ 400 KB 的 webp，`assets/photos/260912.webp`），写进 `photos.json`；旁边有 `照片清单.txt` 就按它填剧名 / 日期 / 城市剧场 / 备注和顺序，没有就按日期排
 2. 脚本最后列出的“没有自动规则”的文件，按文件名判断用途手动处理（转格式、压缩、改对应 JSON），已经处理过的跳过。
 3. **每次整理完都要更新 `docs/ASSETS.md`**（可替换素材清单）：`npm run inbox` 会自动更新；手动处理过文件或改过 JSON 后，再运行一次 `npm run assets:doc`。这个文件是生成的，不要手改；要改表的内容就改 `scripts/assets-doc.mjs`。

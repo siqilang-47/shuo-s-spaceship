@@ -142,17 +142,53 @@ export const CONTENT_FILES = {
     label: '手势烟花',
     rule: {
       fields: {
+        // 形状烟花：每张图一行。图片黑底白线（或透明底白线），白色的地方就是烟花粒子落的地方；
+        // colors 1–2 个颜色；weight 权重（越大越常出现）
         shapes: {
           list: {
             fields: {
               name: 'text',
-              image: 'asset',
+              'image?': 'asset', // 图片和 text 二选一
+              'text?': 'text', // 文字形状，比如「生日快乐」
               colors: { list: 'color', min: 1 },
               weight: 'number',
+              'scale?': 'number', // 大小倍数，默认 1
             },
           },
         },
-        shapeChance: 'number',
+        shapeChance: 'number', // 每发是形状烟花的概率（0.4 = 40%）
+        'palette?': { list: 'color', min: 1 }, // 普通球形烟花随机用的颜色
+        // 粒子数：形状 shapeMin~shapeMax（蓄力越久越多）、球形 ball 个；全场最多 max 个，手机 × mobileFactor
+        'particles?': {
+          fields: { 'shapeMin?': 'number', 'shapeMax?': 'number', 'ball?': 'number', 'max?': 'number', 'mobileFactor?': 'number' },
+        },
+        'shapeHoldSeconds?': 'number', // 形状拼好后停多久再下沉
+        'gestureFps?': 'number', // 手势识别每秒最多跑几次
+        'fullChargeShape?': 'boolean', // 手势蓄满力发射一定是图案烟花
+        'showCameraVideo?': 'boolean', // 摄像头小窗显示真实画面（默认 false：只画手的骨架）
+        // 没人操作时自动放烟花
+        'auto?': { fields: { 'enabled?': 'boolean', 'idleSeconds?': 'number', 'minSeconds?': 'number', 'maxSeconds?': 'number' } },
+        // 声音：launch 升空哨声、burst 爆炸声，留空用代码合成
+        'sounds?': { fields: { 'launch?': 'optionalAsset', 'burst?': 'optionalAsset', 'volume?': 'number' } },
+        'ui?': {
+          fields: {
+            'back?': 'text',
+            'modeTitle?': 'text',
+            'gesture?': 'text',
+            'keys?': 'text',
+            'hintKeys?': 'text',
+            'hintTouch?': 'text',
+            'hintGesture?': 'text',
+            'privacy?': 'text',
+            'privacyOk?': 'text',
+            'privacyCancel?': 'text',
+            'loading?': 'text',
+            'denied?': 'text',
+            'noCamera?': 'text',
+            'failed?': 'text',
+            'noHand?': 'text',
+          },
+        },
       },
     },
   },

@@ -1,0 +1,143 @@
+import { getContent } from '../../content/loadContent';
+
+/**
+ * 读 public/content/fireworks.json。缺的字段用下面的默认值，JSON 坏了也照样能放烟花（只是没有形状）。
+ */
+export interface ShapeDef {
+  name: string;
+  /** 图片路径（黑底白线）；和 text 二选一 */
+  image: string;
+  /** 文字形状：直接用这几个字拼烟花（比如「生日快乐」），不用图片 */
+  text: string;
+  colors: string[];
+  weight: number;
+  /** 大小倍数，默认 1（生日系列调大一点）；太大时自动缩到屏幕放得下 */
+  scale: number;
+}
+
+export interface FireworksConfig {
+  shapes: ShapeDef[];
+  shapeChance: number;
+  palette: string[];
+  particles: { shapeMin: number; shapeMax: number; ball: number; max: number; mobileFactor: number };
+  shapeHoldSeconds: number;
+  gestureFps: number;
+  sounds: { launch: string; burst: string; volume: number };
+  /** 手势蓄满力（握拳 2 秒）发射时一定是图案烟花 */
+  fullChargeShape: boolean;
+  /** 摄像头小窗里显示不显示真实画面（false = 只画手的骨架，看不到脸） */
+  showCameraVideo: boolean;
+  /** 没人操作时自动放：停手 idleSeconds 秒后开始，每隔 minSeconds~maxSeconds 秒放一发 */
+  auto: { enabled: boolean; idleSeconds: number; minSeconds: number; maxSeconds: number };
+  ui: Record<UiKey, string>;
+}
+
+export type UiKey =
+  | 'back'
+  | 'modeTitle'
+  | 'gesture'
+  | 'keys'
+  | 'hintKeys'
+  | 'hintTouch'
+  | 'hintGesture'
+  | 'privacy'
+  | 'privacyOk'
+  | 'privacyCancel'
+  | 'loading'
+  | 'denied'
+  | 'noCamera'
+  | 'failed'
+  | 'noHand';
+
+const UI: Record<UiKey, string> = {
+  back: '返回',
+  modeTitle: '玩法',
+  gesture: '手势',
+  keys: '按键',
+  hintKeys: '空格：随机发射 · 点击：在那里发射 · 移动鼠标：仙女棒',
+  hintTouch: '点一下：在那里发射 · 手指滑动：仙女棒',
+  hintGesture: '握拳蓄力（手的位置就是准星）→ 张开手发射 · 只伸食指：仙女棒',
+  privacy: '摄像头只在你的设备上识别手势，不会上传、不会录像；屏幕上也不显示画面，只画出手的骨架。',
+  privacyOk: '打开摄像头',
+  privacyCancel: '还是用按键',
+  loading: '正在准备手势识别…',
+  denied: '没有拿到摄像头权限，已切换到按键模式',
+  noCamera: '没有找到摄像头，已切换到按键模式',
+  failed: '手势识别没加载成功，已切换到按键模式',
+  noHand: '把手举到摄像头前面',
+};
+
+const DEFAULTS: FireworksConfig = {
+  shapes: [],
+  shapeChance: 0.4,
+  palette: ['#8fc8ff', '#5aa0ff', '#ffffff', '#ffd27a', '#ffbe5c', '#c9b6ff', '#b9a4ff'],
+  particles: { shapeMin: 300, shapeMax: 800, ball: 220, max: 9000, mobileFactor: 0.5 },
+  shapeHoldSeconds: 1.5,
+  gestureFps: 20,
+  sounds: { launch: '', burst: '', volume: 0.6 },
+  fullChargeShape: true,
+  showCameraVideo: false,
+  auto: { enabled: true, idleSeconds: 4, minSeconds: 1.6, maxSeconds: 3.2 },
+  ui: UI,
+};
+
+const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const str = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
+
+export function readConfig(): FireworksConfig {
+  let raw: Record<string, unknown> | null = null;
+  try {
+    raw = getContent().fireworks as Record<string, unknown> | null;
+  } catch {
+    raw = null;
+  }
+  if (!raw) return DEFAULTS;
+  const p = (raw.particles ?? {}) as Record<string, unknown>;
+  const s = (raw.sounds ?? {}) as Record<string, unknown>;
+  const u = (raw.ui ?? {}) as Record<string, unknown>;
+  const a = (raw.auto ?? {}) as Record<string, unknown>;
+  const shapes = Array.isArray(raw.shapes)
+    ? (raw.shapes as Partial<ShapeDef>[])
+        .filter((x) => (typeof x?.image === 'string' && x.image.trim()) || (typeof x?.text === 'string' && x.text.trim()))
+        .map((x) => {
+          const image = typeof x.image === 'string' ? x.image.trim() : '';
+          const text = typeof x.text === 'string' ? x.text.trim() : '';
+          return {
+            name: str(x.name, text || image),
+            image: text ? '' : image,
+            text,
+            colors: Array.isArray(x.colors) && x.colors.length ? x.colors.slice(0, 2).map(String) : ['#ffffff'],
+            weight: Math.max(0, num(x.weight, 1)),
+            scale: Math.min(3, Math.max(0.3, num(x.scale, 1))),
+          };
+        })
+    : [];
+  const palette = Array.isArray(raw.palette) && raw.palette.length ? raw.palette.map(String) : DEFAULTS.palette;
+  const shapeMin = Math.max(20, num(p.shapeMin, 300));
+  const ui = { ...UI };
+  for (const k of Object.keys(UI) as UiKey[]) ui[k] = str(u[k], UI[k]);
+  return {
+    shapes,
+    shapeChance: Math.min(1, Math.max(0, num(raw.shapeChance, 0.4))),
+    palette,
+    particles: {
+      shapeMin,
+      shapeMax: Math.max(shapeMin, num(p.shapeMax, 800)),
+      ball: Math.max(20, num(p.ball, 220)),
+      max: Math.max(1000, num(p.max, 9000)),
+      mobileFactor: Math.min(1, Math.max(0.1, num(p.mobileFactor, 0.5))),
+    },
+    shapeHoldSeconds: Math.max(0, num(raw.shapeHoldSeconds, 1.5)),
+    gestureFps: Math.min(60, Math.max(1, num(raw.gestureFps, 20))),
+    sounds: { launch: str(s.launch, '').trim(), burst: str(s.burst, '').trim(), volume: num(s.volume, 0.6) },
+    fullChargeShape: typeof raw.fullChargeShape === 'boolean' ? raw.fullChargeShape : true,
+    showCameraVideo: raw.showCameraVideo === true,
+    auto: {
+      enabled: typeof a.enabled === 'boolean' ? a.enabled : true,
+      idleSeconds: Math.max(0, num(a.idleSeconds, 4)),
+      minSeconds: Math.max(0.3, num(a.minSeconds, 1.6)),
+      maxSeconds: Math.max(Math.max(0.3, num(a.minSeconds, 1.6)), num(a.maxSeconds, 3.2)),
+    },
+    ui,
+  };
+}

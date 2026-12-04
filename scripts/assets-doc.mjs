@@ -22,7 +22,9 @@ const CONTENT_INFO = {
   'computer.video.src': ['电脑「影视」视频', 'mp4（H.264），720p，10–20 秒'],
   'computer.video.poster': ['视频还没播放时的封面', 'jpg，1280×720'],
   'computer.desktop.wallpaper': ['电脑桌面壁纸（飞船里的屏幕也贴它）', 'png / webp，1024×768'],
-  'fireworks.shapes[].image': ['烟花形状「{name}」', 'png，黑底白形或透明底，512×512'],
+  'fireworks.shapes[].image': ['烟花形状「{name}」', 'png，黑底白线或透明底白线，512×512 以内'],
+  'fireworks.sounds.launch': ['烟花升空的哨声（留空 = 代码合成）', 'mp3，1 秒左右'],
+  'fireworks.sounds.burst': ['烟花炸开的声音（留空 = 代码合成）', 'mp3，2 秒左右'],
   'albums.albums[].cover': ['专辑封面「{title}」', 'jpg / png → 自动转 webp，正方形 512×512'],
   'albums.albums[].audio': ['专辑音频「{title}」', 'mp3，128kbps'],
   'frog.voices[]': ['小蛙店长语音 {n}（点电视墙随机放一条）', 'mp3，128kbps，几秒钟'],
@@ -69,6 +71,16 @@ const CONTENT_INFO = {
 
 /** 有自动整理规则的素材：收件箱里该叫什么名字 */
 const INBOX_HINT = {
+  fireworks:
+    '**加一个新的烟花形状**（两种办法任选）：\n' +
+    '1. 图片命名成 `烟花-名字.png`（比如 `烟花-星星.png`）放进 `_inbox`（或 `_inbox/烟花/` 文件夹），说「整理收件箱」：自动缩到 512 以内的灰度 png 放进 `public/assets/fireworks/名字.png`，并在 fireworks.json 的 `shapes` 最后加一行（颜色默认白色，记得改）。\n' +
+    '2. 自己把 png 放进 `public/assets/fireworks/`，在 `public/content/fireworks.json` 的 `shapes` 里加一行：`{ "name": "星星", "image": "assets/fireworks/星星.png", "colors": ["#ffd27a", "#ffffff"], "weight": 1 }`。\n\n' +
+    '**图片要求**：黑底白线（或透明底白线），白色的地方就是烟花粒子拼出来的线条；线条粗一点、形状简单一点更好认。正方形最好，512×512 左右就够。\n\n' +
+    '**每一行的意思**：`colors` 1–2 个颜色（两个时上半偏第一个、下半偏第二个）；`weight` 权重，越大越常出现（0 = 不出现）；`scale` 大小倍数（不写 = 1，生日系列现在是 1.3）。' +
+    '**文字烟花**：不用图片，写 `"text": "生日快乐"` 代替 `image` 就会用这几个字拼烟花（字别太多，4–6 个字最清楚）。' +
+    '**没人操作时自动放**：`auto`（`idleSeconds` 停手几秒后开始、每隔 `minSeconds`~`maxSeconds` 秒一发，`enabled: false` 关掉）。' +
+    '**摄像头小窗**：默认只画手的骨架、不显示画面（看不到脸），`showCameraVideo: true` 才显示画面。`fullChargeShape`：手势蓄满力一定出图案。' +
+    '其他参数：`shapeChance` 每发是形状烟花的概率（0.4 = 40%）；`palette` 普通球形烟花的颜色；`particles` 粒子数（`shapeMin`~`shapeMax` 一个形状用多少粒子、蓄力越久越多；`max` 全场上限，手机 × `mobileFactor`）；`shapeHoldSeconds` 形状停留几秒；`gestureFps` 手势识别每秒最多几次；`sounds` 升空 / 爆炸声（留空 = 代码合成）；`ui` 界面上的字。',
   photos:
     '**加照片**：照片放进 `_inbox`（可以放在子文件夹里，jpg / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`，然后说「整理收件箱」。会自动压到长边 1600、每张不超过 400 KB 的 webp，并写进 photos.json（横竖自动判断）。\n\n' +
     '**写场次信息**：在照片旁边放一个 `照片清单.txt`，每行一张：`编号|剧名|日期|城市剧场|备注`（备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。编号 = 照片文件名开头的数字；照片墙从左到右、从上到下按清单的顺序挂。没有清单就按文件名猜剧名、按日期排，城市剧场空着。\n\n' +

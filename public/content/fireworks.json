@@ -1,8 +1,62 @@
 {
+  "shapeChance": 0.4,
   "shapes": [
-    { "name": "修树六感", "image": "assets/fireworks/xiushu.png", "colors": ["#f7c8ff", "#9dd6ff"], "weight": 1 },
-    { "name": "黑猫",     "image": "assets/fireworks/cat.png",    "colors": ["#ffffff"],            "weight": 1 },
-    { "name": "生日蛋糕", "image": "assets/fireworks/cake.png",   "colors": ["#ffd27a", "#ff9ecb"], "weight": 2 }
+    { "name": "生日快乐", "text": "生日快乐", "colors": ["#ffd27a", "#ff9ecb"], "weight": 5, "scale": 1.6 },
+    { "name": "生日蛋糕", "image": "assets/fireworks/蛋糕.png", "colors": ["#ffd27a", "#ff9ecb"], "weight": 3, "scale": 1.35 },
+    { "name": "礼物", "image": "assets/fireworks/生日1.png", "colors": ["#ff9ecb", "#ffd27a"], "weight": 2, "scale": 1.3 },
+    { "name": "派对帽", "image": "assets/fireworks/生日2.png", "colors": ["#9dd6ff", "#ffd27a"], "weight": 2, "scale": 1.3 },
+    { "name": "礼花筒", "image": "assets/fireworks/生日3.png", "colors": ["#ffd27a", "#f7c8ff"], "weight": 2, "scale": 1.3 },
+    { "name": "气球", "image": "assets/fireworks/生日4.png", "colors": ["#ff8fa3", "#9dd6ff"], "weight": 2, "scale": 1.3 },
+    { "name": "修树1", "image": "assets/fireworks/修树1.png", "colors": ["#ffb347", "#ffe08a"], "weight": 1 },
+    { "name": "修树2", "image": "assets/fireworks/修树2.png", "colors": ["#9dd6ff", "#ffffff"], "weight": 1 },
+    { "name": "修树3", "image": "assets/fireworks/修树3.png", "colors": ["#f7c8ff", "#ffd6f0"], "weight": 1 },
+    { "name": "修树4", "image": "assets/fireworks/修树4.png", "colors": ["#a8f0c0", "#e8ffd0"], "weight": 1 },
+    { "name": "修树5", "image": "assets/fireworks/修树5.png", "colors": ["#ffe066"], "weight": 1 },
+    { "name": "修树6", "image": "assets/fireworks/修树6.png", "colors": ["#bfe4ff", "#ffffff"], "weight": 1 },
+    { "name": "修树7", "image": "assets/fireworks/修树7.png", "colors": ["#c9b6ff", "#f7c8ff"], "weight": 1 },
+    { "name": "黑猫1", "image": "assets/fireworks/黑猫1.png", "colors": ["#ffffff", "#c9b6ff"], "weight": 1.5 },
+    { "name": "黑猫2", "image": "assets/fireworks/黑猫2.png", "colors": ["#ffffff", "#9dd6ff"], "weight": 1.5 },
+    { "name": "黑猫3", "image": "assets/fireworks/黑猫3.png", "colors": ["#ffe6b8", "#ffffff"], "weight": 1.5 },
+    { "name": "黑猫4", "image": "assets/fireworks/黑猫4.png", "colors": ["#ffffff", "#ff9ecb"], "weight": 1.5 }
   ],
-  "shapeChance": 0.4
+  "palette": ["#8fc8ff", "#5aa0ff", "#ffffff", "#e8f0ff", "#ffd27a", "#ffbe5c", "#c9b6ff", "#b9a4ff", "#ff9ecb"],
+  "particles": {
+    "shapeMin": 300,
+    "shapeMax": 800,
+    "ball": 220,
+    "max": 9000,
+    "mobileFactor": 0.5
+  },
+  "shapeHoldSeconds": 1.5,
+  "gestureFps": 20,
+  "fullChargeShape": true,
+  "showCameraVideo": false,
+  "auto": {
+    "enabled": true,
+    "idleSeconds": 4,
+    "minSeconds": 1.6,
+    "maxSeconds": 3.2
+  },
+  "sounds": {
+    "launch": "",
+    "burst": "",
+    "volume": 0.6
+  },
+  "ui": {
+    "back": "返回",
+    "modeTitle": "玩法",
+    "gesture": "手势",
+    "keys": "按键",
+    "hintKeys": "空格：随机发射 · 点击：在那里发射 · 移动鼠标：仙女棒",
+    "hintTouch": "点一下：在那里发射 · 手指滑动：仙女棒",
+    "hintGesture": "握拳蓄力（手的位置就是准星）→ 张开手发射，蓄满必出图案 · 只伸食指：仙女棒",
+    "privacy": "摄像头只在你的设备上识别手势，不会上传、不会录像；屏幕上也不显示画面，只画出手的骨架。",
+    "privacyOk": "打开摄像头",
+    "privacyCancel": "还是用按键",
+    "loading": "正在准备手势识别…",
+    "denied": "没有拿到摄像头权限，已切换到按键模式",
+    "noCamera": "没有找到摄像头，已切换到按键模式",
+    "failed": "手势识别没加载成功，已切换到按键模式",
+    "noHand": "把手举到摄像头前面"
+  }
 }

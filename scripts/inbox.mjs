@@ -17,6 +17,8 @@
  *   3. 模型：「模型-物件名.glb」（物件名就是 src/scene/objects.ts 里的中文 name，比如「模型-黑猫水杯.glb」；
  *        房间壳叫「模型-房间.glb」）
  *        → 压缩（网格 meshopt 压缩、贴图转 webp 且不超过 1024），放到这个物件 model 字段写的路径（一般是 assets/models/<物件 id>.glb）
+ *   5. 烟花形状：「烟花-名字.png」（可以放在 _inbox/烟花/ 文件夹里；黑底白线或透明底白线）
+ *        → 缩到 512 以内的灰度 png，放进 public/assets/fireworks/名字.png；fireworks.json 里没有就加一行（颜色默认白色）
  * 已经处理过、而且原文件没变的会跳过，所以反复运行没关系。
  * 其他文件（视频、手稿图……）没有固定规则，脚本只列出来，交给 AI 助手手动处理。
  * 最后自动重新生成 docs/ASSETS.md。
@@ -180,7 +182,7 @@ function toMp3(src, out) {
         if (isPhoto(full, g)) {
           found.push({ name: g, path: `${full}/${g}`, label: `${f}/${g}` });
           any = true;
-        } else if (/\.(jpe?g|png|webp|heic|heif)$/i.test(g)) {
+        } else if (/\.(jpe?g|png|webp|heic|heif)$/i.test(g) && !/^烟花-/.test(g)) {
           report.push(`⚠️ ${f}/${g}：文件名开头不是六位日期、照片清单里也没有它的编号，不知道是哪一场，先跳过（改成「251221南京粉来.jpg」再整理一次）`);
         }
       }
@@ -294,6 +296,52 @@ function normDate(s) {
 }
 
 await closeTs();
+
+// ------------------------------------------------------------ 5. 烟花形状
+// 「烟花-名字.png」（可以放在 _inbox/烟花/ 文件夹里）→ 512×512 以内的灰度 png，放进 public/assets/fireworks/名字.png；
+// fireworks.json 里还没有这张图就加一行（颜色先给白色、权重 1，之后手动改）
+{
+  const FW = /^烟花-(.+)\.(png|jpe?g|webp)$/i;
+  const found = [];
+  for (const f of files) {
+    const full = `${INBOX}/${f}`;
+    if (statSync(full).isDirectory()) {
+      let any = false;
+      for (const g of readdirSync(full).filter((x) => FW.test(x))) {
+        found.push({ name: g.match(FW)[1], path: `${full}/${g}`, label: `${f}/${g}` });
+        any = true;
+      }
+      if (any && readdirSync(full).filter((x) => !x.startsWith('.')).every((x) => FW.test(x))) handled.add(f);
+    } else if (FW.test(f)) {
+      found.push({ name: f.match(FW)[1], path: full, label: f });
+      handled.add(f);
+    }
+  }
+  if (found.length) {
+    mkdirSync('public/assets/fireworks', { recursive: true });
+    const jsonPath = 'public/content/fireworks.json';
+    const data = existsSync(jsonPath) ? readJson(jsonPath) : {};
+    data.shapes ??= [];
+    let added = 0;
+    for (const p of found) {
+      const rel = `assets/fireworks/${p.name}.png`;
+      const out = `public/${rel}`;
+      if (!fresh(p.path, out)) {
+        // 只需要看清黑白：缩到 512 以内、转灰度，体积很小
+        await sharp(p.path).resize(512, 512, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#000' }).grayscale().png({ compressionLevel: 9, palette: true, colors: 16 }).toFile(out);
+        report.push(`烟花 ${p.label}  ${kb(size(p.path))} → ${rel}  ${kb(size(out))}`);
+      }
+      if (!data.shapes.some((s) => s.image === rel)) {
+        data.shapes.push({ name: p.name, image: rel, colors: ['#ffffff'], weight: 1 });
+        added++;
+      }
+    }
+    if (added) {
+      writeJson(jsonPath, data);
+      report.push(`fireworks.json 新加了 ${added} 个形状（颜色默认白色，记得去改）`);
+    }
+  }
+}
 
 // ------------------------------------------------------------ 汇报 + 更新 ASSETS.md
 const rest = files.filter((f) => !handled.has(f));
