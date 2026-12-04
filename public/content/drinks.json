@@ -1,63 +1,308 @@
 {
-  "_说明": "按优先级从上到下匹配，第一个命中的就是结果。any = 任意，{\"not\": [...]} = 除了这些都行。",
+  "_说明": "调酒小游戏（PRD 4.7）。recipes 从上到下匹配，第一个命中的就是结果；都不命中 = plain「普通的一杯」（不进菜单）。base 基酒 / mixer 果汁 / fruit 水果 可以写：一个选项名、几选一 [\"可乐\", \"牛奶\"]、\"任意\"、或 {\"not\": [\"柠檬\", \"蓝莓\"]}（除了这些都行）。image 放进去就自动用图，没有就用代码画的酒杯（颜色用 color）。id 是存档用的英文名，别改。 options 里每样东西：shape 是代码画的样子（基酒 tall/square/round/flask，饮料 carton/can/bottle，水果 lemon/berries/mango/cherry/slice/orange），image 放了图就用图（透明底 png）。",
+  "options": {
+    "base": [
+      {
+        "name": "金酒",
+        "color": "#e8f1f6",
+        "shape": "tall",
+        "image": "assets/drinks/items/金酒.png"
+      },
+      {
+        "name": "伏特加",
+        "color": "#eef3f8",
+        "shape": "tall",
+        "image": "assets/drinks/items/伏特加.png"
+      },
+      {
+        "name": "威士忌",
+        "color": "#c8843a",
+        "shape": "square",
+        "image": "assets/drinks/items/威士忌.png"
+      },
+      {
+        "name": "朗姆酒",
+        "color": "#b5652b",
+        "shape": "round",
+        "image": "assets/drinks/items/朗姆酒.png"
+      },
+      {
+        "name": "白兰地",
+        "color": "#9a4a24",
+        "shape": "flask",
+        "image": "assets/drinks/items/白兰地.png"
+      },
+      {
+        "name": "龙舌兰",
+        "color": "#f0d98a",
+        "shape": "square",
+        "image": "assets/drinks/items/龙舌兰.png"
+      }
+    ],
+    "mixer": [
+      {
+        "name": "牛奶",
+        "color": "#f6f3ec",
+        "shape": "carton",
+        "image": "assets/drinks/items/牛奶.png"
+      },
+      {
+        "name": "可乐",
+        "color": "#4a2414",
+        "shape": "can",
+        "image": "assets/drinks/items/可乐.png"
+      },
+      {
+        "name": "苏打水",
+        "color": "#dff3fb",
+        "shape": "bottle",
+        "image": "assets/drinks/items/苏打水.png"
+      },
+      {
+        "name": "橙汁",
+        "color": "#f5a623",
+        "shape": "carton",
+        "image": "assets/drinks/items/橙汁.png"
+      },
+      {
+        "name": "柠檬汁",
+        "color": "#f3e27a",
+        "shape": "bottle",
+        "image": "assets/drinks/items/柠檬汁.png"
+      },
+      {
+        "name": "菠萝汁",
+        "color": "#f7d54a",
+        "shape": "can",
+        "image": "assets/drinks/items/菠萝汁.png"
+      }
+    ],
+    "fruit": [
+      {
+        "name": "柠檬",
+        "color": "#f6e04b",
+        "shape": "lemon",
+        "image": "assets/drinks/items/柠檬.png"
+      },
+      {
+        "name": "蓝莓",
+        "color": "#4a4fa8",
+        "shape": "berries",
+        "image": "assets/drinks/items/蓝莓.png"
+      },
+      {
+        "name": "芒果",
+        "color": "#ffb43a",
+        "shape": "mango",
+        "image": "assets/drinks/items/芒果.png"
+      },
+      {
+        "name": "樱桃",
+        "color": "#c8102e",
+        "shape": "cherry",
+        "image": "assets/drinks/items/樱桃.png"
+      },
+      {
+        "name": "青柠",
+        "color": "#8cc63f",
+        "shape": "slice",
+        "image": "assets/drinks/items/青柠.png"
+      },
+      {
+        "name": "橘子",
+        "color": "#f58a1f",
+        "shape": "orange",
+        "image": "assets/drinks/items/橘子.png"
+      }
+    ]
+  },
+  "ui": {
+    "title": "吧台 · 调一杯",
+    "columns": {
+      "base": "基酒",
+      "mixer": "果汁",
+      "fruit": "水果"
+    },
+    "make": "制作完成",
+    "pickHint": "把酒瓶、饮料和水果拖进杯子里",
+    "shaking": "摇一摇……",
+    "menu": "菜单",
+    "menuTitle": "酒单",
+    "collected": "已收集 {n} / {total}",
+    "again": "再调一杯",
+    "openMenu": "看看菜单",
+    "close": "关闭",
+    "newBadge": "新收藏！",
+    "hiddenBadge": "隐藏款",
+    "notInMenu": "这杯不进菜单",
+    "dragHint": "按住它，拖进杯子里",
+    "empty": "倒掉重来",
+    "glassEmpty": "杯子是空的"
+  },
+  "shake": {
+    "seconds": 1.5,
+    "sound": "assets/drinks/shake.mp3",
+    "volume": 0.8
+  },
+  "sounds": {
+    "pour": "assets/drinks/pour.mp3",
+    "plop": "assets/drinks/plop.mp3",
+    "volume": 0.7
+  },
+  "locked": "assets/drinks/locked.png",
+  "plain": {
+    "name": "普通的一杯",
+    "description": "味道还行，但好像少了点什么。换个搭配再试试？",
+    "image": "assets/drinks/plain.png"
+  },
   "recipes": [
     {
+      "id": "naiwashuo",
       "name": "奶娃朔",
       "base": "金酒",
       "mixer": "牛奶",
       "fruit": "芒果",
-      "image": "assets/textures/drink-01.png",
-      "description": "奶娃朔 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/naiwashuo.png",
+      "color": "#fbe3a8",
+      "description": "虽然是店内的招牌酒且为店长所钟爱，但由于过于抽象一般不向人展示",
       "hidden": true
     },
     {
+      "id": "chenmingliang",
       "name": "陈明亮",
-      "base": "any",
-      "mixer": "any",
+      "base": "任意",
+      "mixer": "任意",
       "fruit": "蓝莓",
-      "image": "assets/textures/drink-02.png",
-      "description": "陈明亮 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/chenmingliang.png",
+      "color": "#6a5acd",
+      "description": "果香饱满，入口偏甜，余味带一点苦",
       "hidden": false
     },
     {
+      "id": "xiaoliu",
+      "name": "小六",
+      "base": "任意",
+      "mixer": [
+        "可乐",
+        "牛奶"
+      ],
+      "fruit": {
+        "not": [
+          "蓝莓"
+        ]
+      },
+      "image": "assets/drinks/xiaoliu.png",
+      "color": "#5a2a16",
+      "description": "度数较低的气泡酒，入口味道比较冲但回味较温和",
+      "hidden": false
+    },
+    {
+      "id": "1900",
       "name": "1900",
-      "base": "朗姆酒",
-      "mixer": "any",
+      "base": "任意",
+      "mixer": {
+        "not": [
+          "可乐",
+          "牛奶"
+        ]
+      },
       "fruit": "柠檬",
-      "image": "assets/textures/drink-03.png",
-      "description": "1900 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/1900.png",
+      "color": "#e3b45c",
+      "description": "口感清爽偏酸，层次丰富，淡淡的柠檬味",
       "hidden": false
     },
     {
+      "id": "jimi",
+      "name": "吉米",
+      "base": "伏特加",
+      "mixer": {
+        "not": [
+          "可乐",
+          "牛奶"
+        ]
+      },
+      "fruit": {
+        "not": [
+          "蓝莓",
+          "柠檬"
+        ]
+      },
+      "image": "assets/drinks/jimi.png",
+      "color": "#a9dcea",
+      "description": "口感辛辣，闻起来有点刺鼻，杯沿带一点甜",
+      "hidden": false
+    },
+    {
+      "id": "an",
       "name": "安",
-      "base": "龙舌兰",
-      "mixer": "any",
-      "fruit": "樱桃",
-      "image": "assets/textures/drink-04.png",
-      "description": "安 的角色介绍占位（40–80 字）。",
+      "base": [
+        "龙舌兰",
+        "白兰地",
+        "金酒"
+      ],
+      "mixer": {
+        "not": [
+          "可乐",
+          "牛奶"
+        ]
+      },
+      "fruit": [
+        "樱桃",
+        "芒果"
+      ],
+      "image": "assets/drinks/an.png",
+      "color": "#e0436a",
+      "description": "红酒般醇厚丝滑的口感，带有明显的果香和坚果香",
       "hidden": false
     },
     {
+      "id": "fanfan",
       "name": "范范",
-      "base": "威士忌",
-      "mixer": "any",
+      "base": [
+        "白兰地",
+        "龙舌兰",
+        "金酒"
+      ],
+      "mixer": {
+        "not": [
+          "可乐",
+          "牛奶"
+        ]
+      },
       "fruit": "青柠",
-      "image": "assets/textures/drink-05.png",
-      "description": "范范 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/fanfan.png",
+      "color": "#bccb4e",
+      "description": "层次丰富，酒味比较明显且后劲很足，不太建议酒量不好的朋友尝试。",
       "hidden": false
     },
     {
+      "id": "weilan",
       "name": "微岚",
-      "base": "白兰地",
-      "mixer": "any",
+      "base": [
+        "白兰地",
+        "龙舌兰",
+        "金酒"
+      ],
+      "mixer": {
+        "not": [
+          "可乐",
+          "牛奶"
+        ]
+      },
       "fruit": "橘子",
-      "image": "assets/textures/drink-06.png",
-      "description": "微岚 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/weilan.png",
+      "color": "#f08a3c",
+      "description": "浓郁的橙皮果香，度数较低，刚入口时可能有比较重的苦味，但有清甜的回甘",
       "hidden": false
     },
     {
+      "id": "jinfashuo",
       "name": "金发朔",
-      "base": "朗姆酒",
+      "base": [
+        "朗姆酒",
+        "威士忌"
+      ],
       "mixer": "菠萝汁",
       "fruit": {
         "not": [
@@ -65,97 +310,50 @@
           "蓝莓"
         ]
       },
-      "image": "assets/textures/drink-07.png",
-      "description": "金发朔 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/jinfashuo.png",
+      "color": "#f6cf3e",
+      "description": "成熟的果香，口感浓郁丝滑，是这个季节的限定酒",
       "hidden": false
     },
     {
-      "name": "马特",
-      "base": "伏特加",
-      "mixer": "橙汁",
-      "fruit": {
-        "not": [
-          "蓝莓"
-        ]
-      },
-      "image": "assets/textures/drink-08.png",
-      "description": "马特 的角色介绍占位（40–80 字）。",
-      "hidden": false
-    },
-    {
+      "id": "chengbo",
       "name": "程勃",
-      "base": "龙舌兰",
-      "mixer": "橙汁",
+      "base": [
+        "威士忌",
+        "朗姆酒"
+      ],
+      "mixer": [
+        "橙汁",
+        "柠檬汁"
+      ],
       "fruit": {
         "not": [
-          "樱桃",
+          "柠檬",
           "蓝莓"
         ]
       },
-      "image": "assets/textures/drink-09.png",
-      "description": "程勃 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/chengbo.png",
+      "color": "#f27a2a",
+      "description": "根据某个古早秘方酿造而成。入口微甜，带柑橘果香，后调呈酸味",
       "hidden": false
     },
     {
-      "name": "小六",
-      "base": "威士忌",
-      "mixer": "可乐",
-      "fruit": {
-        "not": [
-          "青柠",
-          "蓝莓"
-        ]
-      },
-      "image": "assets/textures/drink-10.png",
-      "description": "小六 的角色介绍占位（40–80 字）。",
-      "hidden": false
-    },
-    {
+      "id": "noname",
       "name": "noname",
-      "base": "白兰地",
-      "mixer": "柠檬汁",
+      "base": [
+        "威士忌",
+        "朗姆酒"
+      ],
+      "mixer": "苏打水",
       "fruit": {
         "not": [
-          "橘子",
+          "柠檬",
           "蓝莓"
         ]
       },
-      "image": "assets/textures/drink-11.png",
-      "description": "noname 的角色介绍占位（40–80 字）。",
-      "hidden": false
-    },
-    {
-      "name": "黑猫朔",
-      "base": "金酒",
-      "mixer": {
-        "not": [
-          "牛奶"
-        ]
-      },
-      "fruit": {
-        "not": [
-          "蓝莓"
-        ]
-      },
-      "image": "assets/textures/drink-12.png",
-      "description": "黑猫朔 的角色介绍占位（40–80 字）。",
-      "hidden": false
-    },
-    {
-      "name": "吉米",
-      "base": "伏特加",
-      "mixer": {
-        "not": [
-          "橙汁"
-        ]
-      },
-      "fruit": {
-        "not": [
-          "蓝莓"
-        ]
-      },
-      "image": "assets/textures/drink-13.png",
-      "description": "吉米 的角色介绍占位（40–80 字）。",
+      "image": "assets/drinks/noname.png",
+      "color": "#f1e38a",
+      "description": "口感清冽干爽，整体比较轻盈，没什么酒味但度数较高",
       "hidden": false
     }
   ]

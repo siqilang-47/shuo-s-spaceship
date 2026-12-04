@@ -9,7 +9,7 @@
  *   'asset'   素材路径（文字），还会检查这个文件是否真的存在
  *   'optionalAsset'  素材路径，但可以留空 ""（还没有这个素材时），留空时程序跳过它
  *   'color'   颜色，如 "#ffcc00"
- *   'match'   调酒用："any"（任意）、某个选项名、或 {"not": [...]}（排除）
+ *   'match'   调酒用："任意" 或 "any"、某个选项名、["选项1", "选项2"]（几个里任一个）、或 {"not": [...]}（排除）
  *   { list: 规则, min? }   列表
  *   { fields: {...} }      对象；字段名后加 ? 表示可以不写
  *   { pattern, desc }      必须符合某个格式的文字
@@ -229,19 +229,61 @@ export const CONTENT_FILES = {
     },
   },
   drinks: {
-    label: '调酒配方',
+    label: '吧台调酒（选项、配方、收藏卡）',
     rule: {
       fields: {
+        // 三排可以拖的东西（每排 6 个）：name 显示的字；color 酒 / 饮料 / 水果的颜色；
+        // shape 代码画成什么样（基酒 tall/square/round/flask，饮料 carton/can/bottle，水果 lemon/berries/mango/cherry/slice/orange）；
+        // image 放了这张图就用图代替代码画的（文件不在不报错）
+        options: {
+          fields: {
+            base: { list: { fields: { name: 'text', color: 'color', 'shape?': 'text', 'image?': 'optionalAsset' } }, min: 1 },
+            mixer: { list: { fields: { name: 'text', color: 'color', 'shape?': 'text', 'image?': 'optionalAsset' } }, min: 1 },
+            fruit: { list: { fields: { name: 'text', color: 'color', 'shape?': 'text', 'image?': 'optionalAsset' } }, min: 1 },
+          },
+        },
+        // 界面上的固定文字；collected 里的 {n} {total} 会换成数字
+        'ui?': {
+          fields: {
+            'title?': 'text',
+            'columns?': { fields: { 'base?': 'text', 'mixer?': 'text', 'fruit?': 'text' } },
+            'make?': 'text',
+            'pickHint?': 'text',
+            'dragHint?': 'text', // 只点不拖时冒出来的提示
+            'empty?': 'text', // 「倒掉重来」按钮
+            'glassEmpty?': 'text',
+            'shaking?': 'text',
+            'menu?': 'text',
+            'menuTitle?': 'text',
+            'collected?': 'text',
+            'again?': 'text',
+            'openMenu?': 'text',
+            'close?': 'text',
+            'newBadge?': 'text',
+            'hiddenBadge?': 'text',
+            'notInMenu?': 'text',
+          },
+        },
+        // 摇酒：seconds 摇多久；sound 摇酒声（文件不在就用代码合成）；volume 音量 0~1
+        'shake?': { fields: { 'seconds?': 'number', 'sound?': 'optionalAsset', 'volume?': 'number' } },
+        // 倒进杯子的「咕嘟」、水果掉进去的「扑通」：文件不在就用代码合成
+        'sounds?': { fields: { 'pour?': 'optionalAsset', 'plop?': 'optionalAsset', 'volume?': 'number' } },
+        'locked?': 'optionalAsset', // 菜单里没解锁的问号卡图；文件不在就用代码画的问号
+        // 都不命中时弹出的「普通的一杯」（不进菜单）
+        plain: { fields: { name: 'text', description: 'text', 'image?': 'optionalAsset' } },
+        // 配方：从上到下匹配，第一个命中的就是结果
         recipes: {
           list: {
             fields: {
+              id: 'text', // 英文名（存档用，别改）
               name: 'text',
               base: 'match',
               mixer: 'match',
               fruit: 'match',
-              image: 'asset',
+              image: 'asset', // 文件不在就用代码画的酒杯
+              'color?': 'color', // 代码画的酒杯里酒的颜色
               description: 'text',
-              hidden: 'boolean',
+              hidden: 'boolean', // 隐藏款：解锁后卡片带闪光
             },
           },
           min: 1,

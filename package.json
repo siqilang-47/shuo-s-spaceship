@@ -12,7 +12,8 @@
     "assets:room": "node scripts/process-room-textures.mjs",
     "inbox": "node scripts/inbox.mjs",
     "assets:doc": "node scripts/assets-doc.mjs",
-    "fonts:letter": "node scripts/letter-fonts.mjs"
+    "fonts:letter": "node scripts/letter-fonts.mjs",
+    "test:drinks": "node scripts/test-drinks.mjs"
   },
   "dependencies": {
     "@fontsource/gochi-hand": "^5.3.0",
