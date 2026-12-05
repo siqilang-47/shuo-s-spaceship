@@ -1,0 +1,359 @@
+{
+  "说明": "飞船墙上 / 地上的装饰（画架、相框、海报、毛毡板）。每一项：id（别改）/ name 名字 / type 种类（easel 画架、frame 相框、poster 海报、board 毛毡板）/ image 图片（换图改这里，图片比例自动算，不拉伸不裁切）/ model 正式模型（画架用 assets/models/easel.glb，由 tools/build_easel.py 在 Blender 里生成；空着 = 代码拼的；用模型时画布宽固定 0.72 米，width / height 只管代码拼的那个）/ wall 哪面墙（front 前、right 右、back 后、left 左）/ x 沿墙左右多少米（面对那面墙，0 = 墙正中，正数往右）/ y 高度（画架是 0 = 放在地上；墙上的东西是画面中心离地多高）/ width 画面宽多少米（高按图片比例自动算）/ out 离墙多远（米）/ tilt 歪多少度（正数逆时针）/ style 相框样式（walnut 胡桃木宽框、silver 银色细框）/ mat 白卡纸宽多少米（不写：胡桃木框 0.035、银框 0.03）/ turn 画架转多少度（从上往下看，正数逆时针）/ zoom 点了镜头能不能推近（不写 = 跟着最上面的 zoom）。 相框的模型由 npm run decor:models 按图片比例在 Blender 里生成（换了图片或改了 width / style / mat 之后要再跑一次）。 zoomDistance = 点了镜头停在离画面多远（米，越大越远）。",
+  "enabled": true,
+  "zoom": true,
+  "zoomDistance": 1.6,
+  "brightness": 0.18,
+  "items": [
+    {
+      "id": "easel",
+      "name": "画架",
+      "type": "easel",
+      "image": "assets/decor/easel.webp",
+      "model": "assets/models/easel.glb",
+      "wall": "front",
+      "x": 1.9,
+      "y": 0,
+      "out": 0.32,
+      "width": 0.72,
+      "height": 1.5,
+      "turn": -12
+    },
+    {
+      "id": "frame-1",
+      "name": "左墙相框 1",
+      "type": "frame",
+      "image": "assets/decor/frame-1.webp",
+      "model": "assets/models/decor-frame-1.glb",
+      "style": "walnut",
+      "wall": "left",
+      "x": -0.88,
+      "y": 1.8,
+      "width": 0.3,
+      "tilt": -1.5
+    },
+    {
+      "id": "frame-2",
+      "name": "左墙相框 2",
+      "type": "frame",
+      "image": "assets/decor/frame-2.webp",
+      "model": "assets/models/decor-frame-2.glb",
+      "style": "silver",
+      "wall": "left",
+      "x": -0.74,
+      "y": 1.36,
+      "width": 0.24,
+      "tilt": 1.2
+    },
+    {
+      "id": "frame-3",
+      "name": "左墙相框 3",
+      "type": "frame",
+      "image": "assets/decor/frame-3.webp",
+      "model": "assets/models/decor-frame-3.glb",
+      "style": "silver",
+      "wall": "left",
+      "x": -0.56,
+      "y": 2.12,
+      "width": 0.16,
+      "tilt": 2
+    },
+    {
+      "id": "frame-4",
+      "name": "左墙相框 4",
+      "type": "frame",
+      "image": "assets/decor/frame-4.webp",
+      "model": "assets/models/decor-frame-4.glb",
+      "style": "silver",
+      "wall": "left",
+      "x": 1.33,
+      "y": 1.97,
+      "width": 0.18,
+      "tilt": -1
+    },
+    {
+      "id": "frame-5",
+      "name": "左墙相框 5",
+      "type": "frame",
+      "image": "assets/decor/frame-5.webp",
+      "model": "assets/models/decor-frame-5.glb",
+      "style": "silver",
+      "wall": "left",
+      "x": 0.72,
+      "y": 1.41,
+      "width": 0.22,
+      "tilt": -2
+    },
+    {
+      "id": "frame-6",
+      "name": "左墙相框 6",
+      "type": "frame",
+      "image": "assets/decor/frame-6.webp",
+      "model": "assets/models/decor-frame-6.glb",
+      "style": "walnut",
+      "wall": "left",
+      "x": 1.22,
+      "y": 1.44,
+      "width": 0.2,
+      "tilt": 1.8
+    },
+    {
+      "id": "frame-7",
+      "name": "左墙相框 7",
+      "type": "frame",
+      "image": "assets/decor/frame-7.webp",
+      "model": "assets/models/decor-frame-7.glb",
+      "style": "walnut",
+      "wall": "left",
+      "x": 0.86,
+      "y": 1.93,
+      "width": 0.34,
+      "tilt": 1
+    },
+    {
+      "id": "poster",
+      "name": "WANTED 海报",
+      "type": "poster",
+      "image": "assets/decor/poster.webp",
+      "model": "assets/models/decor-poster.glb",
+      "mount": "none",
+      "pins": [
+        [
+          0.05,
+          0.083
+        ],
+        [
+          0.953,
+          0.105
+        ],
+        [
+          0.05,
+          0.904
+        ],
+        [
+          0.95,
+          0.895
+        ]
+      ],
+      "wall": "right",
+      "x": 2,
+      "y": 1.68,
+      "width": 0.62,
+      "tilt": -1
+    },
+    {
+      "id": "feltboard-1",
+      "name": "毛毡板 1",
+      "type": "board",
+      "image": "assets/decor/feltboard-1.webp",
+      "model": "assets/models/decor-feltboard-1.glb",
+      "style": "wood",
+      "wall": "right",
+      "x": -1.68,
+      "y": 1.38,
+      "width": 0.74,
+      "tilt": 0,
+      "pixelSize": [
+        1280,
+        720
+      ],
+      "corkSample": [
+        20,
+        390,
+        230,
+        540
+      ],
+      "pieces": [
+        {
+          "name": "拍立得 1",
+          "corners": [
+            [
+              58,
+              64
+            ],
+            [
+              371,
+              64
+            ],
+            [
+              370,
+              366
+            ],
+            [
+              58,
+              366
+            ]
+          ],
+          "pin": [
+            230,
+            50
+          ]
+        },
+        {
+          "name": "拍立得 2",
+          "corners": [
+            [
+              466,
+              48
+            ],
+            [
+              769,
+              54
+            ],
+            [
+              766,
+              357
+            ],
+            [
+              460,
+              353
+            ]
+          ],
+          "pin": [
+            622,
+            48
+          ]
+        },
+        {
+          "name": "拍立得 3",
+          "corners": [
+            [
+              916,
+              46
+            ],
+            [
+              1228,
+              50
+            ],
+            [
+              1225,
+              363
+            ],
+            [
+              913,
+              360
+            ]
+          ],
+          "pin": [
+            1098,
+            44
+          ]
+        },
+        {
+          "name": "拍立得 4",
+          "corners": [
+            [
+              262,
+              369
+            ],
+            [
+              562,
+              377
+            ],
+            [
+              556,
+              684
+            ],
+            [
+              248,
+              676
+            ]
+          ],
+          "pin": [
+            413,
+            362
+          ]
+        },
+        {
+          "name": "拍立得 5",
+          "corners": [
+            [
+              772,
+              316
+            ],
+            [
+              1017,
+              452
+            ],
+            [
+              880,
+              697
+            ],
+            [
+              640,
+              563
+            ]
+          ],
+          "pin": [
+            912,
+            378
+          ]
+        },
+        {
+          "name": "车票",
+          "corners": [
+            [
+              1063,
+              407
+            ],
+            [
+              1259,
+              388
+            ],
+            [
+              1266,
+              476
+            ],
+            [
+              1073,
+              495
+            ]
+          ],
+          "pin": [
+            1170,
+            388
+          ]
+        },
+        {
+          "name": "小票",
+          "corners": [
+            [
+              1006,
+              516
+            ],
+            [
+              1170,
+              528
+            ],
+            [
+              1192,
+              720
+            ],
+            [
+              1006,
+              720
+            ]
+          ],
+          "pin": [
+            1035,
+            510
+          ]
+        }
+      ],
+      "base": "assets/decor/feltboard-1-base.webp"
+    },
+    {
+      "id": "feltboard-2",
+      "name": "毛毡板 2",
+      "type": "board",
+      "image": "assets/decor/feltboard-2.webp",
+      "model": "assets/models/decor-feltboard-2.glb",
+      "style": "wood",
+      "wall": "right",
+      "x": -1.95,
+      "y": 1.93,
+      "width": 0.56,
+      "tilt": 0
+    }
+  ]
+}

@@ -354,6 +354,44 @@
 | 红色电话：平时点电话随机放的第 1 段 | `public/assets/audio/phone/phone-1.mp3` | mp3，128kbps，几秒到十几秒 | 正式 |
 | 红色电话：平时点电话随机放的第 2 段 | `public/assets/audio/phone/phone-2.mp3` | mp3，128kbps，几秒到十几秒 | 正式 |
 
+### 墙上 / 地上的装饰（画架、相框、海报、毛毡板）（`public/content/decor.json`）
+
+**换装饰的图**（画架、左墙七个相框、右墙海报、两块毛毡板）：新图压到长边 1600、≤ 400 KB 的 webp，**同名覆盖** `public/assets/decor/` 里对应的文件（或改 `public/content/decor.json` 里那一项的 `image`），然后运行 `npm run decor:models`：在后台调 Blender 按新图的比例重新生成边框 / 画布 / 纸张模型，压缩好放进 `public/assets/models/`，路径自动写回 decor.json。不跑也不会坏，只是比例不一样时会裁掉一点边。
+
+**挪位置**：改 decor.json 每项的 `x`（沿墙左右，米，面对那面墙往右为正）/ `y`（高低）/ `tilt`（歪几度），刷新就生效，不用重新生成模型。改 `width`（大小）/ `style`（walnut 胡桃木、silver 银框、wood 浅色木）/ `mat`（白卡纸宽）/ `mount`（海报：none 直接贴墙、clips 银夹子、frame 细银框）后要跑 `npm run decor:models`。
+
+**海报**：要先把纸从背景里抠出来（透明底），撕边形状就是图片的透明边；`pins` 是纸贴墙（或夹子）的几个点在图里的位置（0~1，从左上量）。
+
+**毛毡板 1 的拍立得**：换图后要在 `pieces` 里重新写每张纸片的四个角（左上、右上、右下、左下）和图钉位置（像素，按 `pixelSize` 量），`corkSample` 是一块干净软木的范围；跑 `npm run decor:models` 会把纸片原来的位置补成软木做底图。
+
+**点击**：点装饰镜头微微推近（`zoomDistance` = 停在离画多远，米）；`zoom: false` 只陈列不能点（总开关或每一项都能写）。毛毡板上的纸片点一下绕图钉晃。
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 装饰「画架」的图片 | `public/assets/decor/easel.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「画架」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/easel.glb` | glb | 正式 |
+| 装饰「左墙相框 1」的图片 | `public/assets/decor/frame-1.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 1」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-1.glb` | glb | 正式 |
+| 装饰「左墙相框 2」的图片 | `public/assets/decor/frame-2.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 2」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-2.glb` | glb | 正式 |
+| 装饰「左墙相框 3」的图片 | `public/assets/decor/frame-3.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 3」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-3.glb` | glb | 正式 |
+| 装饰「左墙相框 4」的图片 | `public/assets/decor/frame-4.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 4」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-4.glb` | glb | 正式 |
+| 装饰「左墙相框 5」的图片 | `public/assets/decor/frame-5.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 5」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-5.glb` | glb | 正式 |
+| 装饰「左墙相框 6」的图片 | `public/assets/decor/frame-6.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 6」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-6.glb` | glb | 正式 |
+| 装饰「左墙相框 7」的图片 | `public/assets/decor/frame-7.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「左墙相框 7」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-frame-7.glb` | glb | 正式 |
+| 装饰「WANTED 海报」的图片 | `public/assets/decor/poster.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「WANTED 海报」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-poster.glb` | glb | 正式 |
+| 装饰「毛毡板 1」的图片 | `public/assets/decor/feltboard-1.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「毛毡板 1」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-feltboard-1.glb` | glb | 正式 |
+| 毛毡板「毛毡板 1」的软木底图（npm run decor:models 自动生成，不用手放） | `public/assets/decor/feltboard-1-base.webp` | webp | 正式 |
+| 装饰「毛毡板 2」的图片 | `public/assets/decor/feltboard-2.webp` | webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models | 正式 |
+| 装饰「毛毡板 2」的模型（npm run decor:models 自动生成，不用手放） | `public/assets/models/decor-feltboard-2.glb` | glb | 正式 |
+
 ### 信箱来信（点信箱抽到的手写信）（`public/content/letters.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |

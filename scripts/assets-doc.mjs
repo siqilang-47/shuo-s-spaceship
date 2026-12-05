@@ -69,6 +69,9 @@ const CONTENT_INFO = {
   'phone.clips[].src': ['红色电话：平时点电话随机放的第 {n} 段', 'mp3，128kbps，几秒到十几秒'],
   'game.levels[].bgm.src': ['小游戏「{character}」这一关的背景音乐（进关卡循环）', 'mp3，128kbps，≤ 3 MB，能首尾相接循环'],
   'easter.porthole.sound': ['舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」）', 'mp3，128kbps，2 秒左右'],
+  'decor.items[].image': ['装饰「{name}」的图片', 'webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models'],
+  'decor.items[].model': ['装饰「{name}」的模型（npm run decor:models 自动生成，不用手放）', 'glb'],
+  'decor.items[].base': ['毛毡板「{name}」的软木底图（npm run decor:models 自动生成，不用手放）', 'webp'],
   'story.cutscene.video': ['黑化剧情解法 1：过场动画（空着就用代码画的像素过场）', 'mp4（H.264）或 gif，15–20 秒'],
 };
 
@@ -93,6 +96,12 @@ const INBOX_HINT = {
     '**只改文字**：直接改 `public/content/photos.json` 里每张的 `show`（剧名）/ `date` / `venue`（城市剧场）/ `note`（备注，悬停字幕第二行小字）。`counter.enabled` 关掉右下角「已点亮 x / 总数」。\n\n' +
     '**照片比相框多**：正式模型 `photowall.glb` 有几个相框（`photo_slot_XX`）就按 photos.json 的顺序挂前几张，多的先不挂（右下角「已点亮 x / 总数」的总数也是相框数）。横竖不一样时照片按比例铺满相框、多的居中裁掉。要全挂上就让 Codex 在模型里加相框。\n\n' +
     '**换了照片墙模型以后**（相框位置 / 数量变了）：把 `src/modules/photowall/index.ts` 里的 `LAYOUT` 改个新名字（比如带上日期），老玩家拖过的顺序会清掉一次、改用新模型里的位置，点亮的照片保留。',
+  decor:
+    '**换装饰的图**（画架、左墙七个相框、右墙海报、两块毛毡板）：新图压到长边 1600、≤ 400 KB 的 webp，**同名覆盖** `public/assets/decor/` 里对应的文件（或改 `public/content/decor.json` 里那一项的 `image`），然后运行 `npm run decor:models`：在后台调 Blender 按新图的比例重新生成边框 / 画布 / 纸张模型，压缩好放进 `public/assets/models/`，路径自动写回 decor.json。不跑也不会坏，只是比例不一样时会裁掉一点边。\n\n' +
+    '**挪位置**：改 decor.json 每项的 `x`（沿墙左右，米，面对那面墙往右为正）/ `y`（高低）/ `tilt`（歪几度），刷新就生效，不用重新生成模型。改 `width`（大小）/ `style`（walnut 胡桃木、silver 银框、wood 浅色木）/ `mat`（白卡纸宽）/ `mount`（海报：none 直接贴墙、clips 银夹子、frame 细银框）后要跑 `npm run decor:models`。\n\n' +
+    '**海报**：要先把纸从背景里抠出来（透明底），撕边形状就是图片的透明边；`pins` 是纸贴墙（或夹子）的几个点在图里的位置（0~1，从左上量）。\n\n' +
+    '**毛毡板 1 的拍立得**：换图后要在 `pieces` 里重新写每张纸片的四个角（左上、右上、右下、左下）和图钉位置（像素，按 `pixelSize` 量），`corkSample` 是一块干净软木的范围；跑 `npm run decor:models` 会把纸片原来的位置补成软木做底图。\n\n' +
+    '**点击**：点装饰镜头微微推近（`zoomDistance` = 停在离画多远，米）；`zoom: false` 只陈列不能点（总开关或每一项都能写）。毛毡板上的纸片点一下绕图钉晃。',
   safe: '**换证书**：把新图放到下面 `certificate` 的路径（同名覆盖，jpg 压到 500 KB 以内），或改 `public/content/safe.json`。密码 `code`、输错 3 次后的提示 `hint` 也在那里。\n\n' +
     '**改密码**：改 `public/content/safe.json` 的 `code`（默认 `1211`，4 位数字），提示文字跟着改 `hint`；连续错几次出提示改 `hintAfter`。已经打开过保险柜的设备会直接开门，想重新体验点右上角「重新开始」或网址加 `?reset=1`。\n\n' +
     '**证书的位置**：正式模型 `safe.glb` 里柜内立着的 `certificate` 那一面贴这张图（竖版，A4 比例 210:297 最合适）；开门后点它看全屏大图。',

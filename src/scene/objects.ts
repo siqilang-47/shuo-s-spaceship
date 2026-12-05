@@ -24,7 +24,7 @@ import { COCKPIT_WINDOW } from './views';
  */
 
 export type WallId = 'front' | 'right' | 'back' | 'left';
-export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story' | 'easter' | 'mailbox';
+export type ModuleId = 'desk' | 'computer' | 'game' | 'fireworks' | 'recordshop' | 'frog' | 'cat' | 'photowall' | 'bar' | 'story' | 'easter' | 'mailbox' | 'decor';
 /**
  * box 方块 · cylinder 圆柱
  * glass 半透明玻璃（驾驶舱窗用，会贴着弧形墙弯过来）

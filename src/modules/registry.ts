@@ -2,6 +2,7 @@ import { OBJECTS, type ModuleId } from '../scene/objects';
 import bar from './bar';
 import cat from './cat';
 import computer from './computer';
+import decor from './decor';
 import desk from './desk';
 import easter from './easter';
 import fireworks from './fireworks';
@@ -30,6 +31,7 @@ export const MODULES: Record<ModuleId, FocusModule> = {
   story,
   easter,
   mailbox,
+  decor,
 };
 
 /**

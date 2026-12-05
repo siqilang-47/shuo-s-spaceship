@@ -264,6 +264,23 @@ Blender 是 Z 朝上；用 glTF 导出器勾选 **+Y Up**（默认就是）后�
 4. 概念图里台面正中有一盘水果、左边有两个摇酒壶，模型里没有水果盘、只有一个 `shaker`。要加的话：水果盘随便命名（只陈列），第二个摇酒壶别叫 `shaker`（网页只摇第一个）。
 5. 电话的 `handset` 原点在挂钩那头，网页「拿起听筒」就是绕它挪的，**请保持**；`dial` 原点在圆心（以后要做拨号转动）。
 
+### 4.6 装饰（12/5，`public/content/decor.json`，`src/modules/decor`）
+
+画架、相框、海报、毛毡板**不在 `objects.ts` 里**，全部由 `decor.json` 摆：每项 `wall`（哪面墙）+ `x`（沿墙左右，米，面对那面墙往右为正，0 = 墙正中）+ `y`（中心高度；画架是地面 0）+ `tilt`（歪几度）；画架另有 `out`（离墙多远）/ `turn`（转几度）。挂墙的自动跟着弯墙和 1 米以上往里收的斜度贴墙（`frame.ts` 的 `hangOnWall`）。
+
+模型由脚本在 Blender 后台生成（**不用打开 Blender、不保存 .blend**），`npm run decor:models` 一条命令：生成 → 压缩 → 写回 `decor.json` 的 `model`。
+
+| 装饰 | 位置 | 模型 / 脚本 | 部件 |
+| --- | --- | --- | --- |
+| 画架 `easel` | 前墙，书桌右边，地上 | `easel.glb` ← `tools/build_easel.py`（浅色木纹贴图代码画） | `canvas`（原点在画布下沿，网页按图片比例竖着拉）→ `canvas_face`（贴图）；`clamp` 顶上夹子跟着挪 |
+| 相框 `frame-1…7` | 左墙舷窗两边 | `decor-frame-N.glb` ← `tools/build_frames.py` | `frame`（walnut 胡桃木线脚宽框 / silver 银色细框）、`mat`（白卡纸，内口 45° 斜切）、`picture`（贴图）、`back` |
+| 海报 `poster` | 右墙红色电话右边 | `decor-poster.glb` ← 同上 | `picture` = 细分的起伏纸面（图片是抠好的透明底，撕边形状靠图片的透明部分）；`mount` none 直接贴墙（`pins` 那几处贴墙）/ clips 四角银色长尾夹 `clip_XX` / frame 细银框 |
+| 毛毡板 `feltboard-1/2` | 右墙吧台左边，上下错开 | `decor-feltboard-N.glb` ← 同上 | `frame`（浅色木框，贴图 `tools/textures/wood-light.png`）、`picture`（软木底图）、`piece_XX`（单独的纸片：原点在图钉上，网页绕它晃；正面材质 `piece` 贴原图，四边白纸边） |
+
+所有图片都按真实比例生成外框（不拉伸、不裁切）。网页只换贴图（glb 里 UV 是 v 朝下，`flipY = false`），图片比例和模型对不上时按比例裁一点并在控制台提醒去跑 `npm run decor:models`。模型文件不在时用代码拼的简化版（`easel.ts` / `frame.ts`）。
+
+毛毡板 1 的纸片位置写在 `decor.json` 的 `pieces`（每张四个角 + 图钉，像素坐标按 `pixelSize` 量）；`tools/felt_base.py` 把这些位置补成软木（样本取 `corkSample` 那块），生成 `<id>-base.webp` 当底图。
+
 ---
 
 ## 5. 代码会去找的部件名字

@@ -30,6 +30,7 @@ import { ObjectLabels } from './ui/objectLabels';
 import * as ui from './ui/screens';
 import { mountResetButton } from './ui/resetButton';
 import { mountAchievements } from './modules/achievements';
+import { preloadDecor } from './modules/decor/config';
 import { mountSaveViewer } from './ui/saveViewer';
 import { mountSoundToggle } from './ui/soundToggle';
 
@@ -66,12 +67,14 @@ const contentReady = loadAllContent();
 const texturesReady = loadRoomTextures(contentReady);
 // 物件的正式模型（public/assets/models/<id>.glb，没有的就用占位几何体），也算进进度条
 const modelsReady = loadObjectModels();
+// 墙上 / 地上装饰的图片（decor.json）：先下好，进飞船时相框大小已经按图片比例算好
+const decorReady = preloadDecor(contentReady);
 void contentReady
   .catch((err) => {
     // 正常情况下不会走到这里；万一走到，也只提示、不白屏
     console.error('[内容配置] 读取内容时出现意外错误：', err);
   })
-  .then(() => Promise.all([texturesReady, modelsReady]))
+  .then(() => Promise.all([texturesReady, modelsReady, decorReady]))
   .finally(() => (contentDone = true));
 
 mountSaveViewer(); // ?debug=1 调试面板里的「查看存档」

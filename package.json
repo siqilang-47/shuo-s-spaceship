@@ -13,7 +13,8 @@
     "inbox": "node scripts/inbox.mjs",
     "assets:doc": "node scripts/assets-doc.mjs",
     "fonts:letter": "node scripts/letter-fonts.mjs",
-    "test:drinks": "node scripts/test-drinks.mjs"
+    "test:drinks": "node scripts/test-drinks.mjs",
+    "decor:models": "node scripts/build-decor-models.mjs"
   },
   "dependencies": {
     "@fontsource/gochi-hand": "^5.3.0",

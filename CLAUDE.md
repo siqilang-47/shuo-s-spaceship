@@ -21,7 +21,7 @@ src/
   content/           读取并校验 public/content/*.json（schema.ts 定义字段规则）
   scene/             three.js：舞台、星空、视差、加载管理器、飞船场景
   modules/           交互模块，每个一个文件夹：
-                     desk computer game fireworks recordshop cat photowall bar
+                     desk computer game fireworks recordshop cat photowall bar decor（装饰）…
   state/             全站存档 save.ts、声音管家 sound.ts
   ui/                界面层（开场、进度条、按钮、聚焦态遮罩等）
 public/
@@ -108,7 +108,7 @@ docs/style/          概念图（参考用）
 - 名字（12/4）：电视墙在网页上叫「小蛙」（`objects.ts` 的 name）；黑猫 `cat` 标了 `noLabel`（悬停照样发光、能点，只是不显示名字）；电脑桌面「信」图标显示 `computer.json` 的 `apps.letterIcon`（「？？？」），打开的信窗口标题还是 `apps.letter`；吧台面板标题是 `drinks.json` 的 `ui.title`（「黑猫星际酒吧」）。
 - **电脑桌面壁纸**（12/5）：`computer.json` 的 `desktop.wallpaper`（现在 `assets/textures/desktop-wallpaper.jpg`，1280×720）。飞船里远看的电脑屏幕和点开后的桌面都**按比例铺满、居中裁掉多的，不拉伸**（3D 屏幕用 `shipRoom.ts` 的 `coverTexture` + `partAspect`，桌面用 CSS `cover`）。壁纸偏暗，所以桌面底栏 `.pc-dock` 底色调到 0.62 不透明，图标看得清；换亮的壁纸可以调回去。
 - 像素小游戏关卡（12/4 缩短）：`game.ts` 的 `NPC_X` 190、`WORLD` 480、`SPEED` 80，进关卡走 2 秒左右就碰到 NPC。
-- 可点物件现在一共 13 个（多了红色电话——12/5 起剧情外随时能点、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内。
+- 可点物件现在一共 13 个（多了红色电话——12/5 起剧情外随时能点、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内；装饰（画架、相框、海报、毛毡板和上面的拍立得）也不算。
 
 ## 左墙 / 后墙 / 右墙正式模型 / Blender 摆放（左墙 12/3，后墙、右墙 12/4）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。
@@ -119,6 +119,14 @@ docs/style/          概念图（参考用）
 - 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。leftdecor 只陈列（`clickable: false`，不发光）；mailbox 能点（见下面「信箱来信」），porthole 是隐藏彩蛋。
 - 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
 - **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness / color，比如黑猫、猫垫的绒毛光泽调到 0.15，不然在网页里发灰；保险柜银色 brightness 0.42 才和 Blender 一样是深枪灰；`color` 是临时给程序化材质（导出会变白）补颜色，Codex 改成纯色后可以删掉）。实现在 `src/scene/look.ts`。
+
+## 墙上 / 地上的装饰（12/5，`src/modules/decor`）
+- 画架（前墙书桌右边）、左墙七个相框（舷窗两边，12/5 用户定的排版）、右墙 WANTED 海报（红色电话右边，**纸直接贴墙**，不要夹子、不要框——12/5 用户定）、右墙两块毛毡板（吧台左边上下错开）。**不在 `objects.ts` 里**，全由 `public/content/decor.json` 摆（`wall / x / y / tilt`，画架 `out / turn`）；`schema.ts` 有 `decor` 规则。
+- **模型都由 Blender 后台脚本生成**：`npm run decor:models`（`scripts/build-decor-models.mjs` → `tools/build_easel.py` 画架、`tools/build_frames.py` 相框 / 海报 / 毛毡板，毛毡板有 `pieces` 时先跑 `tools/felt_base.py` 补软木底图 `<id>-base.webp`）→ 压缩到 `assets/models/easel.glb`、`decor-<id>.glb` → 写回 decor.json 的 `model`。**换图、改 width / style / mat / mount / pins / pieces 后要跑一次**；只挪 x / y / tilt 不用。边框按图片真实比例生成，图片不拉伸不裁切。部件名见 `docs/SCENE_SPEC.md` 4.6。
+- 交互：都标 `secret`（悬停不发光、不显示名字，只变小手）。**点一下镜头只微微推近，不弹全屏大图**（12/5 用户定）：`zoomDistance`（默认 1.6 米）= 镜头停在离画多远（`index.ts` 把给镜头看的范围放大，算法在 `focus.ts` 的 `focusPose`）。`zoom: false` 只陈列。
+- 海报图片是抠掉木板背景的透明底 webp（撕边靠透明部分，网页 `alphaTest`）；`mount`：none 直接贴墙（默认）/ clips 四角银色长尾夹 / frame 细银框，`pins` = 贴墙的点。
+- 毛毡板 1：5 张拍立得 + 车票 + 小票各是单独的 `piece_XX`（原点在图钉上），各自注册成一个 `noFocus` 小物件（id `feltboard-1#01`…），点一下绕图钉轻轻晃约 2 秒（`wobble`）；推近看毛毡板时框架不处理点击，模块自己监听 `#stage` 的点击（`listenPieces`）。
+- 调试：`?debug=1` 控制台 `decorDebug.boxes()`（所有物件占的范围，摆位置用）/ `decorDebug.pieces()`（纸片现在歪几度）/ `decorDebug.wobble('feltboard-1#03')`。
 
 ## 舷窗传送门彩蛋（左墙，`src/modules/easter`）
 - 物件 `porthole`：`clickable + noFocus + secret`。`secret` = 悬停不发光、不显示名字，只变小手，也不进按 D 的名字标签（`main.ts` 的 updateHover、`objectLabels.ts`）。舷窗不算在可点物件数里。

@@ -539,6 +539,46 @@ export const CONTENT_FILES = {
       },
     },
   },
+  decor: {
+    label: '墙上 / 地上的装饰（画架、相框、海报、毛毡板）',
+    rule: {
+      fields: {
+        enabled: 'boolean', // false = 一个装饰都不摆
+        zoom: 'boolean', // 点装饰能不能推近看大图（每一项也可以自己写 zoom 覆盖）
+        'zoomDistance?': 'number', // 点了镜头停在离画面多远（米，默认 1.6；越大越远，很大的装饰本来就离得远就不再往后退）
+        'brightness?': 'number', // 图片自己微微发亮多少（0 = 完全靠场景灯光；0.18 左右图更清楚）
+        items: {
+          list: {
+            fields: {
+              id: 'text', // 别改（代码认它）
+              name: 'text', // 名字（大图窗口的标题）
+              type: { pattern: /^(easel|frame|poster|board)$/, desc: 'easel / frame / poster / board 之一' },
+              image: 'asset',
+              'model?': 'optionalAsset', // 正式模型（比如 assets/models/easel.glb）；空着 = 代码拼的
+              wall: { pattern: /^(front|right|back|left)$/, desc: 'front / right / back / left 之一' },
+              x: 'number', // 沿墙左右多少米（面对那面墙，0 = 正中，正数往右）
+              y: 'number', // 画架：0（放地上）；墙上的：画面中心离地多高
+              width: 'number', // 画面宽多少米，高按图片比例自动算
+              'height?': 'number', // 画架整体高（米）
+              'out?': 'number', // 离墙多远（米）
+              'tilt?': 'number', // 歪多少度（正数逆时针）
+              'turn?': 'number', // 画架：从上往下看转多少度
+              'style?': { pattern: /^(walnut|silver|wood)$/, desc: 'walnut 胡桃木 / silver 银色 / wood 浅色木 之一' },
+              'mat?': 'number', // 相框：白色卡纸内衬宽多少米
+              'mount?': { pattern: /^(none|clips|frame)$/, desc: 'none 纸直接贴墙 / clips 四角银色长尾夹 / frame 细银框 之一（海报用）' },
+              'pins?': { list: { list: 'number' } }, // 海报贴墙（或夹子）的几个点在图片里哪（[横, 竖]，0~1，从左上量）
+              'zoom?': 'boolean',
+              // 毛毡板上能单独晃的拍立得：corners 是图片里四个角的像素位置（左上、右上、右下、左下），pin 是图钉位置（绕它晃）
+              'pieces?': { list: { fields: { 'name?': 'text', corners: { list: { list: 'number' } }, pin: { list: 'number' } } } },
+              'base?': 'optionalAsset', // 毛毡板：纸片位置补成软木的底图（npm run decor:models 自动生成）
+              'corkSample?': { list: 'number' }, // 毛毡板：取哪块干净的软木当样本 [x0, y0, x1, y1]（像素）
+              'pixelSize?': { list: 'number' }, // pieces 的像素坐标是按多大的图量的，比如 [1280, 720]
+            },
+          },
+        },
+      },
+    },
+  },
   letters: {
     label: '信箱来信（点信箱抽到的手写信）',
     rule: {
