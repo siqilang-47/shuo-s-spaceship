@@ -48,7 +48,7 @@ docs/style/          概念图（参考用）
 - **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
 
 ## 存档（`src/state/save.ts`）+「重新开始」按钮
-- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`desk.doodle`（台历涂鸦）、`achievements`（成就）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
+- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`mailbox`（信箱来信 order / drawn）、`desk.doodle`（台历涂鸦）、`achievements`（成就）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
 - 用法：`getSave().xxx` 读 / 改，改完马上 `commitSave()`；页面关闭、切到后台时 save.ts 自己再存一次。`main.ts` 第一个 import 它（先读存档再初始化模块）。
 - **以后加功能要存档：一律加到 `save.ts`**——在 `SaveData` 加字段、`defaults()` 写默认值、`normalize()` 加一行读取（类型不对就用默认值），再在 `src/ui/saveViewer.ts` 的 `lines()` 加一行中文显示。**不要自己 `localStorage.setItem`**，这样「重新开始」按钮会自动一起清掉。
 - 版本号 `SAVE_VERSION`：加字段不用改；旧存档缺的字段自动补默认值，认不出的字段原样保留。**绝不因为版本变了就清空存档**；字段意思变了才 +1 并在 `migrate()` 里转换。旧版本分散的键（`shuo.game.progress`、`shuo.story`…）第一次打开会自动搬进来。存档 JSON 坏了：备份到 `shuo.save.broken`，从头开始。
@@ -109,7 +109,7 @@ docs/style/          概念图（参考用）
 - **右墙（12/4）**：Blender 文件 `~/Documents/ChatGPT/shuo's planet/右墙-红色电话.blend`（四面墙都在里面，最新）。集合「吧台」→ `bar.glb`（`bar_counter / shaker / glasses / stools`）、「酒架」→ `barshelf.glb`（物件 `barshelf`，`shelves / shelf_led / bottles`，不能点）、「红色电话」→ `phone.glb`（物件 `redphone`，`phone_body` 下面 `handset / dial / cord`）。都按房间坐标导，`blender: { at: [0,0,0], rotZ: 0 }`。「吧台吊灯」「右墙装饰」还没做（吊灯仍是 `shipRoom.ts` 代码画的）。按集合导出用后台模式 + `tools/export_glb.py` 的检查函数，再用 `scripts/lib/compress-model.mjs` 压缩。Codex 待改清单在 `docs/SCENE_SPEC.md` 4.5。
 - `objects.ts` 的 **`hitParts`**：模型里只有这几个部件算这个物件（能点、悬停发光），其余部件只陈列、挡住后面（`models.ts` 的 `cloneFor` 把它们标成 `<id>:decor` + `noGlow`）。吧台用：只有 `bar_counter` 能点。
 - `look.json` 的 **`glow`**：按部件名让灯带 / 灯泡亮起来（`part` / `intensity` 自发光亮度 / `light` 打出来的暖光 / `lights` 几盏 / `distance`），实现在 `look.ts` 的 `applyLookGlow`。现在有 `shelf_led`；吊灯模型到了加一行 `lamp_glow`。
-- 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。leftdecor 只陈列（`clickable: false`，不发光）；mailbox 12/4 起能点（见下面「信箱」），porthole 是隐藏彩蛋。
+- 删掉了矮柜 record-cabinet、丝绒小凳 velvet-stool、代码画的落地灯。leftdecor 只陈列（`clickable: false`，不发光）；mailbox 能点（见下面「信箱来信」），porthole 是隐藏彩蛋。
 - 专辑柜：`album_01…12` + `album_XX_cover` 贴 albums.json 前 12 张封面；唱片机：`platter / tonearm / record / led_strip`；电视墙：`screen_*`（小蛙）、`speaker_cone_*`（跟音乐弹）；黑猫：`head`（模型里已低头）/ `tail`。glb 里的 UV 是 v 朝下，代码画的贴图要 `flipY = false`。
 - **网页灯光 / 色彩微调**：`public/content/look.json`（`lights` 各盏灯亮度，覆盖 `views.ts` 的 LIGHTS；`materials` 按材质名调 sheen / brightness / roughness / color，比如黑猫、猫垫的绒毛光泽调到 0.15，不然在网页里发灰；保险柜银色 brightness 0.42 才和 Blender 一样是深枪灰；`color` 是临时给程序化材质（导出会变白）补颜色，Codex 改成纯色后可以删掉）。实现在 `src/scene/look.ts`。
 
@@ -122,12 +122,15 @@ docs/style/          概念图（参考用）
 - 参数：`public/content/easter.json` 的 `porthole`（enabled / openSeconds / stayOpenSeconds / closeSeconds / spinSpeed / colors / glow / light / image / video / sound / volume）。
 - 黑化剧情进行中（`isStoryActive()`）点了没反应，剧情开始时开着的门马上收回。
 
-## 左墙信箱（12/4 起能点，`src/modules/mailbox`）
-- 物件 `mailbox`：`clickable + noFocus`（镜头不推近），悬停发光、显示名字和别的可点物件一样。
-- 点一下：信箱以底部为轴左右晃（`wobbleSeconds` 默认 0.8 秒、第一下 `wobbleDegrees` 度，越来越小）+ 很轻的金属「叮当」（`sound` 文件在就放，不在由 `sfx.ts` 合成，走 `sound.ts`）。
-- 每次晃有 `chance`（默认 0.3）的概率从投信口或半开的小门里掉出一封信：先往外弹一点，再翻着、左右飘着落到信箱前面的地上，平躺不动。信封是代码画的 12×8 厘米米白薄片（`letter.ts`，颜色取自模型里地上那些信）。出口位置、落地范围在 `index.ts` 的 `EXITS / FLOOR`（信箱模型自己的坐标）。
-- 地上最多 `maxLetters`（默认 8）封，满了就不再掉；**不存档**，刷新就没了。掉出来的信不能点（`raycast` 关掉）。
-- 黑化剧情进行中（`isStoryActive()`）点了没反应。参数全在 `public/content/mailbox.json`。
+## 左墙信箱「信箱来信」（12/5，PRD 4.5，`src/modules/mailbox`）
+- 物件 `mailbox`：`clickable + noFocus`（镜头不推近），悬停发光、显示名字。
+- 点一下：信箱以底部为轴左右晃（`wobbleSeconds` / `wobbleDegrees`）+ 很轻的金属「叮当」（`sound` 文件在就放，不在由 `sfx.ts` 合成，走 `sound.ts`）→ 一封信封（`letter.ts` 的 `makeFlyingLetter`，不受灯光影响）从投信口探出来、划一道弧转一圈飞到镜头正前方（`index.ts` 的 `flyOut`，大小 = 屏幕上 min(42% 屏宽, 300px)）→ 交给网页里同样大小的信封（`viewer.ts`）：封口翻开、信纸滑出、放大到屏幕中间、换成信的图片。**以前「偶尔掉一封信在地上」的效果去掉了。**
+- 看信界面（`viewer.ts` + `mailbox.css`，和保险柜证书大图同一套样子：圆形深蓝按钮；底色就是信图片四周的深海军蓝 #12204A，图片边缘渐隐融进去）：电脑滚轮缩放 / 右上角 − +，手机双指放大，放大后可拖；多页信底部「‹ 1 / 2 ›」翻页（也可 ← → 键、没放大时左右滑）。**点一下信纸**（没拖、没放大）/ × / Esc = 放下：信纸缩小飞向信箱前面 → 3D 信封翻着落到地上（地上最多 `mailbox.json` 的 `maxOnFloor` 封，**不存档**，刷新就没了）。底部「再抽一封」= 放下后马上再抽；一轮抽完换成「没有更多的来信了」。看信时 ← → 只管翻页，飞船不转身（`ship.holdTurn`）。
+- **抽信顺序**（`draw.ts`，存在全站存档 `mailbox`：`order` 这一轮的顺序、`drawn` 抽了几封）：第一次一定是 `letters.json` 的 `pinnedFirst`（现在 `01`），其余打乱、一轮不重复；抽完再点信箱只晃 + 屏幕下方提示「没有更多的来信了」。「重新开始」清掉后从头来，第一封还是 pinnedFirst。以后在 letters.json 加信：接到这一轮没抽的后面；删信：从顺序里去掉。
+- **信的图片**：`public/assets/letters/<id>.webp`（处理好的成品图：深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB；处理脚本 `tools/process_letters.py`，输出先放 `_letters_preview/`）。**打开时才加载**，信封飞的时候开始下载；显示这封时预加载它的其他页和下一封的第一页。
+- **改信**：`public/content/letters.json` 的 `letters`，每封 `id`（存档用，别改）/ `from` 署名（只给人看，网页不显示）/ `pages`（每页一张图，多页信写多张）；`pinnedFirst` 换第一封；`ui` 界面文字。现在 14 封（01 泡猫球是第一封；小玉的信收件箱里两份，用的子文件夹那份；什锦培养基那封不在收件箱里）。
+- 黑化剧情进行中（`isStoryActive()`）点了没反应；剧情开始时飞着的信封、开着的信马上收掉。
+- 调试：`?debug=1` 面板「信箱来信」组：「抽一封信」（先转到左墙）、「清空抽信进度」（显示下一封是哪封）；「查看存档」里有「信箱来信」一栏。
 
 ## 驾驶舱手势烟花（PRD 4.4，`src/modules/fireworks`）
 - 点驾驶舱窗（物件 `cockpit-window`，`focus: 'window'`）→ 镜头穿出窗外满屏星空 → 烟花界面。右上角「返回」（在「重新开始」和小喇叭左边；烟花界面里左上角的「返回飞船」藏起来，`body.fw-open`）。进来就**循环播放 `music.src`**（12/4：《星宿》全曲 `assets/audio/xingxiu.mp3`，约 3 分 37 秒；走 `sound.ts` 的 `attachMusic('fireworks')`，背景音乐自动淡出、出去再回来）；`music.src` 空着就只把背景音乐压低（`duck()`）。

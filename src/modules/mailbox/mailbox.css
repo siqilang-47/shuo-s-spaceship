@@ -1,0 +1,313 @@
+/* 信箱来信：看信界面（和保险柜证书大图同一套样子：深色半透明底 + 圆形深蓝按钮） */
+
+.mb-view {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 32, 74, 0.94); /* 和信图片四周的深海军蓝 #12204A 一样，边框融进去 */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #f4f5f7;
+}
+
+.mb-view.on {
+  opacity: 1;
+}
+
+.mb-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ---------- 信封（飞过来交接的那一个） */
+
+.mb-env {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  perspective: 900px;
+}
+
+.mb-env > div {
+  position: absolute;
+  inset: 0;
+}
+
+.mb-env-back {
+  background: #f2e8d9;
+  border: 2px solid #cfbfa4;
+  border-radius: 3px;
+  box-shadow: 0 18px 40px rgba(5, 6, 11, 0.5);
+}
+
+.mb-env-paper {
+  inset: 6% 7% 6% 7% !important;
+  z-index: 1;
+  background: #f7f1e3;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(5, 6, 11, 0.18);
+}
+
+.mb-env-front {
+  z-index: 2;
+  background: #f2e8d9;
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+  border: 2px solid #cfbfa4;
+  border-radius: 3px;
+}
+
+.mb-env-flap {
+  z-index: 3;
+  background: #e7dbc5;
+  clip-path: polygon(0 0, 100% 0, 50% 56%);
+  transform-origin: 50% 0;
+  backface-visibility: visible;
+}
+
+/* ---------- 信纸（看信） */
+
+.mb-sheet {
+  position: absolute;
+  display: none;
+}
+
+.mb-sheet.on {
+  display: block;
+}
+
+.mb-zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+  transition: transform 0.12s ease-out;
+  cursor: pointer;
+}
+
+.mb-view.is-zoomed .mb-zoom {
+  cursor: grab;
+}
+
+.mb-sheet-paper {
+  position: absolute;
+  background: #f7f1e3;
+  border-radius: 2px;
+  box-shadow: 0 16px 40px rgba(5, 6, 11, 0.45);
+}
+
+/* 处理过的信图四周是深海军蓝底：边缘渐隐，融进背景里 */
+.mb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  -webkit-mask-image: linear-gradient(to right, transparent 1%, #000 6.5%, #000 93.5%, transparent 99%),
+    linear-gradient(to bottom, transparent 1%, #000 6.5%, #000 93.5%, transparent 99%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 1%, #000 6.5%, #000 93.5%, transparent 99%),
+    linear-gradient(to bottom, transparent 1%, #000 6.5%, #000 93.5%, transparent 99%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.mb-img.on {
+  opacity: 1;
+}
+
+.mb-sheet.missing .mb-img {
+  display: none;
+}
+
+.mb-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 10px 20px;
+  border-radius: 14px;
+  background: rgba(18, 32, 74, 0.85);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.mb-note:empty {
+  display: none;
+}
+
+/* ---------- 按钮 */
+
+.mb-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.mb-view.ready .mb-ui {
+  opacity: 1;
+}
+
+.mb-view.ready .mb-ui > * {
+  pointer-events: auto;
+}
+
+.mb-tools {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+}
+
+.mb-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(244, 245, 247, 0.4);
+  border-radius: 50%;
+  background: rgba(18, 32, 74, 0.8);
+  color: #f4f5f7;
+  cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.mb-btn:hover:not(:disabled) {
+  background: rgba(38, 58, 120, 0.9);
+}
+
+.mb-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.mb-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mb-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.mb-pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mb-pager[hidden] {
+  display: none;
+}
+
+.mb-page {
+  min-width: 3.2em;
+  text-align: center;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-again,
+.mb-empty {
+  min-height: 44px;
+  padding: 0 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.mb-again {
+  border: 1px solid rgba(244, 245, 247, 0.55);
+  background: rgba(18, 32, 74, 0.85);
+  color: #f4f5f7;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.mb-again:hover {
+  background: rgba(38, 58, 120, 0.95);
+}
+
+.mb-empty {
+  border: 1px dashed rgba(244, 245, 247, 0.3);
+  color: rgba(244, 245, 247, 0.7);
+}
+
+.mb-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: rgba(244, 245, 247, 0.55);
+  pointer-events: none !important;
+}
+
+/* 抽完一轮后点信箱：屏幕下方的小提示 */
+.mb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(104px, calc(env(safe-area-inset-bottom) + 90px));
+  z-index: 40;
+  translate: -50% 12px;
+  padding: 10px 22px;
+  border-radius: 20px;
+  background: rgba(18, 32, 74, 0.82);
+  border: 1px solid rgba(244, 245, 247, 0.25);
+  color: #f4f5f7;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.35s ease, translate 0.35s ease;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.mb-toast.on {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (max-width: 640px) {
+  .mb-bar {
+    gap: 8px;
+  }
+  .mb-again,
+  .mb-empty {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}

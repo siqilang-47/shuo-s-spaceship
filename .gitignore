@@ -12,3 +12,7 @@ _inbox/
 
 # 结局信字体的原始文件（很大，npm run fonts:letter 会自动下载）
 _fonts/
+
+# 截图（给用户看效果，不进仓库）
+_screenshots/
+_letters_preview/

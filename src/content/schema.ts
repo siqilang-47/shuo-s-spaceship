@@ -512,16 +512,40 @@ export const CONTENT_FILES = {
     },
   },
   mailbox: {
-    label: '左墙信箱（点了晃一下、有时掉出一封信）',
+    label: '左墙信箱（点了晃一下、飞出一封来信）',
     rule: {
       fields: {
         enabled: 'boolean', // false = 点信箱没反应（悬停照样发光）
-        chance: 'number', // 每次晃动掉出一封信的概率 0~1（0.3 = 30%）
-        maxLetters: 'number', // 地上最多攒几封，攒满就不再掉（刷新页面清掉）
+        'maxOnFloor?': 'number', // 看完放下的信落在信箱前面的地上，最多留几封（刷新页面清掉）
         wobbleSeconds: 'number', // 晃多久（秒）
         wobbleDegrees: 'number', // 第一下晃多大（度），之后越来越小
         sound: 'optionalAsset', // 碰到信箱的金属声；文件不在就用代码合成的「叮当」
         volume: 'number', // 音量 0~1
+      },
+    },
+  },
+  letters: {
+    label: '信箱来信（点信箱抽到的手写信）',
+    rule: {
+      fields: {
+        enabled: 'boolean', // false = 信箱只晃不出信
+        // 第一次点信箱一定抽到的那封（写 letters 里的 id）；留空 "" = 全部随机
+        pinnedFirst: 'text',
+        // 每封信：id（存档用，别改）、from 署名（只给人看，网页不显示）、pages 每页一张图（多页信按顺序翻）
+        letters: { list: { fields: { id: 'text', 'from?': 'text', pages: { list: 'asset', min: 1 } } }, min: 1 },
+        // 看信界面的文字
+        'ui?': {
+          fields: {
+            'again?': 'text', // 「再抽一封」按钮
+            'empty?': 'text', // 一轮抽完后的提示
+            'close?': 'text', // 右上角 × 的说明
+            'tapHint?': 'text', // 底部小字提示
+            'prev?': 'text',
+            'next?': 'text',
+            'loading?': 'text',
+            'missing?': 'text', // 图片读不到时
+          },
+        },
       },
     },
   },

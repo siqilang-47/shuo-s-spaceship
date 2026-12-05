@@ -632,7 +632,7 @@ export const OBJECTS: SceneObject[] = [
   },
   {
     // 落地信箱：米白烤漆 + 银边，投信口和半开的柜门里塞满信，脚边散着几封。
-    // 能点（src/modules/mailbox，12/4 起）：镜头不动（noFocus），信箱左右晃一下 +「叮当」，有时掉出一封信
+    // 能点（src/modules/mailbox「信箱来信」）：镜头不动（noFocus），信箱晃一下 + 飞出一封来信，在屏幕中央打开
     id: 'mailbox',
     name: '信件和信箱',
     model: 'assets/models/mailbox.glb',

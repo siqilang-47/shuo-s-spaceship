@@ -7,7 +7,8 @@ import * as THREE from 'three';
 export const LETTER_W = 0.12;
 export const LETTER_H = 0.08;
 
-let shared: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial } | null = null;
+let shared: { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; tex: THREE.CanvasTexture } | null = null;
+let flyMat: THREE.MeshBasicMaterial | null = null;
 
 function drawTexture(): THREE.CanvasTexture {
   const w = 384;
@@ -50,15 +51,35 @@ function drawTexture(): THREE.CanvasTexture {
 
 /** 新的一封信（几何体和材质大家共用） */
 export function makeLetter(): THREE.Mesh {
-  if (!shared) {
-    shared = {
-      geo: new THREE.PlaneGeometry(LETTER_W, LETTER_H),
-      mat: new THREE.MeshStandardMaterial({ map: drawTexture(), roughness: 0.85, metalness: 0, side: THREE.DoubleSide }),
-    };
-  }
-  const m = new THREE.Mesh(shared.geo, shared.mat);
+  const { geo, mat } = ensureShared();
+  const m = new THREE.Mesh(geo, mat);
   m.name = 'dropped_letter';
   m.raycast = () => {}; // 掉出来的信不能点，也不挡别的东西
   m.rotation.order = 'YXZ'; // 先转朝向（绕竖直轴），再翻、再侧倾
+  return m;
+}
+
+function ensureShared() {
+  if (!shared) {
+    const tex = drawTexture();
+    shared = {
+      geo: new THREE.PlaneGeometry(LETTER_W, LETTER_H),
+      mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }),
+      tex,
+    };
+  }
+  return shared;
+}
+
+/**
+ * 飞向镜头的那封信：同样的信封，但不受灯光影响（颜色和屏幕中央打开的那个网页信封一模一样，交接时看不出来）
+ */
+export function makeFlyingLetter(): THREE.Mesh {
+  const { geo, tex } = ensureShared();
+  flyMat ??= new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
+  const m = new THREE.Mesh(geo, flyMat);
+  m.name = 'flying_letter';
+  m.raycast = () => {};
+  m.renderOrder = 10;
   return m;
 }

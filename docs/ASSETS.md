@@ -336,11 +336,30 @@
 | 舷窗彩蛋：传送门漩涡视频（放了就优先用它，静音循环） | `public/assets/easter/portal.mp4` | mp4（H.264），正方形 720×720，几秒钟能首尾相接 | 占位（文件还没放） |
 | 舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」） | `public/assets/easter/portal.mp3` | mp3，128kbps，2 秒左右 | 正式 |
 
-### 左墙信箱（点了晃一下、有时掉出一封信）（`public/content/mailbox.json`）
+### 左墙信箱（点了晃一下、飞出一封来信）（`public/content/mailbox.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | 左墙信箱被碰了一下的金属声（不放就用代码合成的「叮当」） | `public/assets/mailbox/clink.mp3` | mp3，很短（半秒左右）、很轻 | 占位（文件还没放） |
+
+### 信箱来信（点信箱抽到的手写信）（`public/content/letters.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| letters.letters[].pages[] | `public/assets/letters/01.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/02.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/03.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/04.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/05.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/06.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/07.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/08.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/09.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/10.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/11.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/12.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/13.webp` | — | 正式 |
+| letters.letters[].pages[] | `public/assets/letters/14.webp` | — | 正式 |
 
 ### 存档（右上角「重新开始」按钮、开场「继续旅程」）（`public/content/save.json`）
 

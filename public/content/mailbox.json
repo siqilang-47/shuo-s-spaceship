@@ -1,9 +1,8 @@
 {
   "enabled": true,
-  "chance": 0.3,
-  "maxLetters": 8,
   "wobbleSeconds": 0.8,
   "wobbleDegrees": 3,
   "sound": "assets/mailbox/clink.mp3",
-  "volume": 0.6
+  "volume": 0.6,
+  "maxOnFloor": 14
 }

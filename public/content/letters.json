@@ -1,0 +1,114 @@
+{
+  "enabled": true,
+  "pinnedFirst": "01",
+  "letters": [
+    {
+      "id": "01",
+      "from": "泡猫球",
+      "pages": [
+        "assets/letters/01.webp"
+      ]
+    },
+    {
+      "id": "02",
+      "from": "麦门科学家",
+      "pages": [
+        "assets/letters/02.webp"
+      ]
+    },
+    {
+      "id": "03",
+      "from": "汽水弹珠",
+      "pages": [
+        "assets/letters/03.webp"
+      ]
+    },
+    {
+      "id": "04",
+      "from": "秋实",
+      "pages": [
+        "assets/letters/04.webp"
+      ]
+    },
+    {
+      "id": "05",
+      "from": "鼠尾草",
+      "pages": [
+        "assets/letters/05.webp"
+      ]
+    },
+    {
+      "id": "06",
+      "from": "小玉",
+      "pages": [
+        "assets/letters/06.webp"
+      ]
+    },
+    {
+      "id": "07",
+      "from": "Stella-WD",
+      "pages": [
+        "assets/letters/07.webp"
+      ]
+    },
+    {
+      "id": "08",
+      "from": "hygge",
+      "pages": [
+        "assets/letters/08.webp"
+      ]
+    },
+    {
+      "id": "09",
+      "from": "tsm",
+      "pages": [
+        "assets/letters/09.webp"
+      ]
+    },
+    {
+      "id": "10",
+      "from": "77好团",
+      "pages": [
+        "assets/letters/10.webp"
+      ]
+    },
+    {
+      "id": "11",
+      "from": "蛋挞",
+      "pages": [
+        "assets/letters/11.webp"
+      ]
+    },
+    {
+      "id": "12",
+      "from": "坏坏",
+      "pages": [
+        "assets/letters/12.webp"
+      ]
+    },
+    {
+      "id": "13",
+      "from": "sleepalldaydream",
+      "pages": [
+        "assets/letters/13.webp"
+      ]
+    },
+    {
+      "id": "14",
+      "from": "Chessie",
+      "pages": [
+        "assets/letters/14.webp"
+      ]
+    }
+  ],
+  "ui": {
+    "again": "再抽一封",
+    "empty": "没有更多的来信了",
+    "close": "放下这封信",
+    "tapHint": "点一下信纸，把它放下",
+    "prev": "上一页",
+    "next": "下一页",
+    "loading": "信纸展开中…",
+    "missing": "这封信的图片暂时读不到"
+  }
+}

@@ -44,6 +44,11 @@ export interface SaveData {
   photowall: { lit: Record<string, boolean>; order: string[]; layout: string };
   /** 吧台：解锁过的酒 id */
   bar: { unlocked: string[] };
+  /**
+   * 信箱来信：order = 这一轮的抽信顺序（信的 id，第一封固定是 letters.json 的 pinnedFirst，其余打乱）；
+   * drawn = 已经抽了几封（order 的前几个）。抽完一轮 drawn = order.length，信箱显示「没有更多的来信了」
+   */
+  mailbox: { order: string[]; drawn: number };
   /** 书桌台历涂鸦（笔画和贴纸，格式见 desk/doodle.ts；null = 没画） */
   desk: { doodle: unknown };
   /**
@@ -66,6 +71,7 @@ function defaults(): SaveData {
     safe: { opened: false },
     photowall: { lit: {}, order: [], layout: '' },
     bar: { unlocked: [] },
+    mailbox: { order: [], drawn: 0 },
     desk: { doodle: null },
     achievements: { unlocked: {}, gestures: [], finaleSeen: false },
   };
@@ -137,6 +143,10 @@ function normalize(raw: unknown): SaveData {
     safe: { opened: bool(obj(r.safe).opened) },
     photowall: { lit, order: strList(photo.order), layout: typeof photo.layout === 'string' ? photo.layout : '' },
     bar: { unlocked: strList(obj(r.bar).unlocked) },
+    mailbox: {
+      order: strList(obj(r.mailbox).order),
+      drawn: typeof obj(r.mailbox).drawn === 'number' && (obj(r.mailbox).drawn as number) >= 0 ? Math.floor(obj(r.mailbox).drawn as number) : 0,
+    },
     desk: { doodle: obj(r.desk).doodle ?? d.desk.doodle },
     achievements: { unlocked, gestures: strList(ach.gestures), finaleSeen: bool(ach.finaleSeen) },
   };

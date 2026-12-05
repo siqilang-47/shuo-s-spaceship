@@ -97,6 +97,13 @@ function lines(): Array<[group: string, rows: Row[]]> {
         ['相框版本', s.photowall.layout || '（还没进过飞船）'],
       ],
     ],
+    [
+      '信箱来信',
+      [
+        ['已经抽了', `${Math.min(s.mailbox.drawn, s.mailbox.order.length)} / ${s.mailbox.order.length || '（还没抽过）'} 封`],
+        ['抽过的信', join(s.mailbox.order.slice(0, s.mailbox.drawn))],
+      ],
+    ],
     ['吧台', [['解锁的酒', `${s.bar.unlocked.length} / ${recipes.length}：${join(s.bar.unlocked.map(drinkName))}`]]],
     [
       '书桌台历涂鸦',
