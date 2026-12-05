@@ -33,6 +33,8 @@ export interface Level {
   npcImage: string;
   /** 这一关的场景背景（180 像素高）；空 = 星空 + 舱壁 */
   background: string;
+  /** 这一关循环放的 BGM（进关卡才下载）；src 空 = 这关照常放网站背景音乐 */
+  bgm: { src: string; volume: number };
 }
 
 export interface GameUi {
@@ -167,6 +169,10 @@ export function readGameContent(): GameContent {
       },
       npcImage: path(l.npcImage),
       background: path(l.background),
+      bgm: {
+        src: path(obj(l.bgm).src),
+        volume: typeof obj(l.bgm).volume === 'number' ? Math.min(1, Math.max(0, obj(l.bgm).volume as number)) : 0.5,
+      },
     });
   });
   if (!levels.length) console.warn(`${TAG} game.json 读不到或里面没有关卡，小游戏是空的。`);

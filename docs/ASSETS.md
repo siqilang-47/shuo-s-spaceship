@@ -46,7 +46,7 @@
 | 物件 | 贴的图（JSON 字段） | 文件路径 | 状态 |
 | --- | --- | --- | --- |
 | 台历 | `desk.calendar.desk` | `public/assets/textures/calendar-desk.webp` | 正式 |
-| 电脑 | `computer.desktop.wallpaper` | `public/assets/textures/desktop-wallpaper.png` | 正式 |
+| 电脑 | `computer.desktop.wallpaper` | `public/assets/textures/desktop-wallpaper.jpg` | 正式 |
 | 双城之战手稿 | `desk.manuscript.pages.0` | `public/assets/textures/manuscript-1.webp` | 正式 |
 | 双城之战手稿 | `desk.manuscript.pages.1` | `public/assets/textures/manuscript-2.webp` | 正式 |
 | 双城之战手稿 | `desk.manuscript.pages.2` | `public/assets/textures/manuscript-3.webp` | 正式 |
@@ -60,7 +60,7 @@
 | --- | --- | --- | --- |
 | 电脑「影视」视频 | `public/assets/video/clip.mp4` | mp4（H.264），720p，10–20 秒 | 正式 |
 | 视频还没播放时的封面 | `public/assets/video/clip-poster.jpg` | jpg，1280×720 | 正式 |
-| 电脑桌面壁纸（飞船里的屏幕也贴它） | `public/assets/textures/desktop-wallpaper.png` | png / webp，1024×768 | 正式 |
+| 电脑桌面壁纸（飞船里的屏幕也贴它，两边都按比例铺满、居中裁掉多的） | `public/assets/textures/desktop-wallpaper.jpg` | jpg / webp，16:9，1280×720 左右 | 正式 |
 
 ### 像素小游戏 Shuo's adventure（五关的台词、玩法说明、奖励）（`public/content/game.json`）
 
@@ -69,6 +69,11 @@
 | game.player | `public/assets/game/player.png` | — | 正式 |
 | game.giveUp.times[].sound | `public/assets/game/giveup-1.mp3` | — | 正式 |
 | game.giveUp.times[].sound | `public/assets/game/giveup-2.mp3` | — | 正式 |
+| 小游戏「1900」这一关的背景音乐（进关卡循环） | `public/assets/audio/game/level-1.mp3` | mp3，128kbps，≤ 3 MB，能首尾相接循环 | 正式 |
+| 小游戏「微岚」这一关的背景音乐（进关卡循环） | `public/assets/audio/game/level-2.mp3` | mp3，128kbps，≤ 3 MB，能首尾相接循环 | 正式 |
+| 小游戏「小六」这一关的背景音乐（进关卡循环） | `public/assets/audio/game/level-3.mp3` | mp3，128kbps，≤ 3 MB，能首尾相接循环 | 正式 |
+| 小游戏「程勃」这一关的背景音乐（进关卡循环） | `public/assets/audio/game/level-4.mp3` | mp3，128kbps，≤ 3 MB，能首尾相接循环 | 正式 |
+| 小游戏「马特」这一关的背景音乐（进关卡循环） | `public/assets/audio/game/level-5.mp3` | mp3，128kbps，≤ 3 MB，能首尾相接循环 | 正式 |
 
 ### 结局信件（`public/content/letter.json`）
 
@@ -340,26 +345,34 @@
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| 左墙信箱被碰了一下的金属声（不放就用代码合成的「叮当」） | `public/assets/mailbox/clink.mp3` | mp3，很短（半秒左右）、很轻 | 占位（文件还没放） |
+| 点左墙信箱时的纸张「沙沙」声（不放就用代码合成的沙沙声） | （空） | mp3，很短（半秒左右）、很轻 | 占位（还没填） |
+
+### 红色电话平时的通话（剧情外点电话随机放一段）（`public/content/phone.json`）
+
+| 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
+| --- | --- | --- | --- |
+| 红色电话：平时点电话随机放的第 1 段 | `public/assets/audio/phone/phone-1.mp3` | mp3，128kbps，几秒到十几秒 | 正式 |
+| 红色电话：平时点电话随机放的第 2 段 | `public/assets/audio/phone/phone-2.mp3` | mp3，128kbps，几秒到十几秒 | 正式 |
 
 ### 信箱来信（点信箱抽到的手写信）（`public/content/letters.json`）
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| letters.letters[].pages[] | `public/assets/letters/01.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/02.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/03.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/04.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/05.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/06.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/07.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/08.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/09.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/10.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/11.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/12.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/13.webp` | — | 正式 |
-| letters.letters[].pages[] | `public/assets/letters/14.webp` | — | 正式 |
+| 信箱来信：泡猫球 的信 第 1 页 | `public/assets/letters/01.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：麦门科学家 的信 第 1 页 | `public/assets/letters/02.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：汽水弹珠 的信 第 1 页 | `public/assets/letters/03.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：秋实 的信 第 1 页 | `public/assets/letters/04.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：鼠尾草 的信 第 1 页 | `public/assets/letters/05.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：小玉 的信 第 1 页 | `public/assets/letters/06.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：Stella-WD 的信 第 1 页 | `public/assets/letters/07.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：hygge 的信 第 1 页 | `public/assets/letters/08.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：tsm 的信 第 1 页 | `public/assets/letters/09.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：77好团 的信 第 1 页 | `public/assets/letters/10.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：蛋挞 的信 第 1 页 | `public/assets/letters/11.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：坏坏 的信 第 1 页 | `public/assets/letters/12.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：sleepalldaydream 的信 第 1 页 | `public/assets/letters/13.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：Chessie 的信 第 1 页 | `public/assets/letters/14.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
+| 信箱来信：什锦培养基 的信 第 1 页 | `public/assets/letters/15.webp` | webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB | 正式 |
 
 ### 存档（右上角「重新开始」按钮、开场「继续旅程」）（`public/content/save.json`）
 

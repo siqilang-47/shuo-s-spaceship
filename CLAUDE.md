@@ -68,6 +68,11 @@ docs/style/          概念图（参考用）
 - 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**二维码图**：放好图片后把路径填进 `finale.qrcode`（比如 `assets/achievements/qrcode.png`），空着就不显示那一行。致谢里的 `@` 后面名字还空着，等用户给。
 - 调试：`?debug=1` 面板「成就」组：解锁全部 / 解锁下一个 / 清空成就 / 播放结尾的信；「查看存档」里有成就一栏。
 
+## 像素小游戏每关背景音乐（12/5）
+- `public/content/game.json` 每关 `bgm`：`{ "src": "assets/audio/game/level-N.mp3", "volume": 0.5 }`（第 1–5 关 = 1900 / 微岚 / 小六 / 程勃 / 马特）。每个 ≤ 3 MB，**进这一关才下载**；`src` 空着这关就不换音乐。
+- 进关卡 → 这关的音乐循环、默认背景音乐淡出；赢、输、放弃沙漏开始、退出关卡 / 小游戏 → 淡出（1 秒）、默认背景音乐回来；「再来一次」重新放。第 3 关节奏游戏（或任何别的音乐响起时）关卡音乐压到 30%。跟着静音开关。
+- 实现：`sound.ts` 的 `playSceneMusic(url, volume)` / `stopSceneMusic()`（新的一种 `scene` 音轨，在背景音乐和唱片之间）；`game.ts` 的 `levelMusic(on)`。新关卡写上 `bgm` 就自动有，不用改代码。
+
 ## 像素小游戏首页
 - 关卡卡片只写「第 n 关」+ 角色像素图 + 角色名，**下面不写「弹钢琴」「搭积木」这类小字**；收藏栏只画收藏品图标，**不写「帽子」这类名字**（12/4 用户定）。
 
@@ -94,14 +99,16 @@ docs/style/          概念图（参考用）
 - 气泡文字在 `story.json` 的 `tips.list`（12/4 删掉了「声线 偏红」）。
 - 第 12 首（`thresholds.warn`）：红到满 → 音乐失真中断（`sound.ts` 的 `breakMusic`）→ 震屏 + 警报音（**不要旋转红光**）+ 屏幕约 4 秒裂满夹雪花 → 读 `isGameCleared()`（放弃拿到的也算）：
   - 解法 1：字幕 + 只有电脑能点并发光 → 打开电脑自动弹信（`computer` 的 `setAutoPopup`）→「继续」播像素过场（`cutscene.ts`，五个角色用道具把红小蛙关回去，约 20 秒，**整段没有任何字**（12/4 用户定）；`cutscene.video` 填了就放视频）→ 红色 2 秒退去、裂纹消失。过场站位（12/4）：小游戏五个角色的像素图都**面朝左**，所以小蛙在画面左边，角色从右边缘依次走进来、在右半边错落站两排（`SPOTS`，前排往下站 `FRONT_DROP`），道具效果都从右往左飞；以后换成朝右的图就把 `FACES_RIGHT` 对应项改 true（自动水平翻转）。
-  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → **满屏「接电话」弹幕**（`ui.ts` 的 `danmaku`，字在 `subtitles.danmaku`：一行一行从左往右飘、循环不停，不挡鼠标，12/4 起**不会自己退出**）→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 点了弹幕和字幕一下子全部消失 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）：字幕按 `phoneCaptions`（音频里第几秒出哪句：0–3.6 秒是两声嘟、4.5 秒接起，5.3「我叫徐均朔」/ 7.1「今年六月份刚刚毕业于上海音乐学院音乐戏剧系」/ 11.0「声部是男高音」，之前显示「通话中……」），红色跟着音频慢慢退（放完时还剩 `phoneEnd.redAtEnd`（0.45），剩下的趁黑屏退掉；数越大退得越慢），最后 `phoneEnd.fadeOutSeconds`（1.2）秒淡出（`sound.ts` 的 `fadeMusic`）→ 听筒放回 → 黑屏 `phoneEnd.blackSeconds`（3）秒（比解法 1 的结尾停得久）后一切恢复。**红色电话平时（剧情前、解法 1、剧情结束后）都点不了、不发光、不出声**，只有解法 2 响铃时能点（12/4 用户定，`allowReplay: false`）；`allowReplay` 改 true = 结束后还能点了重听（同样先拿起听筒）。
+  - 解法 2：字幕三连 → 转到右视角 → 字幕变粗 → **满屏「接电话」弹幕**（`ui.ts` 的 `danmaku`，字在 `subtitles.danmaku`：一行一行从左往右飘、循环不停，不挡鼠标，12/4 起**不会自己退出**）→ 红色电话（右墙物件 `redphone`，模型 `phone.glb`）发光、响铃，听筒 `handset` 在钩上快速抖 + 机身 `phone_body` 整部轻微震，只有它能点 → 点了弹幕和字幕一下子全部消失 → 听筒先往上、往外拿起来一点 → 播 `phoneAudio`（`assets/audio/phone.mp3`，《声入人心》自我介绍，**只放声音，不放视频**（12/3 定、12/4 再确认）；空着显示 `noAudio` 文案）：字幕按 `phoneCaptions`（音频里第几秒出哪句：0–3.6 秒是两声嘟、4.5 秒接起，5.3「我叫徐均朔」/ 7.1「今年六月份刚刚毕业于上海音乐学院音乐戏剧系」/ 11.0「声部是男高音」，之前显示「通话中……」），红色跟着音频慢慢退（放完时还剩 `phoneEnd.redAtEnd`（0.45），剩下的趁黑屏退掉；数越大退得越慢），最后 `phoneEnd.fadeOutSeconds`（1.2）秒淡出（`sound.ts` 的 `fadeMusic`）→ 听筒放回 → 黑屏 `phoneEnd.blackSeconds`（3）秒（比解法 1 的结尾停得久）后一切恢复。剧情进行中（解法 1、解法 2 还没响铃时）电话点不了；剧情外见下面「红色电话平时」。`story.json` 的 `allowReplay`（默认 false）改 true = 剧情走完后点电话重听《声入人心》那一通，而不是平时的随机音频。
+- **红色电话平时**（12/5，`src/modules/story/casualCall.ts`）：剧情外**随时能点**，悬停发光、显示名字，和别的物件一样。点了听筒拿起来一点 → 从 `public/content/phone.json` 的 `clips` 里**随机放一段**（不连续两次同一段）→ 屏幕下方小条「通话中」+ 红色「挂断」按钮 → 放完或点挂断（或再点一下电话）听筒放回。走 `sound.ts` 的 `playEffect`，放的时候背景音乐 / 唱片压低让位，跟着静音。音频在 `public/assets/audio/phone/`（现在 `phone-1.mp3`、`phone-2.mp3`）；**加第三段只要在 `clips` 加一行** `{ "src": "assets/audio/phone/phone-3.mp3" }`。`enabled: false` 关掉；`ui` 是按钮文字。剧情开始时正在打的会自动挂断。
 - 文案和参数全在 `public/content/story.json`。外观：`story.css`；红色 / 裂纹 / 雪花：`mood.ts`（调用小蛙模块的 `setScreenRed / setScreenCrack / setScreenNoise`）；警报音、铃声没有文件时由 `sfx.ts` 用代码合成（走 `sound.ts` 的 `playSynth`）。
 - 一次性：存在全站存档的 `story`（`count / phase / solution`；红色等级、裂纹由 count 算出来，不单独存），刷新不清；剧情进行到一半刷新会从警报重新开始。「重新开始」按钮或 `?reset=1` 清除。调试：`?debug=1` 按 K 把计数跳到 11（再放一首就触发），调试面板「黑化剧情」组里也有按钮。
 - 通用开关（别的模块也能用）：`src/scene/interaction.ts` 的 `onlyAllow(ids|null)`（只开放某几个物件）、`setHidden`、`setBeacon`（物件一直发光）、`ship.turnTo / exitFocus / focusObject`（转视角、退出聚焦）。
 - **舷窗彩蛋开关**：`story` 的 `isStoryActive()` / `onStoryActiveChange(fn)`，剧情进行中别触发彩蛋。
 - 名字（12/4）：电视墙在网页上叫「小蛙」（`objects.ts` 的 name）；黑猫 `cat` 标了 `noLabel`（悬停照样发光、能点，只是不显示名字）；电脑桌面「信」图标显示 `computer.json` 的 `apps.letterIcon`（「？？？」），打开的信窗口标题还是 `apps.letter`；吧台面板标题是 `drinks.json` 的 `ui.title`（「黑猫星际酒吧」）。
+- **电脑桌面壁纸**（12/5）：`computer.json` 的 `desktop.wallpaper`（现在 `assets/textures/desktop-wallpaper.jpg`，1280×720）。飞船里远看的电脑屏幕和点开后的桌面都**按比例铺满、居中裁掉多的，不拉伸**（3D 屏幕用 `shipRoom.ts` 的 `coverTexture` + `partAspect`，桌面用 CSS `cover`）。壁纸偏暗，所以桌面底栏 `.pc-dock` 底色调到 0.62 不透明，图标看得清；换亮的壁纸可以调回去。
 - 像素小游戏关卡（12/4 缩短）：`game.ts` 的 `NPC_X` 190、`WORLD` 480、`SPEED` 80，进关卡走 2 秒左右就碰到 NPC。
-- 可点物件现在一共 13 个（多了红色电话、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内。
+- 可点物件现在一共 13 个（多了红色电话——12/5 起剧情外随时能点、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内。
 
 ## 左墙 / 后墙 / 右墙正式模型 / Blender 摆放（左墙 12/3，后墙、右墙 12/4）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。
@@ -124,11 +131,11 @@ docs/style/          概念图（参考用）
 
 ## 左墙信箱「信箱来信」（12/5，PRD 4.5，`src/modules/mailbox`）
 - 物件 `mailbox`：`clickable + noFocus`（镜头不推近），悬停发光、显示名字。
-- 点一下：信箱以底部为轴左右晃（`wobbleSeconds` / `wobbleDegrees`）+ 很轻的金属「叮当」（`sound` 文件在就放，不在由 `sfx.ts` 合成，走 `sound.ts`）→ 一封信封（`letter.ts` 的 `makeFlyingLetter`，不受灯光影响）从投信口探出来、划一道弧转一圈飞到镜头正前方（`index.ts` 的 `flyOut`，大小 = 屏幕上 min(42% 屏宽, 300px)）→ 交给网页里同样大小的信封（`viewer.ts`）：封口翻开、信纸滑出、放大到屏幕中间、换成信的图片。**以前「偶尔掉一封信在地上」的效果去掉了。**
+- 点一下：信箱以底部为轴左右晃（`wobbleSeconds` / `wobbleDegrees`）+ 很轻的纸张「沙沙」声（12/5 从金属叮当改的；`sound` 文件在就放，不在由 `sfx.ts` 的 `playRustle` 合成几下带通噪声，走 `sound.ts`）→ 一封信封（`letter.ts` 的 `makeFlyingLetter`，不受灯光影响）从投信口探出来、划一道弧转一圈飞到镜头正前方（`index.ts` 的 `flyOut`，大小 = 屏幕上 min(42% 屏宽, 300px)）→ 交给网页里同样大小的信封（`viewer.ts`）：封口翻开、信纸滑出、放大到屏幕中间、换成信的图片。**以前「偶尔掉一封信在地上」的效果去掉了。**
 - 看信界面（`viewer.ts` + `mailbox.css`，和保险柜证书大图同一套样子：圆形深蓝按钮；底色就是信图片四周的深海军蓝 #12204A，图片边缘渐隐融进去）：电脑滚轮缩放 / 右上角 − +，手机双指放大，放大后可拖；多页信底部「‹ 1 / 2 ›」翻页（也可 ← → 键、没放大时左右滑）。**点一下信纸**（没拖、没放大）/ × / Esc = 放下：信纸缩小飞向信箱前面 → 3D 信封翻着落到地上（地上最多 `mailbox.json` 的 `maxOnFloor` 封，**不存档**，刷新就没了）。底部「再抽一封」= 放下后马上再抽；一轮抽完换成「没有更多的来信了」。看信时 ← → 只管翻页，飞船不转身（`ship.holdTurn`）。
-- **抽信顺序**（`draw.ts`，存在全站存档 `mailbox`：`order` 这一轮的顺序、`drawn` 抽了几封）：第一次一定是 `letters.json` 的 `pinnedFirst`（现在 `01`），其余打乱、一轮不重复；抽完再点信箱只晃 + 屏幕下方提示「没有更多的来信了」。「重新开始」清掉后从头来，第一封还是 pinnedFirst。以后在 letters.json 加信：接到这一轮没抽的后面；删信：从顺序里去掉。
+- **抽信顺序**（`draw.ts`，存在全站存档 `mailbox`：`order` 这一轮的顺序、`drawn` 抽了几封）：第一次一定是 `letters.json` 的 `pinnedFirst`（现在 `01`），其余打乱、一轮不重复；抽完再点信箱只晃 + 屏幕下方提示「没有更多的来信了」。「重新开始」清掉后从头来，第一封还是 pinnedFirst。以后在 letters.json 加信：**随机插进这一轮还没抽的那一段**（老玩家下次打开就可能抽到）；删信：从顺序里去掉。
 - **信的图片**：`public/assets/letters/<id>.webp`（处理好的成品图：深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB；处理脚本 `tools/process_letters.py`，输出先放 `_letters_preview/`）。**打开时才加载**，信封飞的时候开始下载；显示这封时预加载它的其他页和下一封的第一页。
-- **改信**：`public/content/letters.json` 的 `letters`，每封 `id`（存档用，别改）/ `from` 署名（只给人看，网页不显示）/ `pages`（每页一张图，多页信写多张）；`pinnedFirst` 换第一封；`ui` 界面文字。现在 14 封（01 泡猫球是第一封；小玉的信收件箱里两份，用的子文件夹那份；什锦培养基那封不在收件箱里）。
+- **改信**：`public/content/letters.json` 的 `letters`，每封 `id`（存档用，别改）/ `from` 署名（只给人看，网页不显示）/ `pages`（每页一张图，多页信写多张）；`pinnedFirst` 换第一封；`ui` 界面文字。现在 15 封（01 泡猫球是第一封；小玉的信收件箱里两份，用的子文件夹那份；12/5 加了 15 = 什锦培养基，`_inbox/信件/letter-pyj.jpg`）。
 - 黑化剧情进行中（`isStoryActive()`）点了没反应；剧情开始时飞着的信封、开着的信马上收掉。
 - 调试：`?debug=1` 面板「信箱来信」组：「抽一封信」（先转到左墙）、「清空抽信进度」（显示下一封是哪封）；「查看存档」里有「信箱来信」一栏。
 

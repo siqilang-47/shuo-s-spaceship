@@ -4,7 +4,7 @@ import { commitSave, getSave } from '../../state/save';
  * 抽信顺序（存在全站存档的 mailbox：order 这一轮的顺序、drawn 抽了几封）。
  *   - 第一封固定是 letters.json 的 pinnedFirst；其余打乱，一轮里不重复。
  *   - 一轮抽完 = drawn 到头，信箱显示「没有更多的来信了」；「重新开始」清掉存档后从头再来（第一封还是 pinnedFirst）。
- *   - letters.json 以后加了新信：接到这一轮还没抽的后面（打乱）；删掉的信：从顺序里去掉。
+ *   - letters.json 以后加了新信：随机插进这一轮还没抽的那一段；删掉的信：从顺序里去掉。
  */
 
 function shuffle<T>(list: T[]): T[] {
@@ -25,7 +25,11 @@ export function syncOrder(ids: string[], pinned: string): void {
   let drawn = Math.min(m.drawn, order.length);
   // 删掉的信如果在已抽的部分里，drawn 跟着减
   if (m.drawn > 0) drawn = Math.min(drawn, m.order.slice(0, m.drawn).filter((id) => known.has(id)).length);
-  order.push(...shuffle(ids.filter((id) => !seen.has(id))));
+  // 新加的信：随机插到这一轮还没抽的那一段里
+  for (const id of shuffle(ids.filter((x) => !seen.has(x)))) {
+    const at = drawn + Math.floor(Math.random() * (order.length - drawn + 1));
+    order.splice(at, 0, id);
+  }
   // 一封都没抽时，第一封放到最前面
   if (drawn === 0 && pinned && known.has(pinned)) {
     order.splice(order.indexOf(pinned), 1);

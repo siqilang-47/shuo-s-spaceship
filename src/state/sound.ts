@@ -23,6 +23,10 @@ import { commitSave, getSave } from './save';
  *
  *   // 背景音乐（main.ts 登船时调用）
  *   sound.startBgm(assetUrl('assets/audio/bgm.mp3'), 0.35);
+ *
+ *   // 场景音乐（小游戏每关的 BGM）：代替网站背景音乐循环播放；有别的音乐响（比如音游的歌）时降到 30%，不暂停
+ *   sound.playSceneMusic(assetUrl('assets/audio/game/level-1.mp3'), 0.5);
+ *   sound.stopSceneMusic(); // 淡出，网站背景音乐回来
  */
 
 /** 短音效响的时候，音乐降到多少音量（0.3 = 30%） */
@@ -37,7 +41,7 @@ const TAG = '[声音]';
 
 interface Track {
   id: string;
-  kind: 'music' | 'bgm';
+  kind: 'music' | 'bgm' | 'scene';
   el: HTMLMediaElement;
   /** 网页音频通道里的音量旋钮；拿不到时退回去直接改 el.volume */
   gain: GainNode | null;
@@ -61,6 +65,11 @@ let duckFrame = 0;
 let muted = readMuted();
 let bgm: Track | null = null;
 let bgmTimer = 0;
+/** 场景音乐（小游戏关卡 BGM）：在的时候网站背景音乐不回来 */
+let scene: Track | null = null;
+let sceneTimer = 0;
+/** 场景音乐淡入 / 淡出多久（秒） */
+const SCENE_FADE = 1;
 
 // ------------------------------------------------------------ 音乐
 
@@ -201,7 +210,7 @@ export function startBgm(url: string, volume = 0.35): void {
 
 function bgmIn(): void {
   const t = bgm;
-  if (!t) return;
+  if (!t || scene) return; // 小游戏关卡 BGM 在放时网站背景音乐不回来
   window.clearTimeout(bgmTimer);
   const p = t.el.play();
   p?.catch((err) => {
@@ -225,9 +234,21 @@ function onMusicPlay(this: HTMLMediaElement): void {
   void getAudioContext()?.resume().catch(() => {});
   pauseMusic(this.dataset.soundId);
   bgmOut();
+  // 关卡 BGM 不暂停，降到 30% 给这段音乐让位（音游的歌、唱片……）
+  if (scene) {
+    window.clearTimeout(sceneTimer);
+    fadeTrack(scene, DUCK_LEVEL, 0.4);
+  }
 }
 
 function onMusicStop(): void {
+  const sc = scene;
+  if (sc) {
+    window.clearTimeout(sceneTimer);
+    sceneTimer = window.setTimeout(() => {
+      if (scene === sc && !isMusicPlaying()) fadeTrack(sc, 1, 0.6);
+    }, 300);
+  }
   if (!bgm) return;
   window.clearTimeout(bgmTimer);
   // 等一小会儿再判断：换歌时会先停一下再放，别让背景音乐冒一下头
@@ -240,6 +261,63 @@ function unlisten(el: HTMLMediaElement): void {
   el.removeEventListener('play', onMusicPlay);
   el.removeEventListener('pause', onMusicStop);
   el.removeEventListener('ended', onMusicStop);
+}
+
+// ------------------------------------------------------------ 场景音乐（小游戏关卡 BGM）
+
+/**
+ * 开始循环放一段场景音乐（代替网站背景音乐）：背景音乐淡出，这段淡入。
+ * 跟着静音开关、短音效响时一样压低；有别的音乐（attachMusic 登记的）在响时降到 30%，不暂停。
+ * 已经在放同一首就什么都不做。音频这时才开始下载（不进加载进度条）。
+ */
+export function playSceneMusic(url: string, volume = 0.5): void {
+  if (!url) return;
+  if (scene && scene.el.dataset.src === url) {
+    scene.base = clamp01(volume);
+    if (scene.el.paused) void scene.el.play().catch(() => {});
+    fadeTrack(scene, isMusicPlaying() ? DUCK_LEVEL : 1, SCENE_FADE);
+    return;
+  }
+  stopSceneMusic(0.4);
+  const el = new Audio(url);
+  el.loop = true;
+  el.preload = 'auto';
+  el.dataset.src = url;
+  el.addEventListener('error', () => console.warn(`${TAG} 场景音乐读不到或格式不支持：${url}（请用 mp3）`), { once: true });
+  const t: Track = { id: 'scene', kind: 'scene', el, gain: route(el), base: clamp01(volume), fade: 0, fadeFrame: 0 };
+  scene = t;
+  tracks.set('scene', t);
+  apply(t);
+  bgmOut();
+  el.play().catch((err) => {
+    if ((err as DOMException)?.name === 'AbortError') return;
+    console.info(`${TAG} 场景音乐要等你点一下屏幕才能开始：`, err);
+    window.addEventListener('pointerdown', () => scene === t && void t.el.play().catch(() => {}), { once: true });
+  });
+  fadeTrack(t, isMusicPlaying() ? DUCK_LEVEL : 1, SCENE_FADE);
+}
+
+/** 场景音乐在 seconds 秒内淡出并停掉，之后网站背景音乐回来（没有别的音乐在响时） */
+export function stopSceneMusic(seconds = SCENE_FADE): void {
+  const t = scene;
+  if (!t) return;
+  scene = null;
+  window.clearTimeout(sceneTimer);
+  fadeTrack(t, 0, seconds, () => {
+    t.el.pause();
+    t.el.removeAttribute('src');
+    t.el.load();
+    if (tracks.get('scene') === t) tracks.delete('scene');
+  });
+  window.clearTimeout(bgmTimer);
+  bgmTimer = window.setTimeout(() => {
+    if (!isMusicPlaying()) bgmIn();
+  }, seconds * 1000);
+}
+
+/** 现在有没有场景音乐 */
+export function isSceneMusicPlaying(): boolean {
+  return scene !== null;
 }
 
 // ------------------------------------------------------------ 短音效

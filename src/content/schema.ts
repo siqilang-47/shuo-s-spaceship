@@ -98,6 +98,9 @@ export const CONTENT_FILES = {
               minigame: { fields: { type: 'text', name: 'text', rule: 'text', howTo: 'text', win: 'text' } },
               // item：收藏品英文名（hat / pen / guitar / bow / blocks）；label 收藏栏上的名字；name 获得时显示的全名
               reward: { fields: { item: 'text', label: 'text', name: 'text' } },
+              // 这一关的 BGM：进关卡循环播放（网站背景音乐淡出），通关 / 失败 / 放弃沙漏 / 退出关卡时淡出；
+              // 音游进行时降到 30%。src 留空 = 这关不换音乐；volume 0~1
+              'bgm?': { fields: { src: 'optionalAsset', 'volume?': 'number' } },
             },
           },
           min: 1,
@@ -459,7 +462,7 @@ export const CONTENT_FILES = {
         // 电话放完：最后几秒淡出、黑屏停几秒、放完时红色还剩多少（0~1）
         'phoneEnd?': { fields: { 'fadeOutSeconds?': 'number', 'blackSeconds?': 'number', 'redAtEnd?': 'number' } },
         sfx: { fields: { alarm: 'optionalAsset', ring: 'optionalAsset' } }, // 警报音、电话铃；空着用代码合成
-        allowReplay: 'boolean', // 剧情完成后还能不能点电话重听
+        allowReplay: 'boolean', // true = 剧情完成后点电话重听《声入人心》那一通；false（默认）= 和平时一样随机放 phone.json 的音频
       },
     },
   },
@@ -519,8 +522,20 @@ export const CONTENT_FILES = {
         'maxOnFloor?': 'number', // 看完放下的信落在信箱前面的地上，最多留几封（刷新页面清掉）
         wobbleSeconds: 'number', // 晃多久（秒）
         wobbleDegrees: 'number', // 第一下晃多大（度），之后越来越小
-        sound: 'optionalAsset', // 碰到信箱的金属声；文件不在就用代码合成的「叮当」
+        sound: 'optionalAsset', // 点信箱的纸张「沙沙」声；留空 / 文件不在就用代码合成的沙沙声
         volume: 'number', // 音量 0~1
+      },
+    },
+  },
+  phone: {
+    label: '红色电话平时的通话（剧情外点电话随机放一段）',
+    rule: {
+      fields: {
+        enabled: 'boolean', // false = 平时点电话没反应
+        // 每段一行：{ "src": "assets/audio/phone/xxx.mp3" }；随机放，不连续两次放同一段
+        clips: { list: { fields: { src: 'asset' } } },
+        'volume?': 'number', // 音量 0~1
+        'ui?': { fields: { 'calling?': 'text', 'hangUp?': 'text' } }, // 屏幕下方的「通话中」「挂断」
       },
     },
   },

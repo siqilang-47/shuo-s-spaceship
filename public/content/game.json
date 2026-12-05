@@ -54,6 +54,10 @@
       "npc": "弹钢琴",
       "npcImage": "assets/game/npc-1900.png",
       "background": "assets/game/bg-1900.png",
+      "bgm": {
+        "src": "assets/audio/game/level-1.mp3",
+        "volume": 0.5
+      },
       "dialog": [
         {
           "text": "坐到我身边来",
@@ -98,6 +102,10 @@
       "npc": "写信",
       "npcImage": "assets/game/npc-weilan.png",
       "background": "assets/game/bg-weilan.png",
+      "bgm": {
+        "src": "assets/audio/game/level-2.mp3",
+        "volume": 0.5
+      },
       "dialog": [
         {
           "text": "能帮我给先生送信吗",
@@ -168,6 +176,10 @@
       "npc": "弹吉他",
       "npcImage": "assets/game/npc-xiaoliu.png",
       "background": "assets/game/bg-xiaoliu.png",
+      "bgm": {
+        "src": "assets/audio/game/level-3.mp3",
+        "volume": 0.5
+      },
       "dialog": [
         {
           "text": "要加入撞南墙乐队吗",
@@ -218,6 +230,10 @@
       "npc": "射箭",
       "npcImage": "assets/game/npc-chengbo.png",
       "background": "assets/game/bg-chengbo.png",
+      "bgm": {
+        "src": "assets/audio/game/level-4.mp3",
+        "volume": 0.5
+      },
       "dialog": [
         {
           "text": "要和我一起射箭吗",
@@ -256,6 +272,10 @@
       "npc": "搭积木",
       "npcImage": "assets/game/npc-mate.png",
       "background": "assets/game/bg-mate.png",
+      "bgm": {
+        "src": "assets/audio/game/level-5.mp3",
+        "volume": 0.5
+      },
       "dialog": [
         {
           "text": "要和我一起搭积木吗",

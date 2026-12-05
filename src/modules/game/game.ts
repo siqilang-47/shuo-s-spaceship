@@ -1,5 +1,5 @@
 import { assetUrl } from '../../content/loadContent';
-import { playEffect } from '../../state/sound';
+import { playEffect, playSceneMusic, stopSceneMusic } from '../../state/sound';
 import { TAG, readGameContent, type GameContent, type Level } from './content';
 import { GameInput, type GameKey } from './input';
 import { miniGameFor, type MiniGame } from './minigames';
@@ -79,7 +79,7 @@ export class ShuoGame {
   private toastTimer = 0;
   private cardRects: Array<{ x: number; y: number; w: number; h: number }> = [];
   /** 「放弃」生效后的沙漏倒计时（这期间所有操作都不响应） */
-  private givingUp: { veil: HTMLElement; frame: number } | null = null;
+  private givingUp: { veil: HTMLElement; frame: number; stop(): void } | null = null;
   /** 「确认要放弃吗？」开着（第 5 次放弃）：别的按键都不响应，Esc = 再想想 */
   private asking: { cancel(): void } | null = null;
   /** 按 D 打开的调试面板 */
@@ -151,12 +151,21 @@ export class ShuoGame {
 
   destroy(): void {
     cancelAnimationFrame(this.frame);
-    if (this.givingUp) cancelAnimationFrame(this.givingUp.frame);
+    this.givingUp?.stop(); // 关掉小游戏：沙漏和保底计时都停掉，不再发收藏
     this.closePanel();
     this.input.destroy();
     window.clearTimeout(this.toastTimer);
     for (const fn of this.cleanups) fn();
+    stopSceneMusic(); // 关掉小游戏：关卡 BGM 淡出，网站背景音乐回来
     this.el.remove();
+  }
+
+  /** 这一关的 BGM 开始循环（已经在放就接着放）；game.json 里这关的 bgm.src 空着就不换 */
+  private levelMusic(on: boolean): void {
+    const lv = this.level;
+    const bgm = lv ? this.content.levels[lv.index]?.bgm : null;
+    if (on && bgm?.src) playSceneMusic(assetUrl(bgm.src), bgm.volume);
+    else stopSceneMusic();
   }
 
   // ================================================================ 按键 / 点击
@@ -222,6 +231,7 @@ export class ShuoGame {
     if (!this.content.levels[index]) return;
     this.mode = 'level';
     this.level = { index, x: 24, facing: 1, step: 0, npc: 'idle', armed: true };
+    this.levelMusic(true);
     // 通关过的关卡再进来，NPC 也会再问一次（可以再玩）
   }
 
@@ -230,6 +240,7 @@ export class ShuoGame {
     this.closePanel();
     this.level = null;
     this.mode = 'select';
+    this.levelMusic(false);
     this.selected = index;
   }
 
@@ -266,6 +277,7 @@ export class ShuoGame {
   private startMiniGame(): void {
     const lv = this.level;
     if (!lv) return;
+    this.levelMusic(true); // 失败后「再来一次」：BGM 再放起来
     const level = this.content.levels[lv.index];
     const box = div('gm-mini');
     const root = div('gm-mini-root');
@@ -323,6 +335,7 @@ export class ShuoGame {
 
   /** 赢了，或者放弃以后沙漏走完（gaveUp = true）：两种情况发的东西完全一样 */
   private win(level: Level, gaveUp = false): void {
+    this.levelMusic(false);
     completeLevel(level.id, level.reward.item, gaveUp);
     if (this.level) this.level.npc = 'done';
     const box = div('gm-popup');
@@ -349,6 +362,7 @@ export class ShuoGame {
   }
 
   private lose(): void {
+    this.levelMusic(false);
     const ui = this.content.ui;
     const box = div('gm-popup');
     const text = el('p', 'gm-popup-text', ui.fail);
@@ -485,6 +499,7 @@ export class ShuoGame {
   /** 放弃生效：画面变暗、正中一个像素沙漏，倒数 seconds 秒（不能跳过），然后和赢了一样发收藏 */
   private startGiveUp(level: Level): void {
     if (this.givingUp) return;
+    this.levelMusic(false); // 沙漏倒数时 BGM 淡出
     const cfg = this.content.giveUp;
     const veil = div('gm-giveup-veil');
     const glass = new Hourglass(cfg.hourglass);
@@ -493,22 +508,45 @@ export class ShuoGame {
     this.el.appendChild(veil);
     // 手机上按着的方向键松开，免得结束后主角自己往前走
     this.input.held.left = this.input.held.right = this.input.held.action = false;
+    // 注意：requestAnimationFrame 给的时间是“这一帧开始的时刻”，可能比这里的 performance.now() 还早一点，
+    // 算出负数会让倒数显示 6、沙漏画错卡住。所以每帧自己取 performance.now()，并且不小于 0。
     const start = performance.now();
-    const state = { veil, frame: 0 };
+    let finished = false;
+    const state = {
+      veil,
+      frame: 0,
+      stop: () => {
+        finished = true;
+        cancelAnimationFrame(state.frame);
+        window.clearTimeout(backup);
+      },
+    };
     this.givingUp = state;
-    const tick = (now: number) => {
-      const t = (now - start) / 1000;
+    const finish = () => {
+      if (finished) return;
+      state.stop();
+      veil.remove();
+      if (this.givingUp === state) this.givingUp = null;
+      this.win(level, true);
+    };
+    // 保底：就算动画停了（切到后台、画沙漏出错），时间到也一定通关
+    const backup = window.setTimeout(finish, cfg.seconds * 1000 + 300);
+    const tick = () => {
+      if (finished) return;
+      const t = Math.max(0, (performance.now() - start) / 1000);
       if (t >= cfg.seconds) {
-        veil.remove();
-        this.givingUp = null;
-        this.win(level, true);
+        finish();
         return;
       }
-      count.textContent = String(Math.ceil(cfg.seconds - t));
-      glass.draw(t);
+      count.textContent = String(Math.max(1, Math.ceil(cfg.seconds - t)));
+      try {
+        glass.draw(t);
+      } catch (err) {
+        console.warn(`${TAG} 画沙漏出错（倒数照常）：`, err);
+      }
       state.frame = requestAnimationFrame(tick);
     };
-    state.frame = requestAnimationFrame(tick);
+    tick();
   }
 
   /** 按 D 的调试面板：本关有没有放弃过，以及每一关的情况 */

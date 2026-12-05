@@ -8,12 +8,12 @@ import { isStoryActive, onStoryActiveChange } from '../story';
 import type { FocusModule } from '../types';
 import { drawNext, peekNext, remaining, resetDraws, syncOrder } from './draw';
 import { LETTER_W, makeFlyingLetter, makeLetter } from './letter';
-import { playClink } from './sfx';
+import { playRustle } from './sfx';
 import { LetterViewer, preload, type ViewerText } from './viewer';
 
 /**
  * 左墙的落地信箱「信箱来信」（物件 mailbox，noFocus：镜头不推近）。
- *   点一下  信箱以底部为轴左右晃 + 很轻的金属「叮当」→ 一封信封从投信口飞出来、飞向镜头 →
+ *   点一下  信箱以底部为轴左右晃 + 纸张「沙沙」声 → 一封信封从投信口飞出来、飞向镜头 →
  *           在屏幕中央打开，信纸滑出放大（看信界面在 viewer.ts）
  *   看完    点一下信纸 = 放下：信纸缩小飞向信箱前面，一封信封在 3D 里翻着落到地上（地上最多 maxOnFloor 封，不存档）
  *           「再抽一封」= 放下后马上再抽
@@ -163,7 +163,7 @@ class Mailbox {
 
   tap(): void {
     if (!this.cfg.enabled || isStoryActive() || this.busy) return;
-    playClink(this.soundFile, this.cfg.volume);
+    playRustle(this.soundFile, this.cfg.volume);
     this.shake();
     if (!this.letters.enabled || !this.letters.letters.length) return;
     // 存档可能刚被「重新开始」清掉：每次点都先对一下顺序

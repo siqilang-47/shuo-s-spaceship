@@ -21,7 +21,7 @@ const STAND_INS = [];
 const CONTENT_INFO = {
   'computer.video.src': ['电脑「影视」视频', 'mp4（H.264），720p，10–20 秒'],
   'computer.video.poster': ['视频还没播放时的封面', 'jpg，1280×720'],
-  'computer.desktop.wallpaper': ['电脑桌面壁纸（飞船里的屏幕也贴它）', 'png / webp，1024×768'],
+  'computer.desktop.wallpaper': ['电脑桌面壁纸（飞船里的屏幕也贴它，两边都按比例铺满、居中裁掉多的）', 'jpg / webp，16:9，1280×720 左右'],
   'fireworks.shapes[].image': ['烟花形状「{name}」', 'png，黑底白线或透明底白线，512×512 以内'],
   'fireworks.sounds.launch': ['烟花升空的哨声（留空 = 代码合成）', 'mp3，1 秒左右'],
   'fireworks.sounds.burst': ['烟花炸开的声音（留空 = 代码合成）', 'mp3，2 秒左右'],
@@ -64,7 +64,10 @@ const CONTENT_INFO = {
   'story.sfx.ring': ['黑化剧情：电话铃声（空着就用代码合成的铃声）', 'mp3，128kbps，2 秒左右一声'],
   'easter.porthole.image': ['舷窗彩蛋：传送门漩涡图（放了就用它代替代码画的漩涡，会慢慢转）', 'png，正方形 1024×1024，圆形画面放正中，四周黑色或透明'],
   'easter.porthole.video': ['舷窗彩蛋：传送门漩涡视频（放了就优先用它，静音循环）', 'mp4（H.264），正方形 720×720，几秒钟能首尾相接'],
-  'mailbox.sound': ['左墙信箱被碰了一下的金属声（不放就用代码合成的「叮当」）', 'mp3，很短（半秒左右）、很轻'],
+  'mailbox.sound': ['点左墙信箱时的纸张「沙沙」声（不放就用代码合成的沙沙声）', 'mp3，很短（半秒左右）、很轻'],
+  'letters.letters[].pages[]': ['信箱来信：{from} 的信 第 {n} 页', 'webp，深海军蓝底 + 米白信纸，长边 1600、≤ 400 KB'],
+  'phone.clips[].src': ['红色电话：平时点电话随机放的第 {n} 段', 'mp3，128kbps，几秒到十几秒'],
+  'game.levels[].bgm.src': ['小游戏「{character}」这一关的背景音乐（进关卡循环）', 'mp3，128kbps，≤ 3 MB，能首尾相接循环'],
   'easter.porthole.sound': ['舷窗彩蛋：传送音效（不放就用代码合成的「嗡——」）', 'mp3，128kbps，2 秒左右'],
   'story.cutscene.video': ['黑化剧情解法 1：过场动画（空着就用代码画的像素过场）', 'mp4（H.264）或 gif，15–20 秒'],
 };
@@ -130,7 +133,7 @@ function walk(value, rule, key, ctx, out) {
   }
   if (typeof rule !== 'object' || rule === null) return;
   if ('list' in rule) {
-    if (Array.isArray(value)) value.forEach((v, i) => walk(v, rule.list, `${key}[]`, { item: v, n: i + 1 }, out));
+    if (Array.isArray(value)) value.forEach((v, i) => walk(v, rule.list, `${key}[]`, { item: v, n: i + 1, parent: ctx }, out));
     return;
   }
   if ('fields' in rule) {
@@ -145,8 +148,12 @@ function walk(value, rule, key, ctx, out) {
 function fill(template, ctx) {
   return template.replace(/\{(\w+)\}/g, (_, k) => {
     if (k === 'n') return ctx?.n ?? '';
-    const v = ctx?.item?.[k];
-    return typeof v === 'string' ? v : '';
+    // 自己没有这个字段就往上一层找（比如信的每一页用这封信的 from）
+    for (let c = ctx; c; c = c.parent) {
+      const v = c.item?.[k];
+      if (typeof v === 'string') return v;
+    }
+    return '';
   });
 }
 

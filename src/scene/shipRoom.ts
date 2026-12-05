@@ -881,7 +881,7 @@ function makePiece(p: Picture & { shape: Shape; size: Size; mat?: MatId }, fallb
   const g = new THREE.Group();
   const sheet = new THREE.Mesh(
     new THREE.PlaneGeometry(size.w, face === 'top' ? size.d : size.h),
-    p.mat === 'screen' ? screenMaterial(tex) : pictureMat(tex, false),
+    p.mat === 'screen' ? screenMaterial(coverTexture(tex.clone(), size.w / size.h)) : pictureMat(tex, false),
   );
   if (face === 'top') {
     sheet.rotation.x = -Math.PI / 2; // 平放：图片上边朝墙，从房间里看是正的
@@ -891,6 +891,41 @@ function makePiece(p: Picture & { shape: Shape; size: Size; mat?: MatId }, fallb
   }
   g.add(body, sheet);
   return { obj: tag(g), size };
+}
+
+/**
+ * 让贴图像 CSS 的 background-size: cover 一样：按比例铺满 aspect（宽 / 高）的面，居中裁掉多出来的部分，不拉伸。
+ * （假设这块面的贴图坐标是 0~1 铺满整块，模型里的 screen 部件和占位薄片都是这样）
+ */
+function coverTexture(map: THREE.Texture, aspect: number): THREE.Texture {
+  const img = map.image as { width?: number; height?: number } | undefined;
+  if (!img?.width || !img.height || !(aspect > 0)) return map;
+  const imgAspect = img.width / img.height;
+  if (imgAspect > aspect) {
+    map.repeat.set(aspect / imgAspect, 1);
+    map.offset.set((1 - map.repeat.x) / 2, 0);
+  } else {
+    map.repeat.set(1, imgAspect / aspect);
+    map.offset.set(0, (1 - map.repeat.y) / 2);
+  }
+  map.needsUpdate = true;
+  return map;
+}
+
+/** 模型部件（屏幕）有多宽多扁：取它最大的两个边长，宽 / 高（屏幕都是横的） */
+function partAspect(part: THREE.Object3D): number {
+  const box = new THREE.Box3();
+  part.updateWorldMatrix(true, true);
+  const inv = new THREE.Matrix4().copy(part.matrixWorld).invert();
+  part.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    c.geometry.computeBoundingBox();
+    const b = c.geometry.boundingBox!.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld));
+    box.union(b);
+  });
+  const s = box.getSize(new THREE.Vector3());
+  const [a, b] = [s.x, s.y, s.z].sort((x, y) => y - x);
+  return b > 0 ? a / b : 4 / 3;
 }
 
 /**
@@ -1142,6 +1177,7 @@ function applyModelPictures(def: SceneObject, model: THREE.Object3D): void {
     const map = tex.clone();
     map.flipY = false;
     map.needsUpdate = true;
+    if (screen) coverTexture(map, partAspect(part)); // 壁纸按比例铺满屏幕、居中裁掉多的，不拉伸
     part.traverse((c) => {
       if (!(c instanceof THREE.Mesh)) return;
       // 图片透明的地方（比如台历图四周）不画，不然会变成黑色

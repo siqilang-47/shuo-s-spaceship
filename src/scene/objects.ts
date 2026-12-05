@@ -355,7 +355,7 @@ export const OBJECTS: SceneObject[] = [
     clickable: true,
     module: 'computer',
     // 粗略的老式 CRT 显示器（白色外壳 + 屏幕 + 底座），以后换真模型。
-    // 屏幕贴 computer.json 的 desktop.wallpaper（黑猫桌面），微微发光、带扫描线
+    // 屏幕贴 computer.json 的 desktop.wallpaper（12/5 换成像素游戏风桌面），按比例铺满、居中裁切，微微发光、带扫描线
     shape: 'box', // 前面的外壳（屏幕框）
     mat: 'white',
     follows: 'desk', // 跟着书桌挪，不会悬在书桌后面
@@ -904,8 +904,8 @@ export const OBJECTS: SceneObject[] = [
     ],
   },
   {
-    // 剧情用（PRD 4.8 解法 2）：吧台右边墙上挂着的红色电话。平时是装饰（点不到、不发光），
-    // 只有黑化剧情走到「接电话！」时才能点；剧情完成后可以点了重听（story.json 的 allowReplay）。
+    // 吧台右边墙上挂着的红色电话（12/5 起平时也能点）：剧情外点了拿起听筒、随机放 phone.json 的一段音频；
+    // 黑化剧情解法 2 走到「接电话！」时响铃，点了放《声入人心》（PRD 4.8，src/modules/story）。
     // 集合「红色电话」：phone_body（机身，响铃时整部轻微震）、handset（听筒，轴心在挂钩那头：响铃时在钩上抖，
     // 接听时先拿起来一点）、dial（拨号盘，轴心在圆心）、cord（电话线）。
     id: 'redphone',

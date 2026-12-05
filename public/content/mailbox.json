@@ -2,7 +2,7 @@
   "enabled": true,
   "wobbleSeconds": 0.8,
   "wobbleDegrees": 3,
-  "sound": "assets/mailbox/clink.mp3",
+  "sound": "",
   "volume": 0.6,
   "maxOnFloor": 14
 }

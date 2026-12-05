@@ -61,9 +61,9 @@ export class Hourglass {
     g.clearRect(0, 0, w, h);
     g.imageSmoothingEnabled = false;
 
-    const f = t % 1;
+    const f = Math.max(0, t) % 1;
     const flowing = f < FLOW;
-    const k = flowing ? f / FLOW : 1; // 这一秒流了多少
+    const k = flowing ? Math.min(1, f / FLOW) : 1; // 这一秒流了多少
     const flip = flowing ? 0 : (f - FLOW) / (1 - FLOW); // 翻身进度 0~1
     const ease = flip * flip * (3 - 2 * flip);
 

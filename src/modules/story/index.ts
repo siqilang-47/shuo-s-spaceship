@@ -14,6 +14,7 @@ import { Mood } from './mood';
 import { playAlarm, playRing } from './sfx';
 import { getStory, saveStory } from './state';
 import { alarm, black, caption, danmaku, tip } from './ui';
+import { hangUpCasualCall, isCasualCallActive, startCasualCall } from './casualCall';
 
 /**
  * story 模块：买手店小蛙黑化（PRD 4.8）。唱片机每「开始播放一首」计 1：
@@ -28,7 +29,9 @@ import { alarm, black, caption, danmaku, tip } from './ui';
  *     解法 2（没通关）字幕「怎么办」，镜头转到右墙 →「……电话？」→「接电话……？」→「接电话！」→ 变粗
  *                     → 全屏红字「接电话！！！」，红色电话震动响铃，只有它能点 → 点了放音频
  *                     → 音频放完画面黑 1.5 秒，淡回来一切恢复
- *   做完以后 story.done，之后放歌不再触发；红色电话平时都点不了（只有解法 2 响铃时能点），story.json 的 allowReplay 改 true 才能结束后点了重听。
+ *   做完以后 story.done，之后放歌不再触发。
+ *   红色电话（12/5）：剧情外随时能点，拿起听筒随机放 phone.json 的一段音频（casualCall.ts）；剧情进行中只有解法 2 响铃时能点；
+ *   剧情做完后也是放这几段，story.json 的 allowReplay 改 true 才改成重听《声入人心》那一通。
  *
  * 一次性 + 刷新：进度存在全站存档 src/state/save.ts 的 story（刷新后接着算），「重新开始」按钮或，?reset=1 清掉；
  * 剧情进行中刷新，回到警告阶段重新走一遍同一个解法。
@@ -149,6 +152,7 @@ export function onStoryActiveChange(fn: (on: boolean) => void): () => void {
 function setActive(on: boolean): void {
   if (active === on) return;
   active = on;
+  if (on) hangUpCasualCall(); // 剧情开始：平时的电话马上挂断
   activeListeners.forEach((fn) => fn(on));
 }
 
@@ -575,7 +579,7 @@ function finish(): void {
   onlyAllow(null);
   setBeacon(COMPUTER, false);
   setBeacon(PHONE, false);
-  setHidden(PHONE, !c.allowReplay);
+  setHidden(PHONE, false);
   caption(null);
   running = false;
   setActive(false);
@@ -635,8 +639,8 @@ const module: FocusModule = {
     phoneBody = (phone?.model && findPart(phone.model, 'phone_body')) || (phone?.group ?? null);
 
     const s = getStory();
-    // 红色电话平时是装饰；剧情做完以后可以点了重听
-    setHidden(PHONE, !(s.phase === 'done' && c.allowReplay));
+    // 红色电话平时也能点（随机放一段 phone.json 的音频）；剧情进行中由 onlyAllow 管
+    setHidden(PHONE, false);
     if (s.phase === 'normal') applyLevel(0);
     if (s.phase === 'warning') {
       // 剧情进行中刷新了：回到警告阶段重新开始解法
@@ -667,7 +671,8 @@ const module: FocusModule = {
   tap(objectId) {
     if (objectId !== PHONE) return;
     if (waitingPhone) void answerPhone();
-    else if (getStory().phase === 'done' && c.allowReplay && !phoneBusy) {
+    else if (isStoryActive() || phoneBusy) return;
+    else if (getStory().phase === 'done' && c.allowReplay) {
       phoneBusy = true;
       void liftHandset(true)
         .then(() => playPhone(false))
@@ -676,7 +681,8 @@ const module: FocusModule = {
           phoneBusy = false;
           caption(null);
         });
-    }
+    } else if (isCasualCallActive()) hangUpCasualCall();
+    else startCasualCall(liftHandset);
   },
 };
 

@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "clips": [
+    { "src": "assets/audio/phone/phone-1.mp3" },
+    { "src": "assets/audio/phone/phone-2.mp3" }
+  ],
+  "volume": 1,
+  "ui": { "calling": "通话中", "hangUp": "挂断" }
+}

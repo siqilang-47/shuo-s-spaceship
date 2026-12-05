@@ -2,55 +2,60 @@ import { assetUrl } from '../../content/loadContent';
 import { playEffect, playSynth } from '../../state/sound';
 
 /**
- * 信箱被碰了一下的「叮当」（走声音管家，跟着静音开关）：
- * mailbox.json 的 sound 文件在就放它，不在就用代码合成一个很轻的金属碰撞声
- * （几个不成和弦的高音一起响、很快衰减，再加一点点「咔」的噪声）。
+ * 点信箱的「沙沙」声（12/5：从金属叮当改成纸张声；走声音管家，跟着静音开关）：
+ * mailbox.json 的 sound 文件在就放它，不在就用代码合成——
+ * 几下很短、高低不一的带通噪声（像信纸互相蹭、被抽出来），一下比一下轻，最后一下稍长（信滑出来）。
  */
-export function playClink(file: string | null, volume: number): void {
+export function playRustle(file: string | null, volume: number): void {
   if (file) {
     playEffect(assetUrl(file), { volume, duck: false });
     return;
   }
   playSynth(
     (ctx, out, at) => {
-      const len = 0.6;
       const master = ctx.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = 0.55;
       master.connect(out);
-      // 金属板的几个泛音：频率不成整数倍，听起来才像铁皮
-      const partials: Array<[freq: number, gain: number, decay: number]> = [
-        [1180, 0.12, 0.42],
-        [1795, 0.08, 0.3],
-        [2630, 0.05, 0.22],
-        [3870, 0.03, 0.14],
-      ];
-      for (const [f, g, decay] of partials) {
-        const o = ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.value = f * (0.98 + Math.random() * 0.04);
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0, at);
-        env.gain.linearRampToValueAtTime(g, at + 0.004);
-        env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
-        o.connect(env).connect(master);
-        o.start(at);
-        o.stop(at + decay + 0.02);
-      }
-      // 碰上去那一下的「咔」：极短的高通噪声
-      const n = Math.floor(ctx.sampleRate * 0.03);
-      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      // 一段白噪声，各下共用
+      const len = Math.floor(ctx.sampleRate * 0.6);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 2500;
-      const ng = ctx.createGain();
-      ng.gain.value = 0.15;
-      src.connect(hp).connect(ng).connect(master);
-      src.start(at);
-      return len;
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      // [开始时间, 长度, 中心频率, 音量]：前面几下短促的「嚓」，最后一下长一点的「沙——」
+      const rubs: Array<[number, number, number, number]> = [
+        [0, 0.07, 3200, 0.5],
+        [0.06, 0.06, 4600, 0.35],
+        [0.13, 0.09, 2600, 0.42],
+        [0.2, 0.32, 3800, 0.3],
+      ];
+      let end = 0;
+      for (const [t0, dur, freq, gain] of rubs) {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = freq * (0.9 + Math.random() * 0.2);
+        bp.Q.value = 0.9;
+        // 纸是「毛」的声音：再叠一点高通，去掉低频的「呼」
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1400;
+        const env = ctx.createGain();
+        const s = at + t0;
+        env.gain.setValueAtTime(0, s);
+        env.gain.linearRampToValueAtTime(gain, s + Math.min(0.015, dur * 0.3));
+        // 中间抖几下，像纸面一顿一顿地蹭
+        const steps = Math.max(2, Math.round(dur / 0.03));
+        for (let k = 1; k < steps; k++) {
+          env.gain.linearRampToValueAtTime(gain * (0.45 + Math.random() * 0.55) * (1 - k / steps), s + (dur * k) / steps);
+        }
+        env.gain.linearRampToValueAtTime(0.0001, s + dur);
+        src.connect(bp).connect(hp).connect(env).connect(master);
+        src.start(s, Math.random() * 0.2, dur + 0.02);
+        end = Math.max(end, t0 + dur);
+      }
+      return end + 0.05;
     },
     { volume, duck: false },
   );
