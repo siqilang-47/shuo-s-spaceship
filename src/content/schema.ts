@@ -476,8 +476,8 @@ export const CONTENT_FILES = {
             'ambient?': 'number', // 整体环境光
             'environment?': 'number', // 金属反光
             'ceilingLamp?': 'number', // 穹顶吸顶灯
-            'barPendant?': 'number', // 吧台吊灯（整体）
-            'barSpot?': 'number', // 吧台吊灯往下打到台面的光圈
+            'barPendant?': 'number', // 吧台上方的暖光（整体）
+            'barSpot?': 'number', // 往下打到吧台台面的光圈
             'photoSpot?': 'number', // 照片墙射灯（每盏）
             'deskLamp?': 'number', // 书桌桌面的暖光
             'stringLights?': 'number', // 舷窗串灯
@@ -485,7 +485,7 @@ export const CONTENT_FILES = {
         },
         // 按材质名（包含这几个字就算）微调模型：sheen 绒毛光泽倍数、brightness 颜色深浅倍数、roughness 粗糙度 0~1
         'materials?': { list: { fields: { name: 'text', 'sheen?': 'number', 'brightness?': 'number', 'roughness?': 'number', 'color?': 'color' } } },
-        // 会发光的部件（酒架灯带 shelf_led、以后吊灯的 lamp_glow）：intensity 自发光亮度、light 打出来的暖光（0 = 不打光）、lights 几盏、color 光的颜色
+        // 会发光的部件（酒架灯带 shelf_led）：intensity 自发光亮度、light 打出来的暖光（0 = 不打光）、lights 几盏、color 光的颜色
         'glow?': { list: { fields: { part: 'text', intensity: 'number', 'light?': 'number', 'lights?': 'number', 'distance?': 'number', 'color?': 'color' } } },
       },
     },

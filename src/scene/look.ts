@@ -13,7 +13,7 @@ import { LIGHTS, PALETTE } from './views';
  *                 roughness   直接改粗糙度（0 光滑反光 ~ 1 完全哑光）
  *                 color       直接换颜色（"#774D2F"）。给 Blender 里用程序化节点（噪声 → 颜色渐变）上色、
  *                             导出后变成纯白的材质临时补颜色；模型修好后删掉这一条
- *   glow        会发光的部件（按部件名找，比如酒架的 shelf_led、吊灯的 lamp_glow）：
+ *   glow        会发光的部件（按部件名找，比如酒架的 shelf_led）：
  *                 intensity  自发光亮度（模型里自带的发光颜色乘这个数；模型没有发光颜色就用 color）
  *                 light      再打几盏暖色点光照亮周围（0 或不写 = 只自己亮）；lights 几盏（沿部件长边排开，默认 2）、
  *                            distance 照多远（米，默认 1.2）

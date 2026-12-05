@@ -95,7 +95,7 @@ export const LIGHTS = {
   environment: 0.45, // 柔和的整体反光（让银色金属看得出是金属）
   ceilingLamp: { intensity: 5, distance: 7 }, // 穹顶正中的吸顶灯
   barPendant: { wall: 'right' as const, x: 0, y: 1.95, out: 0.55, intensity: 1.4, distance: 2.6 },
-  // 吧台两盏吊灯各往下打一圈暖光到台面（灯罩正下方）
+  // 吧台上方两处往下打一圈暖光到台面（吊灯 12/5 删掉了，光保留）
   barSpot: { intensity: 5, angle: 34, distance: 2.6 },
   // 照片墙：从穹顶往墙上打的射灯，xs = 每盏灯沿墙的位置（两盏把三排照片都照到）
   photoSpot: { wall: 'back' as const, x: -1.1, xs: [-1.0, 1.0], y: 1.6, out: 0, intensity: 6, angle: 40 },

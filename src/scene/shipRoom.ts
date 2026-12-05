@@ -115,7 +115,7 @@ export function createShipRoom(renderer: THREE.WebGLRenderer): ShipRoom {
   const objects = buildObjects(scene);
   addLights(scene);
   applyLookMaterials(scene); // public/content/look.json 的材质微调（比如黑猫的毛别泛白）
-  applyLookGlow(scene); // look.json 的 glow：酒架灯带 shelf_led、以后吊灯的 lamp_glow 亮起来
+  applyLookGlow(scene); // look.json 的 glow：酒架灯带 shelf_led 亮起来
 
   // 每个视角要看全的东西：这面墙 + 这面墙上的物件
   const viewContent = {} as Record<WallId, ViewContent>;
@@ -1445,15 +1445,14 @@ function addLights(scene: THREE.Scene): void {
   ceiling.position.set(0, ROOM.height - 0.2, 0);
   scene.add(ceiling);
 
-  // 吧台：两盏白色吊灯
+  // 吧台上方的暖光（12/5 用户定：吊灯本身删掉了，只留灯光，吧台亮度不变）
   const bp = LIGHTS.barPendant;
   const bar = warmLight(bp.intensity, bp.distance);
   bar.position.copy(wallSpot(bp.wall, bp.x, bp.y, bp.out));
   scene.add(bar);
   for (const dx of [-0.85, 0.85]) {
     const at = wallSpot(bp.wall, bp.x + dx, bp.y + 0.05, bp.out);
-    buildPendant(scene, at);
-    // 灯罩正下方一圈暖光，落在吧台台面上
+    // 从上面往下打一圈暖光，落在吧台台面上
     const bs = LIGHTS.barSpot;
     const pool = new THREE.SpotLight(PALETTE.warmLight, bs.intensity, bs.distance, THREE.MathUtils.degToRad(bs.angle), 0.85, 2);
     pool.position.copy(at).add(new THREE.Vector3(0, -0.05, 0));
@@ -1476,21 +1475,5 @@ function addLights(scene: THREE.Scene): void {
     spot.target.position.copy(wallSpot(ps.wall, x, ps.y, ps.out));
     scene.add(spot, spot.target);
   }
-}
-
-/** 吧台上方的白色吊灯：一根细线 + 半球灯罩 + 暖白灯泡 */
-function buildPendant(scene: THREE.Scene, at: THREE.Vector3): void {
-  const cordLen = ROOM.height - 0.25 - at.y;
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, cordLen, 6), material('silver'));
-  cord.position.set(at.x, at.y + cordLen / 2, at.z);
-  const shade = new THREE.Mesh(
-    new THREE.SphereGeometry(0.15, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    Object.assign(material('white'), { side: THREE.DoubleSide }),
-  );
-  shade.position.copy(at);
-  const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.11, 32), new THREE.MeshBasicMaterial({ color: PALETTE.warmLight }));
-  bulb.rotation.x = Math.PI / 2;
-  bulb.position.copy(at).add(new THREE.Vector3(0, 0.01, 0));
-  scene.add(cord, shade, bulb);
 }
 
