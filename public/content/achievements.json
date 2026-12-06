@@ -38,7 +38,7 @@
       { "text": "视频授权感谢 @", "style": "thanks" },
       { "text": "部分来信内容感谢 @", "style": "thanks" }
     ],
-    "qrcode": "",
+    "qrcode": "assets/achievements/feedback-qr.png",
     "seconds": 22,
     "delaySeconds": 3,
     "skipHint": "点一下屏幕跳到最后",

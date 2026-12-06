@@ -72,6 +72,7 @@ const CONTENT_INFO = {
   'decor.items[].image': ['装饰「{name}」的图片', 'webp，长边 1600、≤ 400 KB；海报是抠好的透明底 webp；换了要跑 npm run decor:models'],
   'decor.items[].model': ['装饰「{name}」的模型（npm run decor:models 自动生成，不用手放）', 'glb'],
   'decor.items[].base': ['毛毡板「{name}」的软木底图（npm run decor:models 自动生成，不用手放）', 'webp'],
+  'achievements.finale.qrcode': ['成就信里的反馈二维码（感谢名单上面那一块）', 'png，原图尺寸直接放、不要压缩不要缩小（现在 555×546）；留空 = 不显示这一块'],
   'story.cutscene.video': ['黑化剧情解法 1：过场动画（空着就用代码画的像素过场）', 'mp4（H.264）或 gif，15–20 秒'],
 };
 
@@ -116,6 +117,12 @@ const INBOX_HINT = {
   drinks:
     '右墙吧台的调酒小游戏。下面的文件放进 `public/assets/drinks/`（文件名一字不差；酒是 `<id>.png`，架子上的东西在 `items/` 里按中文名）就会自动用上，不放就用代码画的占位。' +
     '酒名、介绍、配方、选项改 `public/content/drinks.json`；改完配方运行 `npm run test:drinks` 看 216 种组合各调出什么。',
+  achievements:
+    '**十个成就全解锁后自动弹的信**（右上角四角星按钮里也能「再看一遍那封信」）。\n\n' +
+    '**换二维码**：新的二维码图片**原样**放到 `public/assets/achievements/feedback-qr.png`（同名覆盖；不要压缩、不要缩小，不然手机扫不出来；jpg 可以用 `sips -s format png 原图.jpg --out public/assets/achievements/feedback-qr.png` 转成 png，尺寸不变）。想换文件名就改 `public/content/achievements.json` 的 `finale.qrcode`；留空 = 信里不显示二维码。网页上显示成 200×200 的白底小卡片。\n\n' +
+    '**改信的内容**：改 `public/content/achievements.json` 的 `finale.lines`，从上到下一段一条：`text` 文字 + `style`（`to` 开头称呼 / 不写 = 正文 / `qrcode` 二维码放在这一行，text 留空 / `from` 落款 / `thanks` 致谢小字）。二维码那一行挪到哪，二维码就出现在哪。' +
+    '`seconds` 整封信升上来用几秒，`delaySeconds` 十个全亮后过几秒弹，`confirmTitle / confirmMessage` 是信末「重新开始新的旅程」的确认框文字。成就名字改 `list` 里的 `name`（`id` 别改）。不用跑任何脚本，刷新就生效。\n\n' +
+    '**测试**：网址加 `?debug=1`，右下角调试面板「成就」组：「一键完成全部成就」（几秒后自动弹信）/「直接打开成就信」。',
   audio: '收件箱文件名：`背景音乐.mp3`，会自动转成 128kbps 放到下面的路径。',
   letter:
     '**改信的文字**：改 `public/content/letter.json` 的 `lines`，每一行一条：`role` 角色（只给代码看，信上不显示）、`font` 字体（填下面字体表里的 name，结尾的「生日快乐」填 `全部`）、`text`、`style` 出场方式（title / normal / normal-fast / ancient / rush / angry / strike / finale）、`speed` 每个字隔几毫秒；`pause` 是每行写完停多久。' +

@@ -458,6 +458,14 @@
 
 ### 成就（右上角四角星按钮、解锁提示、十个全解锁后的信）（`public/content/achievements.json`）
 
+**十个成就全解锁后自动弹的信**（右上角四角星按钮里也能「再看一遍那封信」）。
+
+**换二维码**：新的二维码图片**原样**放到 `public/assets/achievements/feedback-qr.png`（同名覆盖；不要压缩、不要缩小，不然手机扫不出来；jpg 可以用 `sips -s format png 原图.jpg --out public/assets/achievements/feedback-qr.png` 转成 png，尺寸不变）。想换文件名就改 `public/content/achievements.json` 的 `finale.qrcode`；留空 = 信里不显示二维码。网页上显示成 200×200 的白底小卡片。
+
+**改信的内容**：改 `public/content/achievements.json` 的 `finale.lines`，从上到下一段一条：`text` 文字 + `style`（`to` 开头称呼 / 不写 = 正文 / `qrcode` 二维码放在这一行，text 留空 / `from` 落款 / `thanks` 致谢小字）。二维码那一行挪到哪，二维码就出现在哪。`seconds` 整封信升上来用几秒，`delaySeconds` 十个全亮后过几秒弹，`confirmTitle / confirmMessage` 是信末「重新开始新的旅程」的确认框文字。成就名字改 `list` 里的 `name`（`id` 别改）。不用跑任何脚本，刷新就生效。
+
+**测试**：网址加 `?debug=1`，右下角调试面板「成就」组：「一键完成全部成就」（几秒后自动弹信）/「直接打开成就信」。
+
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
-| achievements.finale.qrcode | （空） | — | 占位（还没填） |
+| 成就信里的反馈二维码（感谢名单上面那一块） | `public/assets/achievements/feedback-qr.png` | png，原图尺寸直接放、不要压缩不要缩小（现在 555×546）；留空 = 不显示这一块 | 正式 |

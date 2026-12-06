@@ -222,13 +222,15 @@ export function mountAchievements(): void {
   if (pending.length) announce(pending.splice(0));
   else maybeFinale();
 
-  addDebugButton('成就', () => `解锁全部（现在 ${Object.keys(state().unlocked).length} / ${c.list.length}）`, () => {
+  // 一键完成：全部解锁 + 「信已弹过」清掉 → 和真玩到最后一样，几秒后自动弹信
+  addDebugButton('成就', () => `一键完成全部成就（现在 ${Object.keys(state().unlocked).length} / ${c.list.length}）`, () => {
     const now = Date.now();
     const fresh = c.list.filter((a) => !isUnlocked(a.id)).map((a) => a.id);
     for (const id of fresh) state().unlocked[id] = now;
     state().finaleSeen = false;
     commitSave();
-    announce(fresh);
+    if (fresh.length) announce(fresh);
+    else maybeFinale();
   });
   addDebugButton('成就', '解锁下一个', () => {
     const next = c.list.find((a) => !isUnlocked(a.id));
@@ -239,5 +241,5 @@ export function mountAchievements(): void {
     commitSave();
     ui?.refresh();
   });
-  addDebugButton('成就', '播放结尾的信', () => openFinale());
+  addDebugButton('成就', '直接打开成就信', () => openFinale());
 }

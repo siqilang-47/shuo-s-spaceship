@@ -63,10 +63,10 @@ docs/style/          概念图（参考用）
 - 解锁时屏幕上方滑下一张小卡片（3.2 秒，点它打开面板）+ 两声小玻璃铃（`sfx.ts`，走 `sound.ts` 的 `playSynth`）；一次解锁好几个（比如老存档第一次打开）合成一张。
 - 十个成就（`index.ts` 顶部注释写了每个的条件；**id 别改**，name 在 `achievements.json` 随便改）：永不言弃（5 关都通关、没有一关是靠放弃过的——放弃过的关再真赢一次就算）/ 知难而退（5 关全靠放弃）/ 电话那头（剧情解法 2 走完）/ 我想活很多次（剧情解法 1 走完）/ 线下达人（照片墙点亮 ≥ `photowallRatio` 三分之一，照片墙 `refresh()` 里 `reportPhotowall` 报数）/ 调酒大师（drinks.json 里全部非 hidden 的 10 款）/ 被奶娃选中的人（hidden 款）/ 粉丝来信（结局信输入框写了字）/ 来自猫星的人（保险柜里点开证书，`cat` 的 `showCertificate` 调 `markCertificateSeen`）/ 星际漫游（烟花手势 5 种都试过：握拳→张开放烟花、食指仙女棒、比耶圣诞树、手指一滑流星、两手一高一低倾斜；烟花模块调 `noteGesture`）。
 - 大部分条件从存档算：`save.ts` 的 `onCommit` 每次 `commitSave()` 后通知成就模块检查一遍。别的模块要加新成就：在 `achievements.json` 的 `list` 加一行，在 `index.ts` 的 `check()` 加条件（或在那个模块里调 `unlock(id)`）。
-- 存档 `achievements`（`unlocked` id → 解锁时间、`gestures` 试过的手势、`finaleSeen`）。**「重新开始」不清成就**（两条剧情线互斥，要走两趟才能都拿到）；`?reset=1` 才清。
+- 存档 `achievements`（`unlocked` id → 解锁时间、`gestures` 试过的手势、`finaleSeen`）。**「重新开始」不清成就**（两条剧情线互斥，要走两趟才能都拿到；12/6 用户再次确认「方案 1：保留成就」），只把 `finaleSeen` 清成 false（`save.ts` 的 `resetSave`）→ 十个都亮着的话再上船信会再自动弹一次；`?reset=1` 才全清。
 - **十个全解锁 → 结尾的信**（`finale.ts`）：等 `finale.delaySeconds`（3）秒（黑化剧情进行中就等它结束）自动弹一次。铺满屏幕，整封信从屏幕下面慢慢升上来（`seconds` 22 秒升完），每行升进来时渐渐显出；点一下屏幕跳到最后；信太长时停在最后一行露出来，之后可以往上滚。升完出现「回到飞船」「重新开始新的旅程」；后者弹和右上角同一个确认框（`resetButton.ts` 的 `openResetDialog`，文字换成 `confirmTitle / confirmMessage`），确认 = 清空进度刷新回开场（成就保留）。
-- 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**二维码图**：放好图片后把路径填进 `finale.qrcode`（比如 `assets/achievements/qrcode.png`），空着就不显示那一行。致谢里的 `@` 后面名字还空着，等用户给。
-- 调试：`?debug=1` 面板「成就」组：解锁全部 / 解锁下一个 / 清空成就 / 播放结尾的信；「查看存档」里有成就一栏。
+- 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**反馈二维码**（12/6）：`public/assets/achievements/feedback-qr.png`（`finale.qrcode`），**原图尺寸、不压缩不缩小**（来源 `_inbox/收藏-问卷反馈二维码.jpg` 555×546，用 `sips -s format png` 无损转 png）；信里显示成 200×200 白底卡片（`achievements.css` 的 `.ach-line-qrcode img`），放在落款「From 47」和致谢名单前面；空着就不显示那一行。致谢里的 `@` 后面名字还空着，等用户给。
+- 调试：`?debug=1` 面板「成就」组：「一键完成全部成就」（全解锁 + 清 `finaleSeen`，几秒后像真玩到最后一样自动弹信）/ 解锁下一个 / 清空成就 /「直接打开成就信」；「查看存档」里有成就一栏。
 
 ## 像素小游戏每关背景音乐（12/5）
 - `public/content/game.json` 每关 `bgm`：`{ "src": "assets/audio/game/level-N.mp3", "volume": 0.5 }`（第 1–5 关 = 1900 / 微岚 / 小六 / 程勃 / 马特）。每个 ≤ 3 MB，**进这一关才下载**；`src` 空着这关就不换音乐。
