@@ -29,7 +29,7 @@ const CONTENT_INFO = {
   'albums.albums[].audio': ['专辑音频「{title}」', 'mp3，128kbps'],
   'frog.voices[]': ['小蛙店长语音 {n}（点电视墙随机放一条）', 'mp3，128kbps，几秒钟'],
   'frog.sprite': ['小蛙精灵图（电视墙屏幕里的像素小蛙：正常、眨眼、跳 三帧横排）', 'png，黑底，帧之间隔黑边；像素块清楚的图最好'],
-  'photos.photos[].image': ['照片墙「{show}」{date}', 'jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB'],
+  'photos.photos[].image': ['照片墙「{show}」{date}', 'jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图）'],
   'photos.sounds.ding': ['照片墙点亮时的「叮」（留空 = 代码合成）', 'mp3，很短、很轻'],
   'desk.calendar.desk': ['台历远看图（桌上那本）', 'png 透明底，宽 600 左右'],
   'desk.calendar.image': ['台历大图（点开后涂鸦）', 'webp / png，长边 1600 左右'],
@@ -91,11 +91,12 @@ const INBOX_HINT = {
     '**圣诞树**（一进烟花界面自动出现、一直留着；`tree.enabled: false` 关掉）：`tree.count` 粒子数、`spin` 转速、`colors` 树叶 / 灯串 / 彩球 / 星星 / 雪的颜色；移动鼠标或手指能把粒子拨开。' +
     '其他参数：`shapeChance` 每发是形状烟花的概率（0.4 = 40%）；`palette` 普通球形烟花的颜色；`particles` 粒子数（`shapeMin`~`shapeMax` 一个形状用多少粒子、蓄力越久越多；`max` 全场上限，手机 × `mobileFactor`）；`shapeHoldSeconds` 形状停留几秒；`gestureFps` 手势识别每秒最多几次；`sounds` 升空 / 爆炸声（留空 = 代码合成）；`ui` 界面上的字。',
   photos:
-    '**加照片**：照片放进 `_inbox`（可以放在子文件夹里，jpg / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`，然后说「整理收件箱」。会自动压到长边 1600、每张不超过 400 KB 的 webp，并写进 photos.json（横竖自动判断）。\n\n' +
-    '**写场次信息**：在照片旁边放一个 `照片清单.txt`，每行一张：`编号|剧名|日期|城市剧场|备注`（备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。编号 = 照片文件名开头的数字；照片墙从左到右、从上到下按清单的顺序挂。没有清单就按文件名猜剧名、按日期排，城市剧场空着。\n\n' +
-    '**只改文字**：直接改 `public/content/photos.json` 里每张的 `show`（剧名）/ `date` / `venue`（城市剧场）/ `note`（备注，悬停字幕第二行小字）。`counter.enabled` 关掉右下角「已点亮 x / 总数」。\n\n' +
-    '**照片比相框多**：正式模型 `photowall.glb` 有几个相框（`photo_slot_XX`）就按 photos.json 的顺序挂前几张，多的先不挂（右下角「已点亮 x / 总数」的总数也是相框数）。横竖不一样时照片按比例铺满相框、多的居中裁掉。要全挂上就让 Codex 在模型里加相框。\n\n' +
-    '**换了照片墙模型以后**（相框位置 / 数量变了）：把 `src/modules/photowall/index.ts` 里的 `LAYOUT` 改个新名字（比如带上日期），老玩家拖过的顺序会清掉一次、改用新模型里的位置，点亮的照片保留。',
+    '**加 / 换照片（四步）**：\n\n' +
+    '1. 照片放进 `_inbox/照片墙/`（jpg / png / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`。\n' +
+    '2. 在同一个文件夹的 `照片清单.txt` 里加一行：`编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的六位数字，备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。**行的先后 = 照片墙上从左上到右下的顺序。**\n' +
+    '3. 运行 `npm run photos`（或说「整理收件箱」）：照片压成 `assets/photos/NN-编号.webp`（长边 1200、≤ 300 KB）+ `thumbs/` 模糊小图，重写 photos.json（宽高比自动读出来）。清单里有但找不到图的、有图但清单里没有的，会列出来。\n' +
+    '4. **照片数量或顺序变了就要重新生成照片墙模型**：用 Blender 跑 `tools/build_photowall.py` → `tools/export_glb.py` 导出 → 压缩成 `photowall.glb`（命令见 docs/SCENE_SPEC.md 4.6），再把 `src/modules/photowall/index.ts` 的 `LAYOUT` 改个新名字（老玩家拖过的顺序清掉一次，点亮的保留）。只改剧名 / 城市剧场 / 备注不用重新生成，直接改清单再 `npm run photos`。\n\n' +
+    '**排版和挂饰**：photos.json 的 `wall`（范围、每根绳子几张 `perRope`、照片长边 `photoSize`、歪几度 `tiltDeg`、下垂 `sag`）和 `charms.kinds`（星星 / 月亮 / 小星球 / 爱心各几个），改完重新生成模型。',
   decor:
     '**换装饰的图**（画架、左墙七个相框、右墙海报、两块毛毡板）：新图压到长边 1600、≤ 400 KB 的 webp，**同名覆盖** `public/assets/decor/` 里对应的文件（或改 `public/content/decor.json` 里那一项的 `image`），然后运行 `npm run decor:models`：在后台调 Blender 按新图的比例重新生成边框 / 画布 / 纸张模型，压缩好放进 `public/assets/models/`，路径自动写回 decor.json。不跑也不会坏，只是比例不一样时会裁掉一点边。\n\n' +
     '**挪位置**：改 decor.json 每项的 `x`（沿墙左右，米，面对那面墙往右为正）/ `y`（高低）/ `tilt`（歪几度），刷新就生效，不用重新生成模型。改 `width`（大小）/ `style`（walnut 胡桃木、silver 银框、wood 浅色木）/ `mat`（白卡纸宽）/ `mount`（海报：none 直接贴墙、clips 银夹子、frame 细银框）后要跑 `npm run decor:models`。\n\n' +

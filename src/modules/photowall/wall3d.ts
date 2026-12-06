@@ -9,18 +9,19 @@ import { TAG, hash, type Area, type Charm, type Hanging, type Line, type Photo }
 /**
  * 照片墙在 3D 场景里的部分：「手工穿起来的绳子相框串」。
  *
- * 部件名和正式模型（public/assets/models/photo-wall.glb，今晚到）一样：
- *   rope_XX         绳子（XX = 01、02…）
- *   charms          绳子上挂的星星、月亮（一整组，不能点）
- *   photo_slot_XX   每张照片一个槽位，原点在挂夹处（晃的时候绕它转），里面有：
- *     frame_XX      相框
- *     photo_XX      照片面（照片按比例铺满，多的居中裁掉，不拉伸）
- *     glow_XX       相框边上的发光层（点亮时慢慢亮起暖白光）。只有相框发光：照片和墙面都不亮，照片一直是彩色的
- * 模型里有 photo_slot_01 就直接用模型的槽位；没有就按 photos.ts 的排版用代码拼一套同样结构的占位。
+ * 正式模型 public/assets/models/photowall.glb（12/5 起由 tools/build_photowall.py 在 Blender 里按 photos.json 生成）：
+ *   rope_XX         麻绳（XX = 01、02…）
+ *   charms          挂饰的父物体，下面 charm_01… 每颗一个（原点在挂点，绕它摆）：星星 / 月亮 / 小星球 / 爱心
+ *   photo_slot_XX   第 XX 张照片（photos.json 的顺序）的槽位，原点在木夹夹绳子的地方（晃的时候绕它转），里面有：
+ *     clip_XX       小木夹
+ *     frame_XX      白色细边相框（按这张照片自己的宽高比做，照片不拉伸、不裁切）
+ *     photo_XX      照片面（占位材质，网页按 photos.json 贴照片）
+ *     glow_XX       白边外面一圈，点亮时它慢慢亮起暖光（照片、白边和墙都不发光）
+ * 正式模型里每个相框“属于”一张照片：拖动换位置时整个相框（连夹子）换到对方的夹子位置。
+ * 没有模型时按 photos.ts 的排版用代码拼一套占位（相框固定在位置上，换位置时换照片）。
  *
- * 会动的：整条绳子和星星月亮一直很轻地左右摆；悬停 / 点亮的相框以挂夹为轴晃一下；
- * 点亮只让相框发光（相框边条自发光 + 盖在边条上的一层光），不照亮照片和墙；
- * 点亮的越多，星星月亮越亮，全部点亮时星星微微发光；换位置时两张照片飞过去交换。
+ * 会动的：星星月亮一直很轻地摆，鼠标 / 手指划过时晃一下；悬停 / 点亮的相框以挂夹为轴晃一下；
+ * 点亮的越多，星星月亮越亮，全部点亮时星星周围一圈微光；换位置时两个相框飞过去交换。
  */
 
 /** 相框边框宽、厚（米） */
@@ -31,20 +32,40 @@ const CORD_OUT = 0.016;
 const CORD_RADIUS = 0.0022;
 /** 照片叠在一起时，后挂的稍微靠前一点（米），不会互相闪烁 */
 const LAYER = 0.0012;
-/** 点亮时相框边缘自己发光有多亮 */
+/** 点亮时相框边缘自己发光有多亮（占位相框） */
 const FRAME_GLOW = 0.9;
+/** 点亮时正式模型的 glow_XX 外圈发光有多亮 */
+const GLOW_ON = 2.2;
+/** glow_XX 后面那层柔光往外扩多少（米） */
+const HALO_PAD = 0.03;
 /** 相框没点亮时的颜色（柔和的银灰），点亮后由自发光变成亮暖白，对比更明显 */
 const FRAME_OFF = '#A9AFB9';
 /** 点亮 / 熄灭用多久（秒）；B 方案黑白变彩色也是这么久 */
 const LIT_TIME = 1.0;
 /** 晃动：弹簧硬度、阻尼；悬停、点亮时给多大的推力 */
-const SPRING = 55;
-const DAMP = 3.2;
-export const KICK_HOVER = 0.32;
-export const KICK_LIT = 0.45;
+// 相框像挂在绳子上的小钟摆：约 1.2 次 / 秒，阻尼小，点一下来回荡两三秒才停
+const SPRING = 58;
+const DAMP = 1.3;
+export const KICK_HOVER = 0.22;
+/** 点一下给多大的推力（角速度，弧度 / 秒）：最大歪约 5° */
+export const KICK_CLICK = 0.7;
+/** 点一个相框时，同一根绳子上旁边的相框 / 挂饰跟着晃的比例（绳子把力传过去） */
+const RIPPLE = 0.3;
+/** 多近算“旁边”（米）：左右这么远以内、上下差不到 RIPPLE_DY（同一根绳子） */
+const RIPPLE_DX = 0.5;
+const RIPPLE_DY = 0.07;
 /** 平时一直轻轻摆的幅度（弧度）和绳子中间左右挪的幅度（占绳长的比例） */
 const IDLE_SWAY = 0.006;
 const ROPE_SWAY = 0.004;
+/** 挂饰被鼠标 / 手指拨动：离多近算（像素）、给多大的推力、弹簧和阻尼 */
+const BRUSH_PX = 70;
+const CHARM_KICK = 1.6;
+/** 挂饰更轻、挂线更短：晃得快一点、停得慢一点；点一下给的推力（最大歪约 12°） */
+const CHARM_SPRING = 32;
+const CHARM_DAMP = 0.9;
+const CHARM_CLICK = 1.3;
+/** 鼠标 / 手指离挂饰多近（像素）算点中 */
+const CHARM_HIT_PX = 18;
 
 interface SlotView {
   /** photo_slot_XX：原点在挂夹 */
@@ -55,6 +76,10 @@ interface SlotView {
   /** 照片面的宽高比（宽 / 高） */
   aspect: number;
   glowMats: THREE.Material[];
+  /** 正式模型的 glow_XX：点亮时自发光 */
+  glowStd: THREE.MeshStandardMaterial[];
+  /** 绕哪根本地轴晃（垂直于相框的那根；glb 导出后 Blender 的 Z 变成 Y） */
+  axis: THREE.Vector3;
   /** 点得到的部分：相框 + 照片 */
   hit: THREE.Object3D[];
   /** 现在挂的是哪张照片（photos 的序号），-1 = 空着 */
@@ -76,15 +101,33 @@ interface RopeView {
 
 interface CharmView {
   pivot: THREE.Object3D;
+  /** 形状（不算挂线）的中心，pivot 自己的坐标 */
+  center: THREE.Vector3;
+  /** 绕哪根本地轴摆（垂直于墙） */
+  axis: THREE.Vector3;
+  baseQuat: THREE.Quaternion;
   phase: number;
   halo: THREE.Mesh | null;
+  /** 被鼠标 / 手指拨了一下：当前角度、角速度 */
+  angle: number;
+  vel: number;
+}
+
+/** 正式模型：每个夹子位置原来的摆放（相框换位置时挪到这里） */
+interface Anchor {
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
 }
 
 const qz = new THREE.Quaternion();
 const zAxis = new THREE.Vector3(0, 0, 1);
 
 export class PhotoWall3D {
+  /** 第几个位置现在挂的是哪个相框 */
   readonly slots: SlotView[] = [];
+  /** 所有相框（正式模型：第 i 个是给第 i 张照片做的；占位：和 slots 一样） */
+  private readonly frames: SlotView[] = [];
+  private readonly anchors: Anchor[] = [];
   private readonly ropes: RopeView[] = [];
   private readonly charms: CharmView[] = [];
   private readonly charmMats: THREE.MeshStandardMaterial[] = [];
@@ -97,6 +140,7 @@ export class PhotoWall3D {
     blending: THREE.AdditiveBlending,
   });
   private readonly raycaster = new THREE.Raycaster();
+  private readonly tmpV = new THREE.Vector3();
   private readonly sCenter: number;
   private readonly root = new THREE.Group();
   private readonly level = { v: 0 };
@@ -104,6 +148,8 @@ export class PhotoWall3D {
   /** 正式模型（有就用模型里的槽位） */
   readonly fromModel: boolean;
   private flying = false;
+  /** 正式模型里垂直于相框的本地轴（0 = X、1 = Y、2 = Z） */
+  private modelAxis = 2;
 
   constructor(
     private readonly obj: PlacedObject,
@@ -189,26 +235,62 @@ export class PhotoWall3D {
 
       group.add(glow, frame, photo, clip);
       this.root.add(this.tag(holder));
-      this.slots.push(this.slotView(group, [frameMat], photoMat, pw / ph, [glowMat], [frame, photo], i));
+      const v = this.slotView(group, [frameMat], photoMat, pw / ph, [glowMat], [], [frame, photo], i);
+      this.slots.push(v);
+      this.frames.push(v);
     });
   }
 
-  /** 照片贴图（按 photos 的序号；读不到的是 null）。挂照片前先给 */
-  setTextures(textures: Array<THREE.Texture | null>): void {
-    this.textures = textures;
+  /**
+   * 换一张照片的贴图（先给模糊小图，看向后墙时再换高清图）。
+   * 正在挂着这张照片的相框马上换上
+   */
+  setTexture(index: number, tex: THREE.Texture | null): void {
+    const old = this.textures[index];
+    this.textures[index] = tex;
+    for (const s of this.frames) if (s.photo === index) this.paint(s);
+    if (old && old !== tex) old.dispose();
   }
 
-  /** 某个槽位挂上某张照片（按比例铺满，多的居中裁掉） */
+  /** 重新挂之前：所有相框先藏起来，assign 到的再露出来 */
+  beginAssign(): void {
+    if (!this.fromModel) return;
+    for (const f of this.frames) {
+      f.photo = -1;
+      f.group.visible = false;
+    }
+  }
+
+  /**
+   * 某个位置挂上某张照片。
+   * 正式模型：把给这张照片做的相框挪到这个位置（相框跟着照片走，比例永远对）；
+   * 占位：相框不动，换照片（按比例铺满，多的居中裁掉）
+   */
   assign(slot: number, photo: Photo | null, lit: boolean): void {
-    const s = this.slots[slot];
-    if (!s) return;
+    let s: SlotView | undefined;
+    if (this.fromModel) {
+      const anchor = this.anchors[slot];
+      s = photo ? this.frames[photo.index] : undefined;
+      if (!anchor || !s) return;
+      s.group.position.copy(anchor.pos);
+      s.baseQuat.copy(anchor.quat);
+      s.group.quaternion.copy(anchor.quat);
+      this.slots[slot] = s;
+    } else {
+      s = this.slots[slot];
+      if (!s) return;
+    }
     s.photo = photo ? photo.index : -1;
     s.group.visible = !!photo;
-    const tex = photo ? this.textures[photo.index] ?? null : null;
+    this.paint(s);
+    this.setLit(slot, lit, true);
+  }
+
+  private paint(s: SlotView): void {
+    const tex = s.photo >= 0 ? this.textures[s.photo] ?? null : null;
     s.photoMat.map = tex ? coverCrop(tex, s.aspect, this.fromModel) : null;
     s.photoMat.color.set(tex ? '#ffffff' : PALETTE.floor);
     s.photoMat.needsUpdate = true;
-    this.setLit(slot, lit, true);
   }
 
   isLit(slot: number): boolean {
@@ -230,6 +312,77 @@ export class PhotoWall3D {
   }
 
   /** 以挂夹为轴晃一下 */
+  /**
+   * 点了一下：像推了一下挂在绳子上的相框——从点的那一边推过去，来回荡几下慢慢停；
+   * 同一根绳子上左右的相框和挂饰被绳子带着轻轻晃
+   */
+  swing(slot: number, screenX: number): void {
+    const s = this.slots[slot];
+    if (!s) return;
+    s.vel += this.pushSign(s.group, screenX) * KICK_CLICK;
+    this.ripple(s.group, KICK_CLICK * RIPPLE, s);
+  }
+
+  /**
+   * 屏幕上这一点点到哪个挂饰，-1 = 没有。挂饰只有两三厘米，用射线太难点中：
+   * 离挂饰（形状的中心）在屏幕上 CHARM_HIT_PX 像素以内就算
+   */
+  charmAt(x: number, y: number): number {
+    if (this.flying) return -1;
+    let best = -1;
+    let dist = CHARM_HIT_PX;
+    this.charms.forEach((c, i) => {
+      this.tmpV.copy(c.center);
+      c.pivot.localToWorld(this.tmpV).project(this.camera);
+      if (this.tmpV.z > 1) return;
+      const d = Math.hypot(((this.tmpV.x + 1) / 2) * window.innerWidth - x, ((1 - this.tmpV.y) / 2) * window.innerHeight - y);
+      if (d < dist) {
+        dist = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+
+  /** 点了一下挂饰：它自己荡起来，旁边的相框也被绳子带一下 */
+  swingCharm(i: number, screenX: number): void {
+    const c = this.charms[i];
+    if (!c) return;
+    c.vel += this.pushSign(c.pivot, screenX) * CHARM_CLICK;
+    this.ripple(c.pivot, KICK_CLICK * RIPPLE * 0.6, c);
+  }
+
+  /**
+   * 往哪边荡：点在挂点左边 = 从左边推，下面往右荡（正角度：绕朝房间的轴逆时针）
+   */
+  private pushSign(obj: THREE.Object3D, screenX: number): number {
+    obj.getWorldPosition(this.tmpV).project(this.camera);
+    const ox = ((this.tmpV.x + 1) / 2) * window.innerWidth;
+    return screenX < ox ? 1 : -1;
+  }
+
+  /** 绳子把力传给旁边的：同一根绳子（高度差不多）、左右不远的相框和挂饰，越远越小 */
+  private ripple(from: THREE.Object3D, strength: number, self: SlotView | CharmView): void {
+    const p = from.getWorldPosition(new THREE.Vector3());
+    const q = new THREE.Vector3();
+    const near = (o: THREE.Object3D): number => {
+      o.getWorldPosition(q);
+      const dx = Math.hypot(q.x - p.x, q.z - p.z);
+      if (dx > RIPPLE_DX || Math.abs(q.y - p.y) > RIPPLE_DY) return 0;
+      return 1 - dx / RIPPLE_DX;
+    };
+    for (const s of this.slots) {
+      if (s === self || !s.group.visible) continue;
+      const k = near(s.group);
+      if (k > 0) s.vel += (Math.random() < 0.5 ? -1 : 1) * strength * k;
+    }
+    for (const c of this.charms) {
+      if (c === self) continue;
+      const k = near(c.pivot);
+      if (k > 0) c.vel += (Math.random() < 0.5 ? -1 : 1) * strength * k * 2.2;
+    }
+  }
+
   kick(slot: number, strength: number): void {
     const s = this.slots[slot];
     if (s) s.vel += strength * (s.angle > 0 ? -1 : 1);
@@ -316,18 +469,40 @@ export class PhotoWall3D {
     });
   }
 
+  /**
+   * 鼠标 / 手指在屏幕上划过 (x, y)，横着移动了 dx 像素：离得近的挂饰被拨一下
+   */
+  brush(x: number, y: number, dx: number): void {
+    if (!this.charms.length || Math.abs(dx) < 1) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (const c of this.charms) {
+      c.pivot.getWorldPosition(this.tmpV).project(this.camera);
+      if (this.tmpV.z > 1) continue;
+      const d = Math.hypot(((this.tmpV.x + 1) / 2) * w - x, ((1 - this.tmpV.y) / 2) * h - y);
+      if (d > BRUSH_PX) continue;
+      // 往手划的方向荡（本地 X 朝看墙的人的右手边，正角度往左荡，所以取反）
+      c.vel += -Math.sign(dx) * Math.min(1, Math.abs(dx) / 25) * CHARM_KICK * (1 - d / BRUSH_PX);
+    }
+  }
+
   /** 每帧：晃动、绳子摆、星星月亮的亮度。visible = 现在看得到后墙（看不到就少算点） */
   update(dt: number, time: number, visible: boolean): void {
     const step = Math.min(dt, 0.05);
-    for (const s of this.slots) {
+    for (const s of this.frames) {
       s.vel += (-SPRING * s.angle - DAMP * s.vel) * step;
       s.angle += s.vel * step;
       const idle = IDLE_SWAY * Math.sin(time * 1.1 + s.phase);
-      qz.setFromAxisAngle(zAxis, s.angle + idle);
+      qz.setFromAxisAngle(s.axis, s.angle + idle);
       s.group.quaternion.copy(s.baseQuat).multiply(qz);
     }
     if (!visible) return;
-    for (const c of this.charms) c.pivot.rotation.z = 0.05 * Math.sin(time * 1.1 + c.phase);
+    for (const c of this.charms) {
+      c.vel += (-CHARM_SPRING * c.angle - CHARM_DAMP * c.vel) * step;
+      c.angle += c.vel * step;
+      qz.setFromAxisAngle(c.axis, c.angle + 0.05 * Math.sin(time * 1.1 + c.phase));
+      c.pivot.quaternion.copy(c.baseQuat).multiply(qz);
+    }
     for (const r of this.ropes) this.shapeRope(r, Math.sin(time * 0.9 + r.phase) * ROPE_SWAY);
     // 星星月亮：点亮越多越亮；全部点亮时星星周围一圈微光，轻轻闪
     const lv = this.level.v;
@@ -344,6 +519,7 @@ export class PhotoWall3D {
     photoMat: THREE.MeshStandardMaterial,
     aspect: number,
     glowMats: THREE.Material[],
+    glowStd: THREE.MeshStandardMaterial[],
     hit: THREE.Object3D[],
     i: number,
   ): SlotView {
@@ -354,6 +530,8 @@ export class PhotoWall3D {
       photoMat,
       aspect,
       glowMats,
+      glowStd,
+      axis: zAxis,
       hit,
       photo: -1,
       lit: false,
@@ -370,6 +548,7 @@ export class PhotoWall3D {
     const v = s.glow.v;
     for (const m of s.glowMats) m.opacity = v;
     for (const m of s.frameMats) m.emissiveIntensity = FRAME_GLOW * v;
+    for (const m of s.glowStd) m.emissiveIntensity = GLOW_ON * v;
   }
 
   /** 照片面的材质：一直是彩色的，点不点亮都不变 */
@@ -387,7 +566,7 @@ export class PhotoWall3D {
     });
   }
 
-  /** 正式模型：按部件名找槽位、绳子、星星月亮，换上会变的材质 */
+  /** 正式模型：按部件名找槽位、星星月亮，换上会变的材质 */
   private adoptModel(model: THREE.Object3D): void {
     for (let i = 0; ; i++) {
       const n = String(i + 1).padStart(2, '0');
@@ -397,14 +576,6 @@ export class PhotoWall3D {
       const photo = findPart(group, `photo_${n}`);
       const glow = findPart(group, `glow_${n}`);
       if (!photo) console.warn(`${TAG} 模型的 photo_slot_${n} 里没有 photo_${n}（照片面），这一格照片贴不上。`);
-      const frameMats: THREE.MeshStandardMaterial[] = [];
-      frame?.traverse((c) => {
-        if (c instanceof THREE.Mesh && c.material instanceof THREE.MeshStandardMaterial) {
-          c.material = c.material.clone();
-          (c.material as THREE.MeshStandardMaterial).emissive.set(PALETTE.warmLight);
-          frameMats.push(c.material as THREE.MeshStandardMaterial);
-        }
-      });
       const photoMat = this.photoMaterial();
       let aspect = 3 / 4;
       photo?.traverse((c) => {
@@ -412,11 +583,32 @@ export class PhotoWall3D {
         c.material = photoMat;
         aspect = planeAspect(c);
       });
-      // 模型里的 glow_XX 可能往墙上扩一圈：现在只要相框发光，所以藏起来，只让相框自己发光
-      const glowMats: THREE.Material[] = [];
-      if (glow) glow.visible = false;
-      const hit = [frame, photo].filter((o): o is THREE.Object3D => !!o);
-      this.slots.push(this.slotView(group, frameMats, photoMat, aspect, glowMats, hit.length ? hit : [group], i));
+      // glow_XX：白边外面那一圈，点亮时自己发暖光（每个相框一份材质，各亮各的）
+      const glowStd: THREE.MeshStandardMaterial[] = [];
+      glow?.traverse((c) => {
+        if (c instanceof THREE.Mesh && c.material instanceof THREE.MeshStandardMaterial) {
+          const m = c.material.clone();
+          m.emissive.set(PALETTE.warmLight);
+          m.emissiveIntensity = 0;
+          m.toneMapped = false;
+          c.material = m;
+          glowStd.push(m);
+        }
+      });
+      const face = faceAxis(group, photo ?? frame ?? group);
+      // 外圈很细（6 毫米），远看不明显：外圈外面再加一圈渐隐的柔光，跟着它一起亮（贴在相框上，不是灯）
+      const haloMats: THREE.Material[] = [];
+      if (glow) {
+        const halo = this.frameHalo(group, glow, frame, face);
+        if (halo) haloMats.push(halo.material as THREE.Material);
+      }
+      const hit = [frame, photo, glow].filter((o): o is THREE.Object3D => !!o);
+      const v = this.slotView(group, [], photoMat, aspect, haloMats, glowStd, hit.length ? hit : [group], i);
+      v.axis = AXES[face.idx];
+      this.modelAxis = face.idx;
+      this.frames.push(v);
+      this.slots.push(v);
+      this.anchors.push({ pos: group.position.clone(), quat: group.quaternion.clone() });
     }
     // 星星月亮：一点点自发光，点亮越多越亮
     const charms = findPart(model, 'charms');
@@ -425,14 +617,58 @@ export class PhotoWall3D {
         c.material = c.material.clone();
         const m = c.material as THREE.MeshStandardMaterial;
         m.emissive.set(PALETTE.warmLight);
-        this.charmMats.push(m);
+        if (!/thread/.test(c.name) && !/thread/.test(c.parent?.name ?? '')) this.charmMats.push(m);
       }
     });
-    // 每颗星星月亮是单独的子物体时才一颗颗摆；模型里是一整块（只有压缩时生成的 xxx_mesh）就不摆，
+    // 每颗挂饰 charm_XX 绕自己的原点（挂点）摆；模型里是一整块（只有 xxx_mesh）就不摆，
     // 不然整块会绕原点（房间中心）晃一大圈
     const pieces = charms?.children.filter((c) => !/_mesh$/.test(c.name)) ?? [];
-    pieces.forEach((c, i) => this.charms.push({ pivot: c, phase: hash(i * 3 + 1) * 6, halo: null }));
-    console.info(`${TAG} 用正式模型的 ${this.slots.length} 个相框槽位`);
+    pieces.forEach((c, i) => {
+      const shapes = new THREE.Box3();
+      for (const k of c.children) if (!/thread/.test(k.name)) shapes.union(localBox(c, k));
+      const center = shapes.isEmpty() ? new THREE.Vector3() : shapes.getCenter(new THREE.Vector3());
+      let halo: THREE.Mesh | null = null;
+      const star = c.children.find((k) => /_star/.test(k.name));
+      if (star) {
+        // 星星全亮时周围一圈微光：贴在星星后面
+        const box = new THREE.Box3().setFromObject(star);
+        const center = c.worldToLocal(box.getCenter(new THREE.Vector3()));
+        halo = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), this.haloMat);
+        // 平面默认朝本地 +Z；转到朝墙外那根轴
+        halo.quaternion.setFromUnitVectors(zAxis, AXES[this.modelAxis]);
+        halo.position.copy(center);
+        halo.renderOrder = -1;
+        c.add(halo);
+      }
+      this.charms.push({ pivot: c, center, axis: AXES[this.modelAxis], baseQuat: c.quaternion.clone(), phase: hash(i * 3 + 1) * 6, halo, angle: 0, vel: 0 });
+    });
+    console.info(`${TAG} 用正式模型的 ${this.slots.length} 个相框、${pieces.length} 个挂饰`);
+  }
+
+  /** glow_XX 外面一圈渐隐的柔光（中间空着，不盖照片和白边），挂在槽位下面，跟着相框晃 */
+  private frameHalo(group: THREE.Object3D, glow: THREE.Object3D, frame: THREE.Object3D | null, face: Face): THREE.Mesh | null {
+    const box = localBox(group, glow);
+    if (box.isEmpty()) return null;
+    // 软包墙面鼓出来，相框背后的空隙只有几毫米：光圈放在相框正面前面一点
+    const fb = frame ? localBox(group, frame).union(box) : box;
+    const n = face.idx;
+    const front = face.sign > 0 ? fb.max.getComponent(n) + 0.0008 : fb.min.getComponent(n) - 0.0008;
+    const [u, v] = [0, 1, 2].filter((k) => k !== n);
+    const geo = ringGlowGeometry(box, u, v, n, front, HALO_PAD);
+    const mat = new THREE.MeshBasicMaterial({
+      color: PALETTE.warmLight,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const halo = new THREE.Mesh(geo, mat);
+    halo.name = `${glow.name}_halo`;
+    halo.raycast = () => {}; // 不挡鼠标
+    group.add(halo);
+    return halo;
   }
 
   /** 拉一根绳子：贴着弧形墙走，两头钉银色小钉 */
@@ -496,7 +732,7 @@ export class PhotoWall3D {
       pivot.add(halo);
     }
     parent.add(this.tag(holder));
-    this.charms.push({ pivot, phase: hash(charm.x * 11) * 6, halo });
+    this.charms.push({ pivot, center: shape.position.clone(), axis: zAxis, baseQuat: pivot.quaternion.clone(), phase: hash(charm.x * 11) * 6, halo, angle: 0, vel: 0 });
   }
 
   /** 照片墙上 (x, y) 离墙 out 米的世界坐标（x 相对照片墙中心） */
@@ -551,6 +787,76 @@ function coverCrop(tex: THREE.Texture, frameAspect: number, model: boolean): THR
   }
   tex.needsUpdate = true;
   return tex;
+}
+
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+
+/** 相框朝哪根本地轴：idx = 垂直于照片面的轴，sign = 朝房间里是正方向还是负方向 */
+interface Face {
+  idx: number;
+  sign: number;
+}
+
+/** obj 在 group 自己坐标里的外框 */
+function localBox(group: THREE.Object3D, obj: THREE.Object3D): THREE.Box3 {
+  group.updateWorldMatrix(true, true);
+  const inv = group.matrixWorld.clone().invert();
+  const box = new THREE.Box3();
+  obj.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    c.geometry.computeBoundingBox();
+    box.union(c.geometry.boundingBox!.clone().applyMatrix4(inv.clone().multiply(c.matrixWorld)));
+  });
+  return box;
+}
+
+/**
+ * 照片面最薄的那个方向 = 垂直于相框的轴（Blender 里是本地 Z，导出 glb 后变成 Y，这里不写死）；
+ * 朝房间中心（世界原点）那边是“前面”
+ */
+function faceAxis(group: THREE.Object3D, plane: THREE.Object3D): Face {
+  const size = localBox(group, plane).getSize(new THREE.Vector3());
+  const idx = size.x <= size.y && size.x <= size.z ? 0 : size.y <= size.z ? 1 : 2;
+  const dir = AXES[idx].clone().transformDirection(group.matrixWorld);
+  const toRoom = group.getWorldPosition(new THREE.Vector3()).negate().setY(0);
+  return { idx, sign: dir.dot(toRoom) >= 0 ? 1 : -1 };
+}
+
+/**
+ * 矩形光圈（在 box 的 u、v 两根轴的平面上，第 n 根轴的值 = at）：
+ * 里边贴着 box 最亮，往外 pad 米淡到 0（顶点颜色带透明度），中间空着
+ */
+function ringGlowGeometry(box: THREE.Box3, u: number, v: number, n: number, at: number, pad: number): THREE.BufferGeometry {
+  const u0 = box.min.getComponent(u);
+  const u1 = box.max.getComponent(u);
+  const v0 = box.min.getComponent(v);
+  const v1 = box.max.getComponent(v);
+  const corners = (p: number) => [
+    [u0 - p, v0 - p],
+    [u1 + p, v0 - p],
+    [u1 + p, v1 + p],
+    [u0 - p, v1 + p],
+  ];
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  const pt = new THREE.Vector3();
+  const push = (a: number, b: number, alpha: number) => {
+    pt.setComponent(u, a).setComponent(v, b).setComponent(n, at);
+    pos.push(pt.x, pt.y, pt.z);
+    col.push(1, 1, 1, alpha);
+  };
+  for (const [a, b] of corners(0)) push(a, b, 1);
+  for (const [a, b] of corners(pad)) push(a, b, 0);
+  for (let k = 0; k < 4; k++) {
+    const m = (k + 1) % 4;
+    idx.push(k, m, 4 + m, k, 4 + m, 4 + k);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  return g;
 }
 
 /** 圆形的柔光（星星全亮时周围那圈） */

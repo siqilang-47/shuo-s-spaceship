@@ -291,11 +291,37 @@ export const CONTENT_FILES = {
         'counter?': { fields: { enabled: 'boolean', 'text?': 'text' } },
         // 点亮时「叮」的声音：留空 "" 就用代码合成的；有录音填上路径就换成录音
         'sounds?': { fields: { 'ding?': 'optionalAsset' } },
+        // 照片墙在 Blender 里怎么排（tools/build_photowall.py 读，网页不用）：left/right/top/bottom 范围（米，房间坐标），
+        // perRope 每根绳子挂几张 [最少, 最多]，photoSize 照片长边（米，放不下自动缩小），tiltDeg 最多歪几度，sag 绳子中间垂多少，seed 随机种子
+        'wall?': {
+          fields: {
+            'left?': 'number',
+            'right?': 'number',
+            'top?': 'number',
+            'bottom?': 'number',
+            'perRope?': { list: 'number' },
+            'photoSize?': 'number',
+            'tiltDeg?': 'number',
+            'sag?': 'number',
+            'seed?': 'number',
+          },
+        },
+        // 绳子上的挂饰：kinds 每种挂几个（star 星星 / moon 月亮 / planet 小星球 / heart 爱心），seed 随机种子
+        'charms?': { fields: { kinds: { fields: { 'star?': 'number', 'moon?': 'number', 'planet?': 'number', 'heart?': 'number' } }, 'seed?': 'number' } },
         photos: {
-          // image 照片；show 剧名；date 日期（2026-09-12）；venue 城市剧场；note 备注（字幕第二行小字，可以空）；
-          // orientation 横竖（"竖" / "横"，决定占位相框的形状）
+          // image 照片；thumb 模糊小图（先显示它）；show 剧名；date 日期（2026-09-12）；venue 城市剧场；note 备注（字幕第二行小字，可以空）；
+          // aspect 宽 ÷ 高（npm run photos 自动读出来，相框按它做）；orientation 旧字段（"竖" / "横"），没有 aspect 时才用
           list: {
-            fields: { image: 'asset', show: 'text', date: 'text', 'venue?': 'text', 'note?': 'text', 'orientation?': { pattern: /^(横|竖)$/, desc: '"横" 或 "竖"' } },
+            fields: {
+              image: 'asset',
+              'thumb?': 'optionalAsset',
+              show: 'text',
+              date: 'text',
+              'venue?': 'text',
+              'note?': 'text',
+              'aspect?': 'number',
+              'orientation?': { pattern: /^(横|竖)$/, desc: '"横" 或 "竖"' },
+            },
           },
         },
       },

@@ -11,6 +11,7 @@ import {
   captionLine,
   hangLayout,
   loadState,
+  migrateLit,
   readConfig,
   readPhotos,
   saveState,
@@ -19,18 +20,19 @@ import {
   type WallConfig,
 } from './photos';
 import { playDing } from './sfx';
-import { KICK_HOVER, KICK_LIT, PhotoWall3D } from './wall3d';
+import { KICK_HOVER, PhotoWall3D } from './wall3d';
 import './photowall.css';
 
 /**
  * photowall 模块：后墙的照片墙（PRD 4.6）——「手工穿起来的绳子相框串」。
  * 不推镜头，在飞船后视角里直接玩：
  *   悬停相框    屏幕下方渐入字幕「剧名 · 日期 · 城市剧场」（有备注再加一行小字），相框以挂夹为轴轻轻晃
- *               （手机没有悬停：第一次点相框先出字幕，再点才是点亮）
- *   点相框      点亮 / 取消点亮：只有相框慢慢亮起暖白光（照片和墙面不发光，照片一直是彩色的），轻轻晃一下，「叮」
- *   拖相框      按住拖到另一个相框上松手：两张照片飞过去交换位置（电脑按住拖，手机长按 0.4 秒再拖）
+ *               （手机没有悬停：长按 0.4 秒出字幕）
+ *   点相框      点亮 / 取消点亮：相框外圈 glow_XX 慢慢亮起暖光（照片、白边和墙面不发光），轻轻晃一下，「叮」
+ *   拖相框      按住拖到另一个相框上松手：两个相框飞过去交换位置（电脑按住拖，手机长按出字幕后手指接着挪就是拖）
  *               按着相框时暂停转视角；拖动不算点击
- *   绳子        星星月亮一直轻轻摆；点亮越多越亮，全亮时星星微微发光（不能点）
+ *   挂饰        星星月亮一直轻轻摆，鼠标 / 手指划过时被拨一下；点亮越多越亮，全亮时星星周围一圈微光（不能点）
+ *   照片        先显示模糊小图（photos.json 的 thumb），第一次转到后墙时才加载高清图
  *   小字        照片墙右下角「已点亮 x / 总数」（photos.json 的 counter.enabled 可以关掉）
  * 点亮和顺序存在浏览器里（全站存档 src/state/save.ts 的 photowall，刷新还在），「重新开始」按钮或网址加 ?reset=1 恢复初始样子。
  * 加照片 / 改场次信息：见 CLAUDE.md「照片墙」一节。
@@ -61,6 +63,7 @@ function attach(shipCtx: ShipContext): void {
   photos = readPhotos();
   cfg = readConfig();
   state = loadState();
+  if (migrateLit(photos, state)) saveState(state); // 旧文件名的点亮记录换成新文件名
   forgetOldOrder();
   const area = { x: obj.def.x, w: obj.def.size.w, y: obj.def.y, h: obj.def.size.h };
   wall = new PhotoWall3D(obj, shipCtx.camera, area);
@@ -69,30 +72,58 @@ function attach(shipCtx: ShipContext): void {
   if (photos.length > wall.count) console.warn(`${TAG} 照片有 ${photos.length} 张，但只有 ${wall.count} 个相框，后面的先不挂。`);
   order = applyOrder(photos, state.order);
   ui = new WallUi(shipCtx.camera);
+  if (shipCtx.camera instanceof THREE.PerspectiveCamera) camRef = shipCtx.camera;
 
-  // 照片读进来以后再挂（读不到的先空相框占位）
-  const loader = new THREE.TextureLoader();
-  void Promise.all(
-    photos.map(
-      (p) =>
-        new Promise<THREE.Texture | null>((resolve) =>
-          loader.load(p.url, resolve, undefined, () => {
-            console.warn(`${TAG} 读不到照片 ${p.url}（「${p.show}」），先用空相框占位。`);
-            resolve(null);
-          }),
-        ),
-    ),
-  ).then((textures) => {
-    wall!.setTextures(textures);
-    hangAll();
+  hangAll();
+  // 先贴模糊小图（几 KB 一张），第一次看向后墙时再换高清图（WallUi.tick 里调 loadFull）
+  photos.forEach((p) => {
+    if (p.thumbUrl) loadTexture(p.thumbUrl, (t) => (fullDone.has(p.index) ? t.dispose() : wall?.setTexture(p.index, t)), () => {});
   });
+}
+
+const loader = new THREE.TextureLoader();
+let fullRequested = false;
+/** 每张照片的高清图读到了没有（读到了，小图晚到也不覆盖） */
+const fullDone = new Set<number>();
+
+function loadTexture(url: string, ok: (t: THREE.Texture) => void, fail: () => void): void {
+  loader.load(url, ok, undefined, fail);
+}
+
+/** 加载高清照片：离当前视角近的先读，同时最多读 4 张 */
+function loadFull(): void {
+  if (fullRequested || !wall) return;
+  fullRequested = true;
+  const queue = order.map((i) => photos[i]).filter(Boolean);
+  let running = 0;
+  const next = (): void => {
+    while (running < 4 && queue.length) {
+      const p = queue.shift()!;
+      running++;
+      loadTexture(
+        p.url,
+        (t) => {
+          running--;
+          fullDone.add(p.index);
+          wall?.setTexture(p.index, t);
+          next();
+        },
+        () => {
+          running--;
+          console.warn(`${TAG} 读不到照片 ${p.url}（「${p.show}」），先用小图 / 空相框占位。`);
+          next();
+        },
+      );
+    }
+  };
+  next();
 }
 
 /**
  * 这套相框的名字。换相框模型（比如 Codex 加相框）时改一下它：旧的拖动顺序是按旧相框排的，清掉一次，
  * 照片按 photos.json 的顺序挂到新模型的 photo_01…；点亮的保留（按图片路径记，不受影响）
  */
-const LAYOUT = 'photowall.glb@2026-12-04';
+const LAYOUT = 'photowall.glb@2026-12-05-blender';
 
 function forgetOldOrder(): void {
   const saved = getSave().photowall;
@@ -106,6 +137,7 @@ function forgetOldOrder(): void {
 /** 按 order 把照片挂到各个槽位上 */
 function hangAll(): void {
   if (!wall) return;
+  wall.beginAssign();
   for (let s = 0; s < wall.count; s++) {
     const p = photos[order[s]] ?? null;
     wall.assign(s, p, p ? state.lit[p.key] === true : false);
@@ -119,13 +151,14 @@ function litRatio(): number {
   return n ? (wall?.litCount ?? 0) / n : 0;
 }
 
-function toggleLit(slot: number): void {
+/** screenX = 点在屏幕上的横坐标（相框从点的那一边被推着荡起来） */
+function toggleLit(slot: number, screenX: number): void {
   if (!wall) return;
   const p = photos[order[slot]];
   if (!p) return;
   const on = !wall.isLit(slot);
   wall.setLit(slot, on);
-  wall.kick(slot, KICK_LIT);
+  wall.swing(slot, screenX);
   if (on) playDing(cfg.ding);
   state.lit[p.key] = on;
   saveState(state);
@@ -164,7 +197,11 @@ class WallUi {
     y0: number;
     timer: number;
     dragging: boolean;
+    /** 手机：已经长按够了（字幕出来了），再挪手指就开始拖 */
+    held: boolean;
   } | null = null;
+  /** 上一次鼠标 / 手指的位置（拨挂饰用） */
+  private lastX = -1;
   private dropTarget = -1;
   /** 刚拖完 / 手机刚点过：这个时间之前的 click 不算（毫秒） */
   private swallowUntil = 0;
@@ -208,6 +245,7 @@ class WallUi {
     const dt = (now - this.last) / 1000;
     this.last = now;
     const back = ship.currentWall() === 'back';
+    if (back) loadFull();
     wall?.update(dt, now / 1000, back);
     // 「已点亮 x / 总数」跟着照片墙右下角走；只在平时看着后墙时显示
     const showCounter = cfg.counter.enabled && back && ship.canInteract() && !!wall?.count;
@@ -255,34 +293,52 @@ class WallUi {
   private onDown(e: PointerEvent): void {
     if (e.button !== 0 || !wall || !this.active()) return;
     const slot = wall.slotAt(e.clientX, e.clientY);
-    if (slot < 0) return;
+    if (slot < 0) {
+      // 点到挂饰：荡一下（不挡转视角）
+      const charm = wall.charmAt(e.clientX, e.clientY);
+      if (charm >= 0) wall.swingCharm(charm, e.clientX);
+      return;
+    }
     ship.holdTurn(true); // 按在相框上：暂停转视角
     const touch = e.pointerType !== 'mouse';
-    this.press = { slot, id: e.pointerId, touch, x0: e.clientX, y0: e.clientY, timer: 0, dragging: false };
+    this.press = { slot, id: e.pointerId, touch, x0: e.clientX, y0: e.clientY, timer: 0, dragging: false, held: false };
     if (touch) {
-      // 手机：长按 0.4 秒才开始拖（短按是看字幕 / 点亮）
+      // 手机：长按 0.4 秒出字幕；之后手指接着挪就是拖（短按是点亮）
       this.press.timer = window.setTimeout(() => {
         if (!this.press) return;
         navigator.vibrate?.(15);
-        this.startDrag(this.press.x0, this.press.y0);
+        this.press.held = true;
+        wall?.kick(this.press.slot, KICK_HOVER);
+        this.showCaption(this.press.slot);
       }, LONG_PRESS);
     }
   }
 
   private onMove(e: PointerEvent): void {
+    // 鼠标 / 手指划过挂饰：拨一下
+    if (wall && this.active() && this.stage.contains(e.target as Node)) {
+      if (this.lastX >= 0) wall.brush(e.clientX, e.clientY, e.clientX - this.lastX);
+      this.lastX = e.clientX;
+    } else {
+      this.lastX = -1;
+    }
     const p = this.press;
     if (p && e.pointerId === p.id) {
       const moved = Math.hypot(e.clientX - p.x0, e.clientY - p.y0);
       if (!p.dragging) {
         if (!p.touch && moved > DRAG_PX) this.startDrag(e.clientX, e.clientY);
-        else if (p.touch && moved > TOUCH_SLOP) this.cancelPress(); // 长按前手指挪开了：不算
+        else if (p.touch && p.held && moved > TOUCH_SLOP) this.startDrag(e.clientX, e.clientY);
+        else if (p.touch && !p.held && moved > TOUCH_SLOP) this.cancelPress(); // 长按前手指挪开了：是在转视角，不算
       }
       if (p.dragging) this.dragTo(e.clientX, e.clientY);
       return;
     }
     // 电脑上：鼠标移到相框上出字幕、晃一下
     if (e.pointerType === 'mouse' && wall && this.stage.contains(e.target as Node)) {
-      this.setHover(this.active() ? wall.slotAt(e.clientX, e.clientY) : -1);
+      const slot = this.active() ? wall.slotAt(e.clientX, e.clientY) : -1;
+      this.setHover(slot);
+      // 挂饰也能点：鼠标在上面变小手
+      if (slot < 0) this.stage.classList.toggle('pw-hand', this.active() && wall.charmAt(e.clientX, e.clientY) >= 0);
     } else if (e.pointerType === 'mouse') {
       this.setHover(-1);
     }
@@ -325,16 +381,11 @@ class WallUi {
     }
     this.endPress();
     if (p.touch) {
-      // 手机短按：第一次先出字幕，字幕已经是这一张了再点亮
+      // 手机：短按 = 点亮 / 取消；长按松手 = 只看字幕（字幕过一会儿淡出）
       this.swallowUntil = performance.now() + 500;
-      if (this.captionSlot !== p.slot) {
-        wall?.kick(p.slot, KICK_HOVER);
-        this.showCaption(p.slot);
-      } else {
-        toggleLit(p.slot);
-      }
+      if (!p.held) toggleLit(p.slot, e.clientX);
       window.clearTimeout(this.captionTimer);
-      this.captionTimer = window.setTimeout(() => this.hideCaption(), TOUCH_CAPTION_MS);
+      if (p.held) this.captionTimer = window.setTimeout(() => this.hideCaption(), TOUCH_CAPTION_MS);
     }
   }
 
@@ -343,7 +394,7 @@ class WallUi {
     if (performance.now() < this.swallowUntil) return;
     if (!wall || !this.active()) return;
     const slot = wall.slotAt(e.clientX, e.clientY);
-    if (slot >= 0) toggleLit(slot);
+    if (slot >= 0) toggleLit(slot, e.clientX);
   }
 
   private endPress(): void {
@@ -362,6 +413,15 @@ class WallUi {
 
 // ------------------------------------------------------------ 调试面板（?debug=1）
 
+let camRef: THREE.PerspectiveCamera | null = null;
+// 近看：只放大屏幕上照片墙那一块（中间偏上），悬停、点亮照样能用；再点一次还原
+addDebugButton('照片墙', '近看照片墙 / 还原', () => {
+  if (!camRef) return;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (camRef.view?.enabled) camRef.clearViewOffset();
+  else camRef.setViewOffset(w, h, w * 0.3, h * 0.12, w / 3, h / 3);
+});
 addDebugButton('照片墙', '照片顺序复原', () => {
   state.order = [];
   saveState(state);

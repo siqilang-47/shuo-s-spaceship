@@ -170,52 +170,92 @@
 
 ### 照片墙（`public/content/photos.json`）
 
-**加照片**：照片放进 `_inbox`（可以放在子文件夹里，jpg / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`，然后说「整理收件箱」。会自动压到长边 1600、每张不超过 400 KB 的 webp，并写进 photos.json（横竖自动判断）。
+**加 / 换照片（四步）**：
 
-**写场次信息**：在照片旁边放一个 `照片清单.txt`，每行一张：`编号|剧名|日期|城市剧场|备注`（备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。编号 = 照片文件名开头的数字；照片墙从左到右、从上到下按清单的顺序挂。没有清单就按文件名猜剧名、按日期排，城市剧场空着。
+1. 照片放进 `_inbox/照片墙/`（jpg / png / heic 都行），文件名开头是六位日期，比如 `260912上海南墙.jpg`。
+2. 在同一个文件夹的 `照片清单.txt` 里加一行：`编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的六位数字，备注可以空，比如 `260912|南墙|2026-09-12|上海·美琪大戏院|首演`）。**行的先后 = 照片墙上从左上到右下的顺序。**
+3. 运行 `npm run photos`（或说「整理收件箱」）：照片压成 `assets/photos/NN-编号.webp`（长边 1200、≤ 300 KB）+ `thumbs/` 模糊小图，重写 photos.json（宽高比自动读出来）。清单里有但找不到图的、有图但清单里没有的，会列出来。
+4. **照片数量或顺序变了就要重新生成照片墙模型**：用 Blender 跑 `tools/build_photowall.py` → `tools/export_glb.py` 导出 → 压缩成 `photowall.glb`（命令见 docs/SCENE_SPEC.md 4.6），再把 `src/modules/photowall/index.ts` 的 `LAYOUT` 改个新名字（老玩家拖过的顺序清掉一次，点亮的保留）。只改剧名 / 城市剧场 / 备注不用重新生成，直接改清单再 `npm run photos`。
 
-**只改文字**：直接改 `public/content/photos.json` 里每张的 `show`（剧名）/ `date` / `venue`（城市剧场）/ `note`（备注，悬停字幕第二行小字）。`counter.enabled` 关掉右下角「已点亮 x / 总数」。
-
-**照片比相框多**：正式模型 `photowall.glb` 有几个相框（`photo_slot_XX`）就按 photos.json 的顺序挂前几张，多的先不挂（右下角「已点亮 x / 总数」的总数也是相框数）。横竖不一样时照片按比例铺满相框、多的居中裁掉。要全挂上就让 Codex 在模型里加相框。
-
-**换了照片墙模型以后**（相框位置 / 数量变了）：把 `src/modules/photowall/index.ts` 里的 `LAYOUT` 改个新名字（比如带上日期），老玩家拖过的顺序会清掉一次、改用新模型里的位置，点亮的照片保留。
+**排版和挂饰**：photos.json 的 `wall`（范围、每根绳子几张 `perRope`、照片长边 `photoSize`、歪几度 `tiltDeg`、下垂 `sag`）和 `charms.kinds`（星星 / 月亮 / 小星球 / 爱心各几个），改完重新生成模型。
 
 | 叫什么 | 文件路径 | 格式和建议尺寸 | 状态 |
 | --- | --- | --- | --- |
 | 照片墙点亮时的「叮」（留空 = 代码合成） | （空） | mp3，很短、很轻 | 占位（还没填） |
-| 照片墙「南京粉来」2025-12-21 | `public/assets/photos/251221.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海面试」2026-01-09 | `public/assets/photos/260109.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海面试」2026-01-10 | `public/assets/photos/260110.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「演出」2026-01-14 | `public/assets/photos/260114.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海黑猫」2026-01-25 | `public/assets/photos/260125.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「福建春晚」2026-02-17 | `public/assets/photos/260217.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「王梓庭音乐会」2026-03-02 | `public/assets/photos/260302.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「广州黑猫」2026-03-15 | `public/assets/photos/260315.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「粉丝来信」2026-04-09 | `public/assets/photos/260409.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「粉丝来信」2026-04-10 | `public/assets/photos/260410.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海海钢」2026-04-11 | `public/assets/photos/260411.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海海钢」2026-04-12 | `public/assets/photos/260412.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「有点东西大会」2026-05-17 | `public/assets/photos/260517.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海赵孤」2026-05-27 | `public/assets/photos/260527.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「赵氏孤儿」2026-05-28 | `public/assets/photos/260528.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「厦门粉来」2026-06-19 | `public/assets/photos/260619.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「厦门粉来」2026-06-20 | `public/assets/photos/260620.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「深圳粉来」2026-06-26 | `public/assets/photos/260626.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「深圳粉来」2026-06-27 | `public/assets/photos/260627.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「北京黑猫」2026-07-11 | `public/assets/photos/260711.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「双城之战」2026-08-02 | `public/assets/photos/260802.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海南墙」2026-09-09 | `public/assets/photos/260909.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海南墙」2026-09-12 | `public/assets/photos/260912.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海南墙」2026-09-13 | `public/assets/photos/260913.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「重庆南墙」2026-09-19 | `public/assets/photos/260919.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「重庆南墙」2026-09-20 | `public/assets/photos/260920.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「零跑一日店长」2026-10-24 | `public/assets/photos/261024.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海买手店」2026-10-30 | `public/assets/photos/261030.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海买手店」2026-10-31 | `public/assets/photos/261031.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「南京音乐买手店」2026-11-07 | `public/assets/photos/261107.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「戏剧大赏」2026-11-26 | `public/assets/photos/261126.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海海钢」2026-11-27 | `public/assets/photos/261127.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
-| 照片墙「上海海钢」2026-12-28 | `public/assets/photos/261228.webp` | jpg / heic → 自动转 webp，长边 1600、每张 ≤ 400 KB | 正式 |
+| 照片墙「南京粉来」2025-12-21 | `public/assets/photos/01-251221.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/01-251221.webp` | — | 正式 |
+| 照片墙「上海面试」2026-01-09 | `public/assets/photos/02-260109.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/02-260109.webp` | — | 正式 |
+| 照片墙「上海面试」2026-01-10 | `public/assets/photos/03-260110.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/03-260110.webp` | — | 正式 |
+| 照片墙「上海面试」2026-01-14 | `public/assets/photos/04-260114.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/04-260114.webp` | — | 正式 |
+| 照片墙「上海黑猫」2026-01-25 | `public/assets/photos/05-260125.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/05-260125.webp` | — | 正式 |
+| 照片墙「福建春晚」2026-02-17 | `public/assets/photos/06-260217.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/06-260217.webp` | — | 正式 |
+| 照片墙「王梓庭音乐会」2026-03-02 | `public/assets/photos/07-260302.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/07-260302.webp` | — | 正式 |
+| 照片墙「广州黑猫」2026-03-15 | `public/assets/photos/08-260315.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/08-260315.webp` | — | 正式 |
+| 照片墙「苏州粉来」2026-04-09 | `public/assets/photos/09-260409.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/09-260409.webp` | — | 正式 |
+| 照片墙「苏州粉来」2026-04-10 | `public/assets/photos/10-260410.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/10-260410.webp` | — | 正式 |
+| 照片墙「上海海钢」2026-04-11 | `public/assets/photos/11-260411.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/11-260411.webp` | — | 正式 |
+| 照片墙「上海海钢」2026-04-12 | `public/assets/photos/12-260412.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/12-260412.webp` | — | 正式 |
+| 照片墙「有点东西大会」2026-05-17 | `public/assets/photos/13-260517.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/13-260517.webp` | — | 正式 |
+| 照片墙「上海赵孤」2026-05-27 | `public/assets/photos/14-260527.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/14-260527.webp` | — | 正式 |
+| 照片墙「赵氏孤儿」2026-05-28 | `public/assets/photos/15-260528.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/15-260528.webp` | — | 正式 |
+| 照片墙「厦门粉来」2026-06-19 | `public/assets/photos/16-260619.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/16-260619.webp` | — | 正式 |
+| 照片墙「厦门粉来」2026-06-20 | `public/assets/photos/17-260620.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/17-260620.webp` | — | 正式 |
+| 照片墙「深圳粉来」2026-06-26 | `public/assets/photos/18-260626.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/18-260626.webp` | — | 正式 |
+| 照片墙「深圳粉来」2026-06-27 | `public/assets/photos/19-260627.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/19-260627.webp` | — | 正式 |
+| 照片墙「北京黑猫」2026-07-11 | `public/assets/photos/20-260711.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/20-260711.webp` | — | 正式 |
+| 照片墙「双城之战分享会」2026-08-02 | `public/assets/photos/21-260802.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/21-260802.webp` | — | 正式 |
+| 照片墙「上海南墙」2026-09-09 | `public/assets/photos/22-260909.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/22-260909.webp` | — | 正式 |
+| 照片墙「上海南墙」2026-09-12 | `public/assets/photos/23-260912.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/23-260912.webp` | — | 正式 |
+| 照片墙「上海南墙」2026-09-13 | `public/assets/photos/24-260913.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/24-260913.webp` | — | 正式 |
+| 照片墙「重庆南墙」2026-09-19 | `public/assets/photos/25-260919.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/25-260919.webp` | — | 正式 |
+| 照片墙「重庆南墙」2026-09-20 | `public/assets/photos/26-260920.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/26-260920.webp` | — | 正式 |
+| 照片墙「南墙」2026-09-25 | `public/assets/photos/27-260925.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/27-260925.webp` | — | 正式 |
+| 照片墙「南墙」2026-09-26 | `public/assets/photos/28-260926.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/28-260926.webp` | — | 正式 |
+| 照片墙「深圳海钢」2026-10-17 | `public/assets/photos/29-261017.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/29-261017.webp` | — | 正式 |
+| 照片墙「零跑一日店长」2026-10-24 | `public/assets/photos/30-261024.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/30-261024.webp` | — | 正式 |
+| 照片墙「上海买手店」2026-10-30 | `public/assets/photos/31-261030.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/31-261030.webp` | — | 正式 |
+| 照片墙「上海买手店」2026-10-31 | `public/assets/photos/32-261031.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/32-261031.webp` | — | 正式 |
+| 照片墙「南京音乐买手店」2026-11-07 | `public/assets/photos/33-261107.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/33-261107.webp` | — | 正式 |
+| 照片墙「戏剧大赏」2026-11-26 | `public/assets/photos/34-261126.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/34-261126.webp` | — | 正式 |
+| 照片墙「上海海钢」2026-11-27 | `public/assets/photos/35-261127.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/35-261127.webp` | — | 正式 |
+| 照片墙「上海海钢」2026-11-28 | `public/assets/photos/36-261128.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/36-261128.webp` | — | 正式 |
+| 照片墙「北京海钢」2026-12-05 | `public/assets/photos/37-261205.webp` | jpg / heic → npm run photos 自动转 webp，长边 1200、每张 ≤ 300 KB（另有 thumbs/ 模糊小图） | 正式 |
+| photos.photos[].thumb | `public/assets/photos/thumbs/37-261205.webp` | — | 正式 |
 
 ### 书桌（台历、手稿、杂志封面）（`public/content/desk.json`）
 

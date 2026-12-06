@@ -112,7 +112,7 @@ docs/style/          概念图（参考用）
 
 ## 左墙 / 后墙 / 右墙正式模型 / Blender 摆放（左墙 12/3，后墙、右墙 12/4）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。
-- `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor；后墙：safe（`safe.glb`）、photo-wall（`photowall.glb`）、cat-bed（`catcorner.glb` 猫窝 + 猫垫）、backdecor（`backdecor.glb` 四角星 + 绿植，只陈列）、cat（在猫垫上）。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3、4.4 和第 5 节；还要 Codex 改的模型问题记在 4.4。照片墙这类 `followWall` / `patch` 物件有 blender 位置和模型时也原样摆，不再铺占位（`shipRoom.ts`）。Blender 和网页同角度对比图在 `docs/compare/`。
+- `objects.ts` 的 `blender: { at, rotZ }` = Blender 根物体位置和 Z 角度：有它且模型在时**不缩放、原样摆**（`models.ts` 的 `placeModelAt`），网页坐标 = (X, Z, −Y)。左墙：tvwall / album-shelf / record-player / mailbox / porthole / leftdecor；后墙：safe（`safe.glb`）、photo-wall（`photowall.glb`，12/5 起由 `tools/build_photowall.py` 生成，见「照片墙」）、cat-bed（`catcorner.glb` 猫窝 + 猫垫）、backdecor（`backdecor.glb` 四角星 + 绿植，只陈列）、cat（在猫垫上）。尺寸、部件名见 `docs/SCENE_SPEC.md` 4.3、4.4 和第 5 节；还要 Codex 改的模型问题记在 4.4。照片墙这类 `followWall` / `patch` 物件有 blender 位置和模型时也原样摆，不再铺占位（`shipRoom.ts`）。Blender 和网页同角度对比图在 `docs/compare/`。
 - **右墙（12/4）**：Blender 文件 `~/Documents/ChatGPT/shuo's planet/右墙-红色电话.blend`（四面墙都在里面，最新）。集合「吧台」→ `bar.glb`（`bar_counter / shaker / glasses / stools`）、「酒架」→ `barshelf.glb`（物件 `barshelf`，`shelves / shelf_led / bottles`，不能点）、「红色电话」→ `phone.glb`（物件 `redphone`，`phone_body` 下面 `handset / dial / cord`）。都按房间坐标导，`blender: { at: [0,0,0], rotZ: 0 }`。**吧台吊灯 12/5 用户定删掉**（不做模型，代码画的两盏也去掉了，只留吧台上方的暖光 `LIGHTS.barPendant / barSpot`；Blender 里的「吊灯 · 左 / 右」灰色占位不导出）；「右墙装饰」还没做。按集合导出用后台模式 + `tools/export_glb.py` 的检查函数，再用 `scripts/lib/compress-model.mjs` 压缩。Codex 待改清单在 `docs/SCENE_SPEC.md` 4.5。
 - `objects.ts` 的 **`hitParts`**：模型里只有这几个部件算这个物件（能点、悬停发光），其余部件只陈列、挡住后面（`models.ts` 的 `cloneFor` 把它们标成 `<id>:decor` + `noGlow`）。吧台用：只有 `bar_counter` 能点。
 - `look.json` 的 **`glow`**：按部件名让灯带 / 灯泡亮起来（`part` / `intensity` 自发光亮度 / `light` 打出来的暖光 / `lights` 几盏 / `distance`），实现在 `look.ts` 的 `applyLookGlow`。现在有 `shelf_led`。
@@ -187,15 +187,19 @@ docs/style/          概念图（参考用）
 - 打开过就记在全站存档的 `safe.opened`（刷新还在），以后点保险柜直接开门；「重新开始」或 `?reset=1` 清除。黑化剧情进行中（`isStoryActive()`）保险柜不能点（`setHidden('safe')`），正推近着会自动退出。调试面板「保险柜」组：「重置保险柜」。
 - 文案 / 密码 / 证书 / 音效在 `public/content/safe.json`（`sounds` 的 click / ok / wrong / open / purr，空着用代码合成）。证书图 `public/assets/safe/certificate.jpg`（≤ 500 KB）。
 
-## 照片墙（PRD 4.6，`src/modules/photowall`）
-- 「手工穿起来的绳子相框串」：绳子 `rope_XX` 上挂星星月亮（一组 `charms`，不能点）和相框；每张照片一个槽位 `photo_slot_XX`（原点在挂夹处），里面 `frame_XX` 相框、`photo_XX` 照片面、`glow_XX` 发光层。正式模型 `assets/models/photowall.glb` 里有 `photo_slot_01` 就直接用模型的槽位，没有就按 `photos.ts` 的排版代码拼同结构的占位（`wall3d.ts`）。照片按比例铺满 `photo_XX`，多的居中裁掉。照片比相框多时按 photos.json 顺序挂前几张（12/4：33 张照片、模型 25 个相框，已请 Codex 加到 33 个）。
-- **不推镜头**：物件 `photo-wall` 标了 `ownPointer`（主程序不发光、不显示名字、不推镜头），在后视角里直接玩，全在 `index.ts`：
-  - 悬停相框：屏幕下方渐入字幕「剧名 · 日期 · 城市剧场」，有备注再一行小字；相框以挂夹为轴晃一下。手机：第一次点先出字幕（3.5 秒后淡出），字幕是这张时再点才点亮。
-  - 点相框：点亮 / 取消（**只有相框**慢慢亮起暖白光，晃一下，很轻的「叮」）。照片本身和周围墙面都不发光，照片一直是彩色的，点不点亮都不变（12/4 定）。正式模型里的 `glow_XX` 会被藏起来，只让 `frame_XX` 自己发光。
-  - 拖相框（电脑按住拖，手机长按 0.4 秒再拖）到另一个相框上松手 → 两张飞过去交换。按着相框时暂停转视角（`interaction.ts` 的 `ship.holdTurn`）；拖动不算点击。
-  - 绳子和星星月亮一直轻轻摆；点亮越多星星月亮越亮，全部点亮时星星周围一圈微光。照片墙右下角小字「已点亮 x / 总数」（`counter.enabled` / `counter.text`）。
-- 存档：全站存档的 `photowall`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记；刷新还在），「重新开始」或 `?reset=1` 清除。存档里还有 `layout`：和 `index.ts` 的 `LAYOUT` 常量不一样时 order 清掉一次（用新模型的位置），点亮保留——**换了照片墙模型（相框位置 / 数量变了）就把 `LAYOUT` 改个新名字**。调试面板「照片墙」组：「照片顺序复原」「全部取消点亮」「全部点亮」。
-- **加 / 换照片和场次信息**：照片（文件名开头六位日期，比如 `260912上海南墙.jpg`，可放子文件夹，heic 也行）放 `_inbox` → 「整理收件箱」，自动压成长边 1600、≤ 400 KB 的 webp 并写进 `photos.json`。场次信息写在照片旁边的 `照片清单.txt`，每行 `编号|剧名|日期|城市剧场|备注`（编号 = 文件名开头的数字；和清单同一文件夹的照片文件名开头也可以是 01 这样的清单编号；照片墙按清单顺序挂）。只改文字直接改 `photos.json` 每条的 `show / date / venue / note / orientation`（"横" / "竖"，决定占位相框形状）。
+## 照片墙（PRD 4.6，`src/modules/photowall`；12/5 改成 Blender 脚本生成）
+- **模型由脚本生成，不再用 Codex 做的**：`tools/build_photowall.py` 读 photos.json，在 Blender 集合「照片墙-新」里生成整面墙（根物体「照片墙」），存在 `~/Documents/ChatGPT/shuo's planet/全屋-照片墙新.blend`（从 `右墙-红色电话.blend` 复制；旧照片墙改名「旧-照片墙」隐藏）。Blender MCP 连不上时用后台模式 `Blender -b <文件> --python tools/build_photowall.py -- --save <文件> --render <文件夹>`（`--render` 出全景 / 正面 / 近景审核图，渲染时临时贴照片）。导出：`tools/export_glb.py -- --only 照片墙 --out <文件夹>`，再用 `scripts/lib/compress-model.mjs` 压成 `public/assets/models/photowall.glb`。详细见 `docs/SCENE_SPEC.md` 4.6。
+- 结构：麻绳 `rope_XX`（两头钉子 `nail_XXa/b`）贴着弧形墙下垂；每张照片一个槽位 `photo_slot_XX`（XX = photos.json 顺序，原点在木夹处）下面 `clip_XX` 木夹 / `frame_XX` 白色细边 / `photo_XX` 照片面（占位材质）/ `glow_XX` 外圈；挂饰 `charms` 下面 `charm_XX`（星星 / 月亮 / 小星球 / 爱心，原点在挂点）。相框按每张照片的 `aspect` 做，照片不拉伸不裁切。**glb 导出后 Blender 的本地 Z（朝房间里）变成 Y**，`wall3d.ts` 的 `faceAxis` 自动认，别写死 Z。
+- 排版参数在 photos.json 的 `wall`（left / right / top / bottom、`perRope` [最少, 最多]、`photoSize` 长边、`tiltDeg`、`sag`、`seed`），挂饰在 `charms.kinds`。现在 37 张：5 根绳子 [8,8,7,7,7]、长边约 14 厘米、19 个挂饰；最低相框 1.14 米，不挡保险柜（顶 0.9 米）。用户定了每根 6–8 张；改成 10 张一根 = 4 根绳子、照片约 19 厘米。
+- **不推镜头**：物件 `photo-wall` 标了 `ownPointer`，在后视角里直接玩，全在 `index.ts`：
+  - 悬停相框：屏幕下方字幕「剧名 · 日期 · 城市剧场」，有备注再一行小字；相框以挂夹为轴晃一下。**手机：长按 0.4 秒出字幕**（松手 3.5 秒后淡出），长按后手指接着挪 = 拖；轻点 = 点亮。
+  - 点相框：点亮 / 取消（`glow_XX` 外圈自发光 + 外面一圈代码画的渐隐柔光 `frameHalo`，贴在相框正面前一点、中间空着不盖照片；白边和照片不变；很轻的「叮」）。
+  - 拖相框（电脑按住拖）到另一个相框上 → **整个相框（连夹子、发光）**飞到对方的夹子位置（相框跟着照片走，比例永远对）。按着相框时暂停转视角；拖动不算点击。没有模型时的代码占位还是「相框不动、换照片」。
+  - **点一下像推了一下挂在绳子上的东西**（12/6）：相框从点的那一边被推着荡起来（`wall3d.ts` 的 `swing`，最大约 5°，约 1.2 次 / 秒，两三秒慢慢停，`SPRING / DAMP / KICK_CLICK`），同一根绳子上左右 0.5 米内的相框和挂饰被绳子带着轻轻晃（`ripple`，`RIPPLE`）。挂饰也能点（离挂饰 18 像素内算点中，`charmAt`，鼠标在上面变小手），点了荡约 12°（`CHARM_CLICK`）。
+  - 挂饰一直轻轻摆，鼠标 / 手指划过（70 像素内）被拨一下（`wall3d.ts` 的 `brush`）；点亮越多越亮，全部点亮时星星周围一圈微光。照片墙右下角小字「已点亮 x / 总数」（`counter`）；成就「线下达人」照旧由 `reportPhotowall` 报数。
+  - **懒加载**：一进飞船只读 `thumbs/` 小图（48 像素，显示出来是模糊的），第一次转到后墙才读高清图（同时最多 4 张，`loadFull`）。
+- 存档：全站存档的 `photowall`（`lit` 点亮、`order` 每个位置挂哪张，按图片路径记）。12/5 照片改名（`260912.webp` → `23-260912.webp`），`photos.ts` 的 `migrateLit` 按六位日期把旧点亮记录换成新名字。`layout` 和 `index.ts` 的 `LAYOUT` 不一样时 order 清掉一次——**重新生成照片墙模型后把 `LAYOUT` 改个新名字**（现在 `photowall.glb@2026-12-05-blender`）。调试面板「照片墙」组：「近看照片墙 / 还原」（只放大照片墙那一块，悬停点亮照常能用，截近景用）「照片顺序复原」「全部取消点亮」「全部点亮」。
+- **加 / 换照片**：照片放 `_inbox/照片墙/`（文件名开头六位日期），同一文件夹的 `照片清单.txt` 每行 `编号|剧名|日期|城市剧场|备注`（行的先后 = 墙上顺序）→ `npm run photos`（`scripts/photos.mjs`；「整理收件箱」也会调它）：压成 `assets/photos/NN-编号.webp`（长边 1200、≤ 300 KB）+ `thumbs/` 小图，重写 photos.json（`image / thumb / show / date / venue / note / aspect`，`wall`、`charms` 等设置保留），并列出「清单有图没有 / 有图清单没有」。**照片数量或顺序变了 → 重新跑 `build_photowall.py`、导出、改 `LAYOUT`**；只改文字不用。12/5 的清单是按文件名起的草稿，城市剧场和备注还空着，等用户补。
 
 ## 整理收件箱（用户说“整理收件箱”时）
 用户把素材放在 `_inbox/`（不进仓库）。整理步骤：
@@ -204,7 +208,7 @@ docs/style/          概念图（参考用）
    - `背景音乐.mp3` → `assets/audio/bgm.mp3`（128kbps），写进 `audio.json`
    - `模型-物件名.glb` → 按 `objects.ts` 里的中文 `name` 找到 id，压缩（meshopt + webp 贴图）后放到 `assets/models/<id>.glb`
    - `烟花-名字.png`（可以在 `_inbox/烟花/` 文件夹里）→ 烟花形状（512 以内灰度 png，`assets/fireworks/名字.png`），fireworks.json 没有就加一行（颜色默认白色，要手动改）
-   - `六位日期+演出名.jpg/heic`（可以在一层子文件夹里，比如 `桃乐丝/260912上海南墙.JPG`）→ 照片墙照片（长边 1600、≤ 400 KB 的 webp，`assets/photos/260912.webp`），写进 `photos.json`；旁边有 `照片清单.txt` 就按它填剧名 / 日期 / 城市剧场 / 备注和顺序，没有就按日期排
+   - `照片清单.txt` 所在的文件夹（现在是 `_inbox/照片墙/`）→ 交给 `npm run photos`：照片墙照片按清单顺序压成 `assets/photos/NN-编号.webp`（长边 1200、≤ 300 KB）+ 模糊小图，重写 `photos.json`；没有清单就不动照片墙（见上面「照片墙」）
 2. 脚本最后列出的“没有自动规则”的文件，按文件名判断用途手动处理（转格式、压缩、改对应 JSON），已经处理过的跳过。
 3. **每次整理完都要更新 `docs/ASSETS.md`**（可替换素材清单）：`npm run inbox` 会自动更新；手动处理过文件或改过 JSON 后，再运行一次 `npm run assets:doc`。这个文件是生成的，不要手改；要改表的内容就改 `scripts/assets-doc.mjs`。
 4. 告诉用户每个文件转换前后的大小，以及 ASSETS.md 里状态有变化的条目。

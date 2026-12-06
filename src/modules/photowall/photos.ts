@@ -9,6 +9,8 @@ export interface Photo {
   /** 存档里用来认出这张照片的名字（就是 JSON 里的图片路径） */
   key: string;
   url: string;
+  /** 模糊小图（先显示它；看向后墙时才加载高清的 url）。没有就是 null */
+  thumbUrl: string | null;
   /** 剧名 */
   show: string;
   /** 显示用的日期，比如 2026.09.12 */
@@ -17,7 +19,9 @@ export interface Photo {
   venue: string;
   /** 备注（字幕第二行的小字，可以空） */
   note: string;
-  /** 竖照片（photos.json 的 orientation 写「竖」；写「横」就是横照片） */
+  /** 宽 ÷ 高（photos.json 的 aspect；没写就按 orientation 猜 3:4 或 4:3） */
+  aspect: number;
+  /** 竖照片 */
   portrait: boolean;
 }
 
@@ -52,15 +56,18 @@ export function readPhotos(): Photo[] {
       console.warn(`${TAG} photos.json 第 ${i + 1} 张没有 image（图片路径），跳过。`);
       return;
     }
+    const aspect = typeof p.aspect === 'number' && p.aspect > 0 ? p.aspect : str(p.orientation) === '横' ? 4 / 3 : 3 / 4;
     photos.push({
       index: photos.length,
       key: str(p.image),
       url: assetUrl(str(p.image)),
+      thumbUrl: str(p.thumb) ? assetUrl(str(p.thumb)) : null,
+      aspect,
       show: str(p.show),
       dateText: str(p.date).replace(/-/g, '.'),
       venue: str(p.venue),
       note: str(p.note),
-      portrait: str(p.orientation) !== '横',
+      portrait: aspect < 1,
     });
   });
   return photos;
@@ -104,6 +111,24 @@ export function saveState(state: SavedState): void {
   for (const [k, v] of Object.entries(state.lit)) if (v) lit[k] = true;
   getSave().photowall = { ...getSave().photowall, lit, order: [...state.order] };
   commitSave();
+}
+
+/**
+ * 旧存档的点亮记录换成新文件名（12/5：照片从「260912.webp」改名成「23-260912.webp」）：
+ * 存档里认不出的路径，按六位日期找同一张。改了返回 true
+ */
+export function migrateLit(photos: Photo[], state: SavedState): boolean {
+  const keys = new Set(photos.map((p) => p.key));
+  let changed = false;
+  for (const old of Object.keys(state.lit)) {
+    if (keys.has(old)) continue;
+    const date = old.match(/(\d{6})(?:-\d+)?\.webp$/)?.[1];
+    const hit = date ? photos.find((p) => p.key.endsWith(`-${date}.webp`)) : undefined;
+    if (hit && state.lit[old]) state.lit[hit.key] = true;
+    delete state.lit[old];
+    changed = true;
+  }
+  return changed;
 }
 
 /**

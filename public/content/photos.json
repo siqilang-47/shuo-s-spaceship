@@ -6,270 +6,362 @@
   "sounds": {
     "ding": ""
   },
+  "wall": {
+    "left": -1.55,
+    "right": 1.55,
+    "top": 2.25,
+    "bottom": 1.1,
+    "perRope": [
+      6,
+      8
+    ],
+    "photoSize": 0.2,
+    "tiltDeg": 4,
+    "sag": 0.08,
+    "seed": 1211
+  },
+  "charms": {
+    "kinds": {
+      "star": 9,
+      "moon": 5,
+      "planet": 3,
+      "heart": 2
+    },
+    "seed": 7
+  },
   "photos": [
     {
-      "image": "assets/photos/251221.webp",
+      "image": "assets/photos/01-251221.webp",
+      "thumb": "assets/photos/thumbs/01-251221.webp",
       "show": "南京粉来",
       "date": "2025-12-21",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260109.webp",
+      "image": "assets/photos/02-260109.webp",
+      "thumb": "assets/photos/thumbs/02-260109.webp",
       "show": "上海面试",
       "date": "2026-01-09",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260110.webp",
+      "image": "assets/photos/03-260110.webp",
+      "thumb": "assets/photos/thumbs/03-260110.webp",
       "show": "上海面试",
       "date": "2026-01-10",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260114.webp",
-      "show": "演出",
+      "image": "assets/photos/04-260114.webp",
+      "thumb": "assets/photos/thumbs/04-260114.webp",
+      "show": "上海面试",
       "date": "2026-01-14",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260125.webp",
+      "image": "assets/photos/05-260125.webp",
+      "thumb": "assets/photos/thumbs/05-260125.webp",
       "show": "上海黑猫",
       "date": "2026-01-25",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/260217.webp",
+      "image": "assets/photos/06-260217.webp",
+      "thumb": "assets/photos/thumbs/06-260217.webp",
       "show": "福建春晚",
       "date": "2026-02-17",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260302.webp",
+      "image": "assets/photos/07-260302.webp",
+      "thumb": "assets/photos/thumbs/07-260302.webp",
       "show": "王梓庭音乐会",
       "date": "2026-03-02",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260315.webp",
+      "image": "assets/photos/08-260315.webp",
+      "thumb": "assets/photos/thumbs/08-260315.webp",
       "show": "广州黑猫",
       "date": "2026-03-15",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/260409.webp",
-      "show": "粉丝来信",
+      "image": "assets/photos/09-260409.webp",
+      "thumb": "assets/photos/thumbs/09-260409.webp",
+      "show": "苏州粉来",
       "date": "2026-04-09",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260410.webp",
-      "show": "粉丝来信",
+      "image": "assets/photos/10-260410.webp",
+      "thumb": "assets/photos/thumbs/10-260410.webp",
+      "show": "苏州粉来",
       "date": "2026-04-10",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260411.webp",
+      "image": "assets/photos/11-260411.webp",
+      "thumb": "assets/photos/thumbs/11-260411.webp",
       "show": "上海海钢",
       "date": "2026-04-11",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260412.webp",
+      "image": "assets/photos/12-260412.webp",
+      "thumb": "assets/photos/thumbs/12-260412.webp",
       "show": "上海海钢",
       "date": "2026-04-12",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.778
     },
     {
-      "image": "assets/photos/260517.webp",
+      "image": "assets/photos/13-260517.webp",
+      "thumb": "assets/photos/thumbs/13-260517.webp",
       "show": "有点东西大会",
       "date": "2026-05-17",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260527.webp",
+      "image": "assets/photos/14-260527.webp",
+      "thumb": "assets/photos/thumbs/14-260527.webp",
       "show": "上海赵孤",
       "date": "2026-05-27",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.562
     },
     {
-      "image": "assets/photos/260528.webp",
+      "image": "assets/photos/15-260528.webp",
+      "thumb": "assets/photos/thumbs/15-260528.webp",
       "show": "赵氏孤儿",
       "date": "2026-05-28",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260619.webp",
+      "image": "assets/photos/16-260619.webp",
+      "thumb": "assets/photos/thumbs/16-260619.webp",
       "show": "厦门粉来",
       "date": "2026-06-19",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260620.webp",
+      "image": "assets/photos/17-260620.webp",
+      "thumb": "assets/photos/thumbs/17-260620.webp",
       "show": "厦门粉来",
       "date": "2026-06-20",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260626.webp",
+      "image": "assets/photos/18-260626.webp",
+      "thumb": "assets/photos/thumbs/18-260626.webp",
       "show": "深圳粉来",
       "date": "2026-06-26",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260627.webp",
+      "image": "assets/photos/19-260627.webp",
+      "thumb": "assets/photos/thumbs/19-260627.webp",
       "show": "深圳粉来",
       "date": "2026-06-27",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260711.webp",
+      "image": "assets/photos/20-260711.webp",
+      "thumb": "assets/photos/thumbs/20-260711.webp",
       "show": "北京黑猫",
       "date": "2026-07-11",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/260802.webp",
-      "show": "双城之战",
+      "image": "assets/photos/21-260802.webp",
+      "thumb": "assets/photos/thumbs/21-260802.webp",
+      "show": "双城之战分享会",
       "date": "2026-08-02",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.333
     },
     {
-      "image": "assets/photos/260909.webp",
+      "image": "assets/photos/22-260909.webp",
+      "thumb": "assets/photos/thumbs/22-260909.webp",
       "show": "上海南墙",
       "date": "2026-09-09",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260912.webp",
+      "image": "assets/photos/23-260912.webp",
+      "thumb": "assets/photos/thumbs/23-260912.webp",
       "show": "上海南墙",
       "date": "2026-09-12",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260913.webp",
+      "image": "assets/photos/24-260913.webp",
+      "thumb": "assets/photos/thumbs/24-260913.webp",
       "show": "上海南墙",
       "date": "2026-09-13",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/260919.webp",
+      "image": "assets/photos/25-260919.webp",
+      "thumb": "assets/photos/thumbs/25-260919.webp",
       "show": "重庆南墙",
       "date": "2026-09-19",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/260920.webp",
+      "image": "assets/photos/26-260920.webp",
+      "thumb": "assets/photos/thumbs/26-260920.webp",
       "show": "重庆南墙",
       "date": "2026-09-20",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/261024.webp",
+      "image": "assets/photos/27-260925.webp",
+      "thumb": "assets/photos/thumbs/27-260925.webp",
+      "show": "南墙",
+      "date": "2026-09-25",
+      "venue": "",
+      "note": "",
+      "aspect": 0.602
+    },
+    {
+      "image": "assets/photos/28-260926.webp",
+      "thumb": "assets/photos/thumbs/28-260926.webp",
+      "show": "南墙",
+      "date": "2026-09-26",
+      "venue": "",
+      "note": "",
+      "aspect": 0.75
+    },
+    {
+      "image": "assets/photos/29-261017.webp",
+      "thumb": "assets/photos/thumbs/29-261017.webp",
+      "show": "深圳海钢",
+      "date": "2026-10-17",
+      "venue": "",
+      "note": "",
+      "aspect": 0.619
+    },
+    {
+      "image": "assets/photos/30-261024.webp",
+      "thumb": "assets/photos/thumbs/30-261024.webp",
       "show": "零跑一日店长",
       "date": "2026-10-24",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/261030.webp",
+      "image": "assets/photos/31-261030.webp",
+      "thumb": "assets/photos/thumbs/31-261030.webp",
       "show": "上海买手店",
       "date": "2026-10-30",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/261031.webp",
+      "image": "assets/photos/32-261031.webp",
+      "thumb": "assets/photos/thumbs/32-261031.webp",
       "show": "上海买手店",
       "date": "2026-10-31",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/261107.webp",
+      "image": "assets/photos/33-261107.webp",
+      "thumb": "assets/photos/thumbs/33-261107.webp",
       "show": "南京音乐买手店",
       "date": "2026-11-07",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.778
     },
     {
-      "image": "assets/photos/261126.webp",
+      "image": "assets/photos/34-261126.webp",
+      "thumb": "assets/photos/thumbs/34-261126.webp",
       "show": "戏剧大赏",
       "date": "2026-11-26",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
     },
     {
-      "image": "assets/photos/261127.webp",
+      "image": "assets/photos/35-261127.webp",
+      "thumb": "assets/photos/thumbs/35-261127.webp",
       "show": "上海海钢",
       "date": "2026-11-27",
       "venue": "",
       "note": "",
-      "orientation": "横"
+      "aspect": 1.5
     },
     {
-      "image": "assets/photos/261228.webp",
+      "image": "assets/photos/36-261128.webp",
+      "thumb": "assets/photos/thumbs/36-261128.webp",
       "show": "上海海钢",
-      "date": "2026-12-28",
+      "date": "2026-11-28",
       "venue": "",
       "note": "",
-      "orientation": "竖"
+      "aspect": 0.667
+    },
+    {
+      "image": "assets/photos/37-261205.webp",
+      "thumb": "assets/photos/thumbs/37-261205.webp",
+      "show": "北京海钢",
+      "date": "2026-12-05",
+      "venue": "",
+      "note": "",
+      "aspect": 0.583
     }
   ]
 }

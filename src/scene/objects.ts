@@ -697,10 +697,10 @@ export const OBJECTS: SceneObject[] = [
   {
     // 照片墙：整面后墙的上半部分（深蓝丝绒墙，上下都留一点空），是一整块。
     // 这块看不见的薄片标出挂照片的范围，也挡住后面的东西。
-    // 照片由 photowall 模块按 photos.json 自动挂上：几根绳子（rope_XX）横着串过墙面，每张照片一个槽位
-    // photo_slot_XX（原点在挂夹处），里面是相框 frame_XX、照片面 photo_XX、发光层 glow_XX；绳子上挂星星月亮（charms）。
-    // 正式模型 photowall.glb（12/4，后墙-完整模型.blend 的集合「照片墙」，25 个槽位）按 Blender 位置原样放，
-    // 代码直接用模型里的槽位；没有模型时用下面这块看不见的薄片 + 代码拼的占位。
+    // 正式模型 photowall.glb（12/5 起由 tools/build_photowall.py 按 photos.json 在 Blender 里生成，集合「照片墙-新」）
+    // 按 Blender 位置原样放：麻绳 rope_XX、每张照片一个槽位 photo_slot_XX（原点在木夹处，XX = photos.json 顺序），
+    // 里面 clip_XX / frame_XX / photo_XX / glow_XX；挂饰 charms 下面 charm_XX。加减照片后要重新生成模型（见 CLAUDE.md「照片墙」）。
+    // 没有模型时用下面这块看不见的薄片 + 代码拼的占位。
     // 不推镜头（ownPointer）：在飞船里直接悬停看字幕、点亮、拖动换位置，全由模块自己处理。
     id: 'photo-wall',
     name: '照片墙',
