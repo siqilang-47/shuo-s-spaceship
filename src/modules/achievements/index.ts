@@ -12,7 +12,7 @@ import './achievements.css';
  *
  * 十个成就（名字在 public/content/achievements.json，id 是代码认的，别改；界面上只显示名字，不写解锁条件）：
  *   never-give-up  永不言弃      小游戏 5 关都通关、而且现在没有一关是靠「放弃」过的（放弃过的关再真赢一次也算）
- *   give-up-all    知难而退      小游戏 5 关全都是靠「放弃」通关的
+ *   give-up-all    知难而退      小游戏里点过一次「放弃」（真的放弃了、沙漏开始倒数那一刻就算；第 5 次点了又选「再想想」不算）
  *   phone-call     电话那头      黑化剧情走完解法 2（接电话）
  *   live-again     我想活很多次  黑化剧情走完解法 1（电脑里的信）
  *   offline-fan    线下达人      照片墙点亮 photowallRatio（三分之一）以上（照片墙模块报数：reportPhotowall）
@@ -137,7 +137,7 @@ function check(): void {
   const levels = (content<{ levels?: Array<{ id: string }> }>('game')?.levels ?? []).map((l) => l.id);
   const allCleared = levels.length > 0 && levels.every((id) => s.game.cleared.includes(id));
   hit('never-give-up', allCleared && !levels.some((id) => s.game.gaveUp.includes(id)));
-  hit('give-up-all', allCleared && levels.every((id) => s.game.gaveUp.includes(id)));
+  hit('give-up-all', s.game.giveUps > 0 || s.game.gaveUp.length > 0); // 12/6 改：放弃过一次就算（gaveUp 兼容没有 giveUps 计数的老存档）
 
   hit('phone-call', s.story.phase === 'done' && s.story.solution === 2);
   hit('live-again', s.story.phase === 'done' && s.story.solution === 1);
