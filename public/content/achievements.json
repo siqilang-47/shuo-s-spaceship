@@ -31,12 +31,12 @@
       { "text": "如果你愿意，欢迎扫描这个二维码给作者一些反馈，单纯的评论或者建议都非常欢迎。" },
       { "text": "", "style": "qrcode" },
       { "text": "From 47", "style": "from" },
-      { "text": "灵感来源感谢 @", "style": "thanks" },
-      { "text": "网站测试感谢 @", "style": "thanks" },
-      { "text": "联合公益感谢 @", "style": "thanks" },
-      { "text": "部分照片授权感谢 @", "style": "thanks" },
-      { "text": "视频授权感谢 @", "style": "thanks" },
-      { "text": "部分来信内容感谢 @", "style": "thanks" }
+      { "text": "灵感来源感谢 @LiYuMeNg", "style": "thanks" },
+      { "text": "猫粮联合公益应援来自 @持枪林黛玉 @深蓝鼠尾草 @秋莳莳莳_ @新鲜出炉玉子烧", "style": "thanks" },
+      { "text": "视频感谢 @泡猫球", "style": "thanks" },
+      { "text": "部分照片授权感谢 @持枪林黛玉 @未插入储存卡 @DOLLDORIS_仿真桃乐丝丨徐均朔 @星期三去晒太阳叭 @Puff @小鱼干 @77 好困 @狐啸山庄 @werwerwer", "style": "thanks" },
+      { "text": "部分网站素材感谢 @新鲜出炉玉子烧", "style": "thanks" },
+      { "text": "部分来信内容感谢 @泡猫球 @77 好困 @Chessie🌙 @sleepalldaydream @坏坏 @持枪林黛玉 @深蓝鼠尾草 @秋莳莳莳_ @Hygge @麦门科学家🌲 @新鲜出炉玉子烧 @藕1234567 @狐啸山庄 @werwerwer", "style": "thanks" }
     ],
     "qrcode": "assets/achievements/feedback-qr.png",
     "seconds": 22,

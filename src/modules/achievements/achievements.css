@@ -398,6 +398,9 @@ body.fw-open .ach-toggle {
   text-align: center;
   color: var(--ink-dim);
 }
+.ach-thanks-word {
+  white-space: nowrap;
+}
 .ach-line-qrcode {
   display: flex;
   justify-content: center;

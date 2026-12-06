@@ -65,7 +65,7 @@ docs/style/          概念图（参考用）
 - 大部分条件从存档算：`save.ts` 的 `onCommit` 每次 `commitSave()` 后通知成就模块检查一遍。别的模块要加新成就：在 `achievements.json` 的 `list` 加一行，在 `index.ts` 的 `check()` 加条件（或在那个模块里调 `unlock(id)`）。
 - 存档 `achievements`（`unlocked` id → 解锁时间、`gestures` 试过的手势、`finaleSeen`）。**「重新开始」不清成就**（两条剧情线互斥，要走两趟才能都拿到；12/6 用户再次确认「方案 1：保留成就」），只把 `finaleSeen` 清成 false（`save.ts` 的 `resetSave`）→ 十个都亮着的话再上船信会再自动弹一次；`?reset=1` 才全清。
 - **十个全解锁 → 结尾的信**（`finale.ts`）：等 `finale.delaySeconds`（3）秒（黑化剧情进行中就等它结束）自动弹一次。铺满屏幕，整封信从屏幕下面慢慢升上来（`seconds` 22 秒升完），每行升进来时渐渐显出；点一下屏幕跳到最后；信太长时停在最后一行露出来，之后可以往上滚。升完出现「回到飞船」「重新开始新的旅程」；后者弹和右上角同一个确认框（`resetButton.ts` 的 `openResetDialog`，文字换成 `confirmTitle / confirmMessage`），确认 = 清空进度刷新回开场（成就保留）。
-- 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**反馈二维码**（12/6）：`public/assets/achievements/feedback-qr.png`（`finale.qrcode`），**原图尺寸、不压缩不缩小**（来源 `_inbox/收藏-问卷反馈二维码.jpg` 555×546，用 `sips -s format png` 无损转 png）；信里显示成 200×200 白底卡片（`achievements.css` 的 `.ach-line-qrcode img`），放在落款「From 47」和致谢名单前面；空着就不显示那一行。致谢里的 `@` 后面名字还空着，等用户给。
+- 信的文字在 `finale.lines`（每段 `text` + `style`：to 开头 / from 落款 / thanks 致谢小字 / qrcode 放二维码那一行，不写 = 正文）。**反馈二维码**（12/6）：`public/assets/achievements/feedback-qr.png`（`finale.qrcode`），**原图尺寸、不压缩不缩小**（来源 `_inbox/收藏-问卷反馈二维码.jpg` 555×546，用 `sips -s format png` 无损转 png）；信里显示成 200×200 白底卡片（`achievements.css` 的 `.ach-line-qrcode img`），放在落款「From 47」和致谢名单前面；空着就不显示那一行。**致谢名单**（12/6 用户给的终稿，6 行 `thanks`）：每个「@名字」不在中间换行（`finale.ts` 按空格切成 `.ach-thanks-word` 小块，`white-space: nowrap`），名字里本身有空格的（「77 好困」）在 json 里写成不换行空格 `\u00a0`。
 - 调试：`?debug=1` 面板「成就」组：「一键完成全部成就」（全解锁 + 清 `finaleSeen`，几秒后像真玩到最后一样自动弹信）/ 解锁下一个 / 清空成就 /「直接打开成就信」；「查看存档」里有成就一栏。
 
 ## 像素小游戏每关背景音乐（12/5）

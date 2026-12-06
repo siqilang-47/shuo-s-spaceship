@@ -50,7 +50,16 @@ export function showFinale(c: FinaleConfig): void {
     }
     const p = document.createElement('p');
     p.className = `ach-line ach-line-${style}`;
-    p.textContent = line.text;
+    if (style === 'thanks') {
+      // 致谢名单：按空格切开，每个「@名字」不在中间换行（名字里本身有空格的，json 里写成不换行空格 \u00a0）
+      line.text.split(' ').forEach((word, i) => {
+        if (i) p.append(' ');
+        const span = document.createElement('span');
+        span.className = 'ach-thanks-word';
+        span.textContent = word;
+        p.appendChild(span);
+      });
+    } else p.textContent = line.text;
     roll.appendChild(p);
     rows.push(p);
   }
