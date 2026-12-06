@@ -10,7 +10,7 @@
  * - 这个文件在 main.ts 里第一个 import：先读存档，各模块再初始化。
  * - 存档带版本号（version）。以后加新功能：在 SaveData 里加字段、在 DEFAULTS 里写默认值、
  *   在 normalize() 里补一行读取。旧存档缺的字段自动补默认值——**绝不因为版本变了就清空旧存档**。
- * - 「重新开始」按钮（src/ui/resetButton.ts）调 resetSave()：除了静音开关和成就，全部清空。
+ * - 「重新开始」按钮（src/ui/resetButton.ts）调 resetSave()：除了静音开关和成就，全部清空（成就里的「结尾的信弹过了」也清掉）。
  * - 网址带 ?reset=1（调试用）：清空存档（包括静音），然后马上把这个参数从地址栏去掉（不刷新）。
  * - 浏览器不让用存储（无痕模式、某些 App 内置浏览器）：照常能玩，只是不存档，绝不报错卡住。
  */
@@ -57,6 +57,8 @@ export interface SaveData {
    * **「重新开始」不清它**（两条剧情线要走两趟才能都拿到）；?reset=1 才清。
    */
   achievements: { unlocked: Record<string, number>; gestures: string[]; finaleSeen: boolean };
+  /** 一次性小提示：landscape = 手机竖屏底部「横屏体验更好」出现过没有（src/ui/landscapeHint.ts） */
+  hints: { landscape: boolean };
 }
 
 function defaults(): SaveData {
@@ -74,6 +76,7 @@ function defaults(): SaveData {
     mailbox: { order: [], drawn: 0 },
     desk: { doodle: null },
     achievements: { unlocked: {}, gestures: [], finaleSeen: false },
+    hints: { landscape: false },
   };
 }
 
@@ -149,6 +152,7 @@ function normalize(raw: unknown): SaveData {
     },
     desk: { doodle: obj(r.desk).doodle ?? d.desk.doodle },
     achievements: { unlocked, gestures: strList(ach.gestures), finaleSeen: bool(ach.finaleSeen) },
+    hints: { landscape: bool(obj(r.hints).landscape) },
   };
 }
 
@@ -319,7 +323,7 @@ export function resetSave(): void {
   const achievements = data.achievements;
   data = defaults();
   data.sound.muted = muted;
-  data.achievements = achievements;
+  data.achievements = { ...achievements, finaleSeen: false }; // 成就保留；结尾的信重新算「没弹过」，十个都亮着就再弹一次
   if (storage) {
     try {
       removeOldKeys(storage);

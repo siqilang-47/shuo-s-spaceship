@@ -61,3 +61,77 @@ export function addDebugButton(group: string, label: string | (() => string), on
   });
   box.appendChild(btn);
 }
+
+/**
+ * 调试滑块：一行文字 + 一根滑块（数值显示在文字后面）。get 读当前值、set 改值。
+ * 返回 sync()：外面把值改了（比如换了视角）时调一下，滑块跟着更新。
+ */
+export function addDebugSlider(
+  group: string,
+  label: string,
+  opts: { min: number; max: number; step: number },
+  get: () => number,
+  set: (v: number) => void,
+): () => void {
+  if (!DEBUG) return () => {};
+  const root = ensurePanel();
+  let box = groups.get(group);
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'debug-group';
+    const h = document.createElement('h3');
+    h.textContent = group;
+    box.appendChild(h);
+    root.appendChild(box);
+    groups.set(group, box);
+  }
+  const row = document.createElement('label');
+  row.className = 'debug-slider';
+  const name = document.createElement('span');
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = String(opts.min);
+  input.max = String(opts.max);
+  input.step = String(opts.step);
+  const digits = Math.max(0, -Math.floor(Math.log10(opts.step)));
+  const sync = () => {
+    const v = get();
+    input.value = String(v);
+    name.textContent = `${label}：${v.toFixed(digits)}`;
+  };
+  input.addEventListener('input', () => {
+    try {
+      set(Number(input.value));
+    } catch (err) {
+      console.error('[调试面板] 滑块出错了：', err);
+    }
+    sync();
+  });
+  // 拖滑块时别让飞船以为在拖镜头 / 点物件
+  for (const ev of ['pointerdown', 'click'] as const) input.addEventListener(ev, (e) => e.stopPropagation());
+  row.append(name, input);
+  box.appendChild(row);
+  sync();
+  return sync;
+}
+
+/** 调试面板里一行说明文字（返回一个改字的函数） */
+export function addDebugText(group: string, text: string): (t: string) => void {
+  if (!DEBUG) return () => {};
+  ensurePanel();
+  let box = groups.get(group);
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'debug-group';
+    const h = document.createElement('h3');
+    h.textContent = group;
+    box.appendChild(h);
+    panel!.appendChild(box);
+    groups.set(group, box);
+  }
+  const p = document.createElement('p');
+  p.className = 'debug-text';
+  p.textContent = text;
+  box.appendChild(p);
+  return (t) => (p.textContent = t);
+}

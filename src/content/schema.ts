@@ -454,6 +454,8 @@ export const CONTENT_FILES = {
             metal: { fields: { image: 'asset', size: 'number' } },
           },
         },
+        // 手机竖屏第一次进飞船时底部的一次性提示（src/ui/landscapeHint.ts）：enabled false = 不提示；seconds 停多久
+        'mobileHint?': { fields: { enabled: 'boolean', text: 'text', seconds: 'number' } },
       },
     },
   },

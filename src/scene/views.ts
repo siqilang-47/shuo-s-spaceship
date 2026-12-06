@@ -196,3 +196,43 @@ export const VIEWS: ViewConfig[] = [
 
 /** 进入飞船时先看哪个视角（VIEWS 里的序号，0 = 第一个） */
 export const START_VIEW = 0;
+
+/**
+ * 手机专用镜头（12/6）。屏幕宽度小于 768，或者是触屏设备（手指操作）时，用这里的值代替上面电脑版的自动算法；
+ * 电脑版完全不受影响。竖屏（高 > 宽）用 portrait，横屏用 landscape。
+ *   pos  = 镜头站在哪 [x, y, z]（米）。x 左右（右为正）、y 离地高度、z 前后（前墙方向为负）
+ *   look = 镜头看向的那个点 [x, y, z]
+ *   fov  = 竖直视野角度（度），越小东西越大
+ *   pan  = 能左右拖多少度看两边（0 = 不能拖）。拖到头就停，拖不出房间
+ * 竖屏：每面墙中间最重要的几样占满屏幕宽度，两边的（正面画架、左墙电视墙 / 信箱、右墙毛毡板、后墙保险柜）拖过去看；
+ *   照片墙、吧台、电话特意往上抬一点，躲开左右两个箭头按钮。横屏：接近电脑版的构图，稍微推近一点。
+ * 调试：?debug=1 右下角面板「手机视角」组有滑块，拖好点「复制数值」，把复制的内容整段替换掉下面的 portrait / landscape。
+ * 网址加 ?mobile=1 在电脑上强制用手机镜头（?mobile=0 强制电脑版），截图、调试用。
+ */
+export interface MobileShot {
+  pos: [number, number, number];
+  look: [number, number, number];
+  fov: number;
+  pan: number;
+}
+
+export const MOBILE_CAMERA = {
+  /** 双指最多放大几倍（不能缩到比默认还远，松手不弹回；转到别的视角时恢复） */
+  maxZoom: 1.6,
+  /** 屏幕上小于这么多像素（宽或高）的可点物件，点击范围往外扩一圈 */
+  smallTarget: 20,
+  /** 往外扩多少像素（每边） */
+  hitPadding: 16,
+  portrait: {
+    front: { pos: [0.1, 1.45, 1.6], look: [0.1, 1.15, -2.5], fov: 60, pan: 15 },
+    right: { pos: [-1.6, 1.45, 0], look: [3, 0.85, 0.3], fov: 64, pan: 16 },
+    back: { pos: [0, 1.45, -1.8], look: [0, 0.95, 2.6], fov: 70, pan: 12 },
+    left: { pos: [1.5, 1.45, 0], look: [-3, 1.1, 0], fov: 60, pan: 17 },
+  } as Record<ViewConfig['id'], MobileShot>,
+  landscape: {
+    front: { pos: [0.15, 1.55, 0.8], look: [0.2, 1.12, -2.3], fov: 45, pan: 6 },
+    right: { pos: [-0.8, 1.5, 0], look: [2.4, 1.1, 0.2], fov: 44, pan: 6 },
+    back: { pos: [0, 1.5, -1], look: [0, 1.08, 2.3], fov: 45, pan: 6 },
+    left: { pos: [1.5, 1.5, 0], look: [-2.6, 0.98, 0], fov: 45, pan: 6 },
+  } as Record<ViewConfig['id'], MobileShot>,
+};

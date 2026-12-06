@@ -50,6 +50,11 @@ body {
   display: block;
 }
 
+/* 手机：在飞船里拖动 / 双指缩放的是镜头，不让浏览器滚动或放大整个网页（src/scene/touchCamera.ts） */
+#stage {
+  touch-action: none;
+}
+
 .screen {
   position: fixed;
   inset: 0;

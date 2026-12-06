@@ -89,6 +89,7 @@ function lines(): Array<[group: string, rows: Row[]]> {
       ],
     ],
     ['保险柜', [['打开过', yes(s.safe.opened)]]],
+    ['一次性小提示', [['手机竖屏「横屏体验更好」出现过', yes(s.hints.landscape)]]],
     [
       '照片墙',
       [

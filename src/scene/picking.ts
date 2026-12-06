@@ -48,6 +48,43 @@ export class Picker {
     return found;
   }
 
+  /**
+   * 手机用：手指没正好点中物件时，再看附近有没有「屏幕上很小」的可点物件（宽或高不到 minPx 像素，
+   * 比如远处的电话），它们的点击范围往外扩 pad 像素一圈；几个都在范围里就挑中心最近的。
+   * filter：额外的条件（剧情里只开放某几个物件时用）。
+   */
+  pickNear(clientX: number, clientY: number, wall: WallId, minPx: number, pad: number, filter: (o: PlacedObject) => boolean): PlacedObject | null {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const v = new THREE.Vector3();
+    let best: PlacedObject | null = null;
+    let bestDist = Infinity;
+    for (const o of this.objects) {
+      if (!o.def.clickable || o.def.wall !== wall || o.def.ownPointer || !filter(o)) continue;
+      const b = o.bounds;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      let behind = false;
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(this.camera);
+        if (v.z > 1) behind = true;
+        const sx = ((v.x + 1) / 2) * W;
+        const sy = ((1 - v.y) / 2) * H;
+        x0 = Math.min(x0, sx);
+        x1 = Math.max(x1, sx);
+        y0 = Math.min(y0, sy);
+        y1 = Math.max(y1, sy);
+      }
+      if (behind || (x1 - x0 >= minPx && y1 - y0 >= minPx)) continue;
+      if (clientX < x0 - pad || clientX > x1 + pad || clientY < y0 - pad || clientY > y1 + pad) continue;
+      const d = Math.hypot(clientX - (x0 + x1) / 2, clientY - (y0 + y1) / 2);
+      if (d < bestDist) {
+        bestDist = d;
+        best = o;
+      }
+    }
+    return best;
+  }
+
   /** 设置悬停的物件（null = 取消），负责发光效果 */
   setHover(obj: PlacedObject | null): void {
     if (obj === this.hovered) return;

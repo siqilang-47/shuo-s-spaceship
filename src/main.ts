@@ -22,7 +22,10 @@ import { loadRoomTextures } from './scene/roomTextures';
 import { createShipRoom, type ShipRoom } from './scene/shipRoom';
 import { Stage } from './scene/stage';
 import { ViewController, type TurnDir } from './scene/viewController';
-import { VIEWS } from './scene/views';
+import { MOBILE_CAMERA, VIEWS } from './scene/views';
+import { attachTouchCamera } from './scene/touchCamera';
+import { mountMobileCamDebug } from './scene/mobileCamDebug';
+import { maybeShowLandscapeHint } from './ui/landscapeHint';
 import { isReturning, markVisited } from './state/save';
 import { startBgm } from './state/sound';
 import { FocusUi } from './ui/focusUi';
@@ -161,6 +164,8 @@ function enterShip(): void {
   mountSoundToggle(); // 右上角小喇叭：静音 / 恢复
   mountResetButton(); // 小喇叭左边：「重新开始」（清空存档回到开场）
   mountAchievements(); // 再左边：成就（四角星按钮、解锁提示、十个全解锁后的信）
+  maybeShowLandscapeHint(views.mobile); // 手机竖屏第一次进来：底部「横屏体验更好」（只出现一次）
+  mountMobileCamDebug(views, ship.objects, stage.camera); // ?debug=1 面板「手机视角」滑块
   markVisited(); // 存档记下「来过」，下次开场显示「继续旅程 →」
   startBackgroundMusic();
 }
@@ -215,6 +220,15 @@ function pickAt(x: number, y: number) {
   return obj && isObjectAllowed(obj.def.id) ? obj : null;
 }
 
+/** 点击用：手机上没点中时，屏幕上很小的物件（电话这类）点击范围放大一圈（views.ts 的 MOBILE_CAMERA） */
+function tapAt(x: number, y: number) {
+  const obj = pickAt(x, y);
+  if (obj || !views.mobile || !picker) return obj;
+  return picker.pickNear(x, y, views.current.id, MOBILE_CAMERA.smallTarget, MOBILE_CAMERA.hitPadding, (o) =>
+    isObjectAllowed(o.def.id),
+  );
+}
+
 // 切换视角：屏幕两侧的箭头按钮，或键盘 ← →
 views.onChange((i) => ui.setViewIndicator(i, VIEWS[i].label));
 /** 照片墙按住相框时暂停转视角（interaction.ts 的 ship.holdTurn） */
@@ -255,7 +269,7 @@ function updateHover(): void {
 
 stageEl.addEventListener('click', (e) => {
   if (!canInteract()) return;
-  const obj = pickAt(e.clientX, e.clientY);
+  const obj = tapAt(e.clientX, e.clientY);
   if (!obj || obj.def.ownPointer) return; // 照片墙的点击由模块自己处理
   // 标了 noFocus 的物件（小蛙店长、以后的黑猫）：镜头不动，直接让模块原地反应
   if (obj.def.noFocus) {
@@ -267,3 +281,6 @@ stageEl.addEventListener('click', (e) => {
 });
 
 focusUi.onBack(() => focus.back());
+
+// 手机镜头：一根手指左右拖看两边、两根手指放大（电脑版不生效）。按住照片墙相框时不拖镜头
+attachTouchCamera(stageEl, views, () => turnHeld);

@@ -48,7 +48,7 @@ docs/style/          概念图（参考用）
 - **物件都能换成正式模型**：`objects.ts` 里每个物件有 `model`（`assets/models/<id>.glb`）和 `scale / offset / rotation` 三个微调字段；新增物件时这四个字段也要写上。模型文件不在就用占位几何体。
 
 ## 存档（`src/state/save.ts`）+「重新开始」按钮
-- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`mailbox`（信箱来信 order / drawn）、`desk.doodle`（台历涂鸦）、`achievements`（成就）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
+- **全站只有一个存档**：localStorage 的 `shuo.save`（一个 JSON），所有要记住的东西都在里面：`visited`（来过飞船）、`sound.muted`、`game`（cleared / items / gaveUp）、`letter`（seen / wish）、`story`（count / phase / solution）、`safe.opened`、`photowall`（lit / order）、`bar.unlocked`、`mailbox`（信箱来信 order / drawn）、`desk.doodle`（台历涂鸦）、`achievements`（成就）、`hints`（一次性小提示，现在只有手机竖屏的「横屏体验更好」）。同一台设备、同一个浏览器再打开，进度都在；**普通打开网站绝不清存档**。
 - 用法：`getSave().xxx` 读 / 改，改完马上 `commitSave()`；页面关闭、切到后台时 save.ts 自己再存一次。`main.ts` 第一个 import 它（先读存档再初始化模块）。
 - **以后加功能要存档：一律加到 `save.ts`**——在 `SaveData` 加字段、`defaults()` 写默认值、`normalize()` 加一行读取（类型不对就用默认值），再在 `src/ui/saveViewer.ts` 的 `lines()` 加一行中文显示。**不要自己 `localStorage.setItem`**，这样「重新开始」按钮会自动一起清掉。
 - 版本号 `SAVE_VERSION`：加字段不用改；旧存档缺的字段自动补默认值，认不出的字段原样保留。**绝不因为版本变了就清空存档**；字段意思变了才 +1 并在 `migrate()` 里转换。旧版本分散的键（`shuo.game.progress`、`shuo.story`…）第一次打开会自动搬进来。存档 JSON 坏了：备份到 `shuo.save.broken`，从头开始。
@@ -109,6 +109,14 @@ docs/style/          概念图（参考用）
 - **电脑桌面壁纸**（12/5）：`computer.json` 的 `desktop.wallpaper`（现在 `assets/textures/desktop-wallpaper.jpg`，1280×720）。飞船里远看的电脑屏幕和点开后的桌面都**按比例铺满、居中裁掉多的，不拉伸**（3D 屏幕用 `shipRoom.ts` 的 `coverTexture` + `partAspect`，桌面用 CSS `cover`）。壁纸偏暗，所以桌面底栏 `.pc-dock` 底色调到 0.62 不透明，图标看得清；换亮的壁纸可以调回去。
 - 像素小游戏关卡（12/4 缩短）：`game.ts` 的 `NPC_X` 190、`WORLD` 480、`SPEED` 80，进关卡走 2 秒左右就碰到 NPC。
 - 可点物件现在一共 13 个（多了红色电话——12/5 起剧情外随时能点、12/4 起信箱也能点）；左墙舷窗是隐藏彩蛋，不算在内；装饰（画架、相框、海报、毛毡板和上面的拍立得）也不算。
+
+## 手机镜头（12/6，`src/scene/mobileView.ts` + `views.ts` 的 `MOBILE_CAMERA`）
+- 屏幕宽 < 768 或触屏（`pointer: coarse`）= 手机镜头，**电脑版完全不变**。竖屏 / 横屏各一套，每个视角写死 `pos`（镜头位置）/ `look`（看向的点）/ `fov` / `pan`（左右能拖几度），`viewController.ts` 的 `mobileFit` 换算成站位和朝向；转身时站位、朝向一起过渡。`?mobile=1` 电脑上强制手机镜头（截图、调试用），`?mobile=0` 强制电脑版。数值和每面墙一屏看到什么见 `docs/SCENE_SPEC.md` 3.1。
+- 竖屏一屏放不下的两边靠**左右拖**（`touchCamera.ts` → `views.panBy`，有边界），不把镜头拉远；**双指放大**最多 `maxZoom` 1.6 倍、不能比默认远、松手不弹回，转视角时恢复。拖完那一下的 click 在捕获阶段吞掉；照片墙按住相框（`turnHeld`）时不拖镜头。`#stage` 加了 `touch-action: none`。
+- 点物件：推近 → 打开模块 → 关掉后退回拖好 / 放大好的位置（`restPose` 带上 pan / zoom）。noFocus 物件（信箱、电话、舷窗、毛毡板纸片）照旧原地反应，不推镜头。
+- 手机上屏幕里宽或高 < `smallTarget`（20 像素）的可点物件，没点中任何东西时按外扩 `hitPadding`（16 像素）再找一次（`picking.ts` 的 `pickNear`，`main.ts` 的 `tapAt`）。
+- 竖屏第一次进飞船：底部「横屏体验更好」小提示 3 秒（`src/ui/landscapeHint.ts`；文字 / 开关 / 秒数在 `room.json` 的 `mobileHint`），存档 `hints.landscape` 记住出现过；「重新开始」后会再出现一次。
+- 调试：`?debug=1` 面板「手机视角」组：调**当前视角、当前横竖屏**那一套的位置 / 看向点 / FOV / 能拖几度滑块，「复制数值」把两套都复制成 views.ts 的格式（也打印在控制台），「这个视角恢复原值」。控制台 `mobileCamDebug.rects()` 列出当前墙上每个物件在屏幕上的像素范围。
 
 ## 左墙 / 后墙 / 右墙正式模型 / Blender 摆放（左墙 12/3，后墙、右墙 12/4）
 - **模型由 Codex 负责**：不改造型和材质，不保存 .blend。Blender 文件在 `~/Desktop/素材收集/blender/`（左墙：`左墙-完整模型.blend`；后墙 + 黑猫：`后墙-完整模型.blend`，按概念图 `_inbox/A3-back-v3.png`）。导出用后台模式 `Blender -b <文件> --python …`，调 `tools/export_glb.py` 按集合导出，再按 `npm run inbox` 同样的方式压缩（保留部件原点）。房间壳 `room.glb` 现在从 `后墙-完整模型.blend` 导「房间.001」，**不带「旧-左墙」「旧-后墙」集合**（旧集合里有一份后墙四角星，带上会重复）。没有单一根物体的集合（照片墙、猫角、后墙装饰）按房间坐标原样导，`blender: { at: [0,0,0], rotZ: 0 }`。

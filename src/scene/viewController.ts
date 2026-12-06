@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Parallax } from './parallax';
-import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS, type ViewConfig } from './views';
+import { isMobileView, mobileShot } from './mobileView';
+import { CAMERA, MOBILE_CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS, type ViewConfig } from './views';
 
 /**
  * 四视角相机：相机固定在房间正中间（人眼高度），只转方向不移动。
@@ -10,6 +11,8 @@ import { CAMERA, PARALLAX_DEG, ROOM, SAFE_AREA, START_VIEW, TURN, VIEWS, type Vi
  * - 视角大小（FOV）和低头角度会根据窗口宽高、每个视角各自算：刚好把这面墙的物件完整塞进画面
  *   （避开箭头按钮和底部名字，见 views.ts 的 SAFE_AREA），物件少的视角镜头就拉得更近。
  *   转身时视野和低头角度跟着平滑过渡。
+ * - 手机（mobileView.ts 的 isMobileView）：不用自动算法，用 views.ts 的 MOBILE_CAMERA 写死的镜头位置 /
+ *   看向点 / 视野（竖屏、横屏各一套）；竖屏能左右拖着看两边（panBy），双指放大（zoomBy，最多 maxZoom 倍）。
  */
 export type TurnDir = 'left' | 'right';
 
@@ -17,6 +20,15 @@ export type TurnDir = 'left' | 'right';
 export interface ViewContent {
   wall: THREE.Box3;
   objects: THREE.Box3[];
+}
+
+/** 每个视角站好不动时的镜头：低头角度、视野、站位、在视角朝向上额外转多少（手机镜头看向的点不一定正对墙）、能左右拖多少 */
+interface Fit {
+  pitch: number;
+  fov: number;
+  pos: THREE.Vector3;
+  yawOff: number;
+  pan: number;
 }
 
 /** 要看全的东西在上下左右各占多大角度（弧度，已经算上视差的晃动） */
@@ -37,7 +49,15 @@ export class ViewController {
   /** 当前低头角度（弧度）。转身时在两个视角的数值之间过渡 */
   private pitch = typeof CAMERA.pitch === 'number' ? CAMERA.pitch * DEG : 0;
   /** 每个视角站好不动时的低头角度和视野（按屏幕大小算出来） */
-  private fits: Array<{ pitch: number; fov: number }> = VIEWS.map(() => ({ pitch: this.pitch, fov: 60 }));
+  private fits: Fit[] = VIEWS.map((v) => ({ pitch: this.pitch, fov: 60, pos: eyeFor(v), yawOff: 0, pan: 0 }));
+  /** 手机镜头：在视角朝向上额外转的角度（弧度，转身时跟着过渡） */
+  private yawOff = 0;
+  /** 手机：手指拖动带来的左右 / 上下偏转（弧度）和双指放大倍数（1 = 默认） */
+  private panX = 0;
+  private panY = 0;
+  private zoom = 1;
+  /** 现在是不是手机镜头（屏幕大小变了时重新判断） */
+  mobile = false;
   private turning = false;
   private queued: TurnDir | null = null;
   private lastSize = '';
@@ -59,9 +79,9 @@ export class ViewController {
   place(): void {
     this.syncSize();
     this.snapToFit();
-    this.pos = eyeFor(this.current);
+    this.pos = this.fits[this.index].pos.clone();
     this.camera.position.copy(this.pos);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    this.camera.rotation.set(this.pitch, this.yaw + this.yawOff, 0);
     this.lastSize = ''; // 强制重新算一次视野
   }
 
@@ -91,7 +111,10 @@ export class ViewController {
   resume(): void {
     this.paused = false;
     this.parallax.reset();
+    this.syncSize();
     this.snapToFit();
+    this.pos.copy(this.fits[this.index].pos);
+    this.clampPan();
     this.applyFov();
   }
 
@@ -100,13 +123,69 @@ export class ViewController {
    * 从物件返回时就退回到这里，所以来回多少次都不会越来越偏。
    */
   restPose(): { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number } {
-    this.syncSize();
+    if (this.syncSize()) this.clampPan();
     const fit = this.fits[this.index];
+    // 手机上拖过 / 放大过：退回到拖好的那个位置（不弹回默认）
     return {
-      position: eyeFor(this.current),
-      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(fit.pitch, this.yaw, 0, 'YXZ')),
-      fov: fit.fov,
+      position: fit.pos.clone(),
+      quaternion: new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(fit.pitch + this.panY, this.yaw + fit.yawOff + this.panX, 0, 'YXZ'),
+      ),
+      fov: zoomedFov(fit.fov, this.zoom),
     };
+  }
+
+  // ------------------------------------------------------------ 手机：拖动看两边 + 双指放大
+
+  /** 现在能不能拖 / 缩放（手机镜头、没在转身、没在聚焦） */
+  get canPan(): boolean {
+    return this.mobile && !this.paused && !this.turning;
+  }
+
+  /** 手指拖了 dx、dy 像素：画面跟着手指走（往右拖 = 看左边），拖到边界就停 */
+  panBy(dx: number, dy: number): void {
+    if (!this.canPan) return;
+    const perPx = (2 * Math.tan(zoomedFov(this.fov, this.zoom) * DEG * 0.5)) / window.innerHeight;
+    this.panX += Math.atan(dx * perPx);
+    this.panY += Math.atan(dy * perPx);
+    this.clampPan();
+  }
+
+  /** 双指缩放：factor > 1 放大。最多 MOBILE_CAMERA.maxZoom 倍，不能比默认还远；松手不弹回 */
+  zoomBy(factor: number): void {
+    if (!this.canPan || !Number.isFinite(factor)) return;
+    this.zoom = THREE.MathUtils.clamp(this.zoom * factor, 1, MOBILE_CAMERA.maxZoom);
+    this.clampPan();
+    this.applyFov();
+  }
+
+  /** 拖动的边界：竖屏能左右拖 pan 度；放大以后，多出来的那圈（默认画面里被放大挤出去的部分）也能拖着看 */
+  private clampPan(): void {
+    const fit = this.fits[this.index];
+    if (!this.mobile) {
+      this.panX = this.panY = 0;
+      this.zoom = 1;
+      return;
+    }
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const half = (fov: number) => Math.atan(Math.tan(fov * DEG * 0.5));
+    const halfH = (fov: number) => Math.atan(Math.tan(fov * DEG * 0.5) * aspect);
+    const zf = zoomedFov(fit.fov, this.zoom);
+    const limX = fit.pan + Math.max(0, halfH(fit.fov) - halfH(zf));
+    const limY = Math.max(0, half(fit.fov) - half(zf));
+    this.panX = THREE.MathUtils.clamp(this.panX, -limX, limX);
+    this.panY = THREE.MathUtils.clamp(this.panY, -limY, limY);
+  }
+
+  /** 调试面板改了手机镜头数值：马上按新数值重新摆 */
+  refit(): void {
+    this.lastSize = '';
+    if (this.syncSize() && !this.paused && !this.turning) {
+      this.snapToFit();
+      this.pos.copy(this.fits[this.index].pos);
+      this.clampPan();
+      this.applyFov();
+    }
   }
 
   /** 视角切换时通知（用来更新底部的名字和小圆点） */
@@ -131,11 +210,12 @@ export class ViewController {
     this.index = next;
     this.listeners.forEach((cb) => cb(next));
     this.turning = true;
-    this.movePos(VIEWS[next], TURN.duration);
+    this.movePos(next, TURN.duration);
     gsap.to(this, {
       yaw: this.yaw + delta * DEG,
       pitch: this.fits[next].pitch,
       fov: this.fits[next].fov,
+      ...this.turnExtras(next),
       duration: TURN.duration,
       ease: TURN.ease,
       onUpdate: () => {
@@ -165,11 +245,12 @@ export class ViewController {
         this.turning = true;
         this.queued = null;
         const duration = TURN.duration * Math.max(1, Math.abs(delta) / 90) * 0.85;
-        this.movePos(VIEWS[next], duration);
+        this.movePos(next, duration);
         gsap.to(this, {
           yaw: this.yaw + delta * DEG,
           pitch: this.fits[next].pitch,
           fov: this.fits[next].fov,
+          ...this.turnExtras(next),
           duration,
           ease: TURN.ease,
           onUpdate: () => {
@@ -189,22 +270,29 @@ export class ViewController {
     });
   }
 
+  /** 转身时一起过渡的：手机镜头的额外转角回到下一个视角的值，拖动和放大慢慢归零 */
+  private turnExtras(next: number): Record<string, number> {
+    return { yawOff: this.fits[next].yawOff, panX: 0, panY: 0, zoom: 1 };
+  }
+
   /** 每帧调用 */
   update(dt: number): void {
     if (this.syncSize() && !this.paused && !this.turning) {
       this.snapToFit();
+      this.pos.copy(this.fits[this.index].pos);
+      this.clampPan();
       this.applyFov();
     }
     if (!this.paused) {
       this.camera.position.copy(this.pos);
-      this.parallax.apply(this.camera, dt, this.yaw, this.pitch);
+      this.parallax.apply(this.camera, dt, this.yaw + this.yawOff + this.panX, this.pitch + this.panY);
     }
   }
 
   /** 转身时，站位从现在的位置平滑走到下一个视角的站位 */
-  private movePos(view: ViewConfig, duration: number): void {
-    const to = eyeFor(view);
-    gsap.to(this.pos, { x: to.x, z: to.z, duration, ease: TURN.ease, overwrite: true });
+  private movePos(next: number, duration: number): void {
+    const to = this.fits[next].pos;
+    gsap.to(this.pos, { x: to.x, y: to.y, z: to.z, duration, ease: TURN.ease, overwrite: true });
   }
 
   /** 屏幕大小变了就重新算视野；返回是否变了 */
@@ -220,10 +308,11 @@ export class ViewController {
   private snapToFit(): void {
     this.pitch = this.fits[this.index].pitch;
     this.fov = this.fits[this.index].fov;
+    this.yawOff = this.fits[this.index].yawOff;
   }
 
   private applyFov(): void {
-    this.camera.fov = this.fov;
+    this.camera.fov = zoomedFov(this.fov, this.zoom);
     this.camera.updateProjectionMatrix();
   }
 
@@ -234,6 +323,11 @@ export class ViewController {
    * 视野不超过 CAMERA.maxFov，避免手机竖屏时画面严重变形。
    */
   private fitView(): void {
+    this.mobile = isMobileView();
+    if (this.mobile) {
+      this.fits = VIEWS.map((view) => mobileFit(view));
+      return;
+    }
     this.fits = VIEWS.map((view) => {
       let best = { tan: Infinity, pitch: typeof CAMERA.pitch === 'number' ? CAMERA.pitch * DEG : 0 };
       if (CAMERA.pitch === 'auto') {
@@ -245,7 +339,7 @@ export class ViewController {
         best.tan = this.tanNeeded(view, best.pitch);
       }
       const fov = 2 * Math.atan(best.tan * CAMERA.fitMargin) * THREE.MathUtils.RAD2DEG;
-      return { pitch: best.pitch, fov: Math.min(fov, CAMERA.maxFov) };
+      return { pitch: best.pitch, fov: Math.min(fov, CAMERA.maxFov), pos: eyeFor(view), yawOff: 0, pan: 0 };
     });
   }
 
@@ -289,6 +383,26 @@ export function eyeFor(view: ViewConfig): THREE.Vector3 {
   const yaw = view.yaw * DEG;
   // yaw = 0 面向 -Z（前墙），yaw = 90 面向 -X（左墙）
   return new THREE.Vector3(-Math.sin(yaw) * d, CAMERA.eyeHeight, -Math.cos(yaw) * d);
+}
+
+/** 放大 zoom 倍以后的竖直视野（度） */
+function zoomedFov(fov: number, zoom: number): number {
+  if (zoom === 1) return fov;
+  return 2 * Math.atan(Math.tan(fov * DEG * 0.5) / zoom) * THREE.MathUtils.RAD2DEG;
+}
+
+/** 手机镜头：按 views.ts 的 MOBILE_CAMERA（当前屏幕方向那一套）算站位、朝向和视野 */
+function mobileFit(view: ViewConfig): Fit {
+  const shot = mobileShot(view.id);
+  const pos = new THREE.Vector3(...shot.pos);
+  const dir = new THREE.Vector3(...shot.look).sub(pos);
+  if (dir.lengthSq() < 1e-6) dir.set(-Math.sin(view.yaw * DEG), 0, -Math.cos(view.yaw * DEG));
+  // yaw：0 = 看 -Z，90 = 看 -X。算出看向点的方向，再减去视角本来的朝向（取 -180 ~ 180 度之间）
+  const yaw = Math.atan2(-dir.x, -dir.z);
+  let off = yaw - view.yaw * DEG;
+  off = Math.atan2(Math.sin(off), Math.cos(off));
+  const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+  return { pitch, fov: THREE.MathUtils.clamp(shot.fov, 20, 110), pos, yawOff: off, pan: Math.max(0, shot.pan) * DEG };
 }
 
 /** 还没给物件范围时的保底：只按整面墙算 */

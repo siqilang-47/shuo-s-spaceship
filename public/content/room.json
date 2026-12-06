@@ -6,5 +6,6 @@
     "ceiling": { "image": "assets/textures/room-ceiling.webp", "size": 1.5 },
     "walnut": { "image": "assets/textures/wood-walnut.webp", "size": 1.0 },
     "metal": { "image": "assets/textures/metal-brushed.webp", "size": 0.6 }
-  }
+  },
+  "mobileHint": { "enabled": true, "text": "横屏体验更好", "seconds": 3 }
 }

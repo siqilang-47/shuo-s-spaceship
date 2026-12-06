@@ -1,0 +1,48 @@
+/* 手机竖屏一次性提示「横屏体验更好」（landscapeHint.ts）：底部视角名字上面一颗深蓝小胶囊 */
+.landscape-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid rgba(184, 190, 200, 0.45);
+  border-radius: 999px;
+  background: rgba(18, 32, 74, 0.86);
+  color: #f4f5f7;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.landscape-hint.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 小图标：一部手机从竖着转成横着 */
+.landscape-hint-icon {
+  width: 10px;
+  height: 16px;
+  border: 1.5px solid #ffe6b8;
+  border-radius: 3px;
+  animation: landscape-hint-turn 1.6s ease-in-out infinite;
+}
+
+@keyframes landscape-hint-turn {
+  0%, 25% { transform: rotate(0deg); }
+  55%, 100% { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landscape-hint-icon {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}

@@ -60,3 +60,28 @@
 .debug-panel.is-folded .debug-group {
   display: none;
 }
+
+/* 滑块（addDebugSlider） */
+.debug-panel .debug-slider {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 11px;
+}
+
+.debug-panel .debug-slider input {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+}
+
+.debug-panel .debug-text {
+  margin: 2px 0 0;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* 组多了以后面板可以上下滚 */
+.debug-panel {
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
