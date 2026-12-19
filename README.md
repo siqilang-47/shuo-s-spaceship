@@ -42,9 +42,15 @@ This is an unofficial, non-commercial fan project.
   信箱来信、保险柜、红色电话，十个成就和一个隐藏彩蛋。
   Letters in the mailbox, a safe, a red telephone, ten achievements and one hidden easter egg.
 
-| 烟花蛋糕 · Cake | 「生日快乐」 · "Happy Birthday" | 圣诞树 · Christmas tree |
-| --- | --- | --- |
-| ![烟花蛋糕 Firework cake](docs/screenshots/fireworks-cake.jpg) | ![生日快乐 Happy Birthday in fireworks](docs/screenshots/fireworks-shengrikuaile.jpg) | ![圣诞树 Particle Christmas tree](docs/screenshots/fireworks-tree.jpg) |
+| 手势烟花 · Gesture fireworks | 像素小游戏 · Pixel mini-games |
+| --- | --- |
+| ![烟花和圣诞树 Fireworks and a particle Christmas tree](docs/screenshots/fireworks-tree.jpg) | ![小游戏选关界面 Mini-game level select](docs/screenshots/game-home.jpg) |
+| **吧台调酒 · Cocktail bar** | **唱片机 · Record player** |
+| ![调酒面板 Cocktail mixing panel](docs/screenshots/bar.jpg) | ![专辑柜和唱片机 Album shelf and turntable](docs/screenshots/records.jpg) |
+| **信箱来信 · Mailbox letters** | **保险柜 · Safe** |
+| ![从信箱飞出的信封 An envelope from the mailbox](docs/screenshots/mailbox.jpg) | ![保险柜密码盘 Safe keypad](docs/screenshots/safe.jpg) |
+| **结局信 · Ending letter** | **成就 · Achievements** |
+| ![手写体的结局信 The handwritten ending letter](docs/screenshots/letter.jpg) | ![成就面板 Achievements panel](docs/screenshots/achievements.jpg) |
 
 ## 用到的技术 · Tech stack
 
